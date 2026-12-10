@@ -10,6 +10,51 @@ import app as learning_app
 
 
 class StudySectionTests(unittest.TestCase):
+    def test_available_models_exclude_text_to_speech_variants(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({
+            "models": [
+                {
+                    "name": "models/gemini-2.5-flash-preview-tts",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+                {
+                    "name": "models/gemini-2.5-flash",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+            ],
+        }).encode("utf-8")
+
+        with mock.patch.object(learning_app.urllib.request, "urlopen", return_value=response):
+            models = learning_app._pick_available_models("test-key")
+
+        self.assertIn("gemini-2.5-flash", models)
+        self.assertFalse(any("tts" in model.lower() for model in models))
+
+    def test_stored_tts_model_falls_back_for_image_generation_requests(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({
+            "candidates": [{"content": {"parts": [{"text": "Bài học đã soạn."}]}}],
+        }).encode("utf-8")
+        config = {"gemini_api_key": "test-key", "gemini_model": "gemini-2.5-flash-preview-tts"}
+
+        with mock.patch.object(learning_app.urllib.request, "urlopen", return_value=response) as urlopen, \
+             mock.patch.object(learning_app, "_read_config", return_value=config), \
+             mock.patch.object(learning_app, "_write_config") as write_config:
+            result = learning_app._call_gemini(
+                "test-key",
+                "gemini-2.5-flash-preview-tts",
+                [{"inline_data": {"mime_type": "image/png", "data": "aW1hZ2U="}}],
+            )
+
+        self.assertEqual(result, "Bài học đã soạn.")
+        requested_url = urlopen.call_args.args[0].full_url
+        self.assertIn("/models/gemini-2.5-flash:generateContent", requested_url)
+        self.assertEqual(config["gemini_model"], "gemini-2.5-flash")
+        write_config.assert_called_once_with(config)
+
     def test_merge_preserves_learned_status_and_adds_new_sections(self):
         existing = [{
             "id": "learned-1",
@@ -110,6 +155,8 @@ class StudySectionTests(unittest.TestCase):
             self.assertEqual(result["notes"], "- Ôn bài tập")
             sent_parts = gemini_call.call_args.args[2]
             self.assertTrue(any("Gemini giải thích phép chia động từ." in part.get("text", "") for part in sent_parts))
+            self.assertIn(r"\(...\)", sent_parts[0]["text"])
+            self.assertIn(r"\[...\]", sent_parts[0]["text"])
 
     def test_imported_gemini_transcript_replaces_previous_copy_without_changing_chat(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -144,6 +191,68 @@ class StudySectionTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(stored["gemini_transcript"], "Bản mới đầy đủ")
             self.assertEqual(stored["chat_history"], [{"role": "user", "text": "Chat trong app"}])
+
+    def test_gemini_chat_uses_selected_saved_attachment_without_auto_appending(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            uploads_dir = os.path.join(data_dir, "uploads")
+            lesson_upload_dir = os.path.join(uploads_dir, "lesson-1")
+            os.makedirs(lesson_upload_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            with open(os.path.join(lesson_upload_dir, "att-1_notes.txt"), "w", encoding="utf-8") as file:
+                file.write("Nội dung gốc của tài liệu.")
+            lesson = {
+                "id": "lesson-1",
+                "title": "Bài học từ file",
+                "tags": ["Tài liệu"],
+                "content": "Nội dung bài học hiện có.",
+                "notes": "",
+                "attachments": [{
+                    "id": "att-1",
+                    "filename": "notes.txt",
+                    "stored_name": "att-1_notes.txt",
+                    "mime_type": "text/plain",
+                }],
+                "chat_history": [],
+            }
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=uploads_dir,
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app,
+                "_read_config",
+                return_value={"gemini_api_key": "test-key", "gemini_model": "test-model"},
+            ), mock.patch.object(
+                learning_app,
+                "_call_gemini",
+                return_value="Tóm tắt tài liệu.",
+            ) as gemini_call:
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/gemini/chat",
+                        data={
+                            "prompt": "Tóm tắt file này.",
+                            "lesson_id": "lesson-1",
+                            "include_context": "true",
+                            "auto_append": "false",
+                            "attachment_ids": json.dumps(["att-1"]),
+                        },
+                    )
+
+                stored = learning_app._read_lessons()[0]
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["reply"], "Tóm tắt tài liệu.")
+            sent_parts = gemini_call.call_args.args[2]
+            self.assertTrue(any("Nội dung gốc của tài liệu." in part.get("text", "") for part in sent_parts))
+            self.assertEqual(stored["content"], "Nội dung bài học hiện có.")
+            self.assertEqual(stored["chat_history"][-1]["files"], ["notes.txt"])
 
     def test_new_lesson_generation_uses_imported_transcript_as_source(self):
         with tempfile.TemporaryDirectory() as temp_dir:

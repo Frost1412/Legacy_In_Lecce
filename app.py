@@ -950,6 +950,10 @@ def delete_attachment(lesson_id: str, att_id: str):
     return jsonify({"deleted": True, "lesson": target_lesson}), 200
 
 
+def _is_tts_model(model: str) -> bool:
+    return "tts" in model.lower()
+
+
 def _pick_available_models(api_key: str) -> list[str]:
     defaults = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash"]
     try:
@@ -965,8 +969,9 @@ def _pick_available_models(api_key: str) -> list[str]:
             for m in models
             if "generateContent" in m.get("supportedGenerationMethods", [])
             and "gemini" in m.get("name", "").lower()
+            and not _is_tts_model(m.get("name", ""))
         ]
-        ordered = [p for p in defaults if p in usable]
+        ordered = [p for p in defaults if p in usable and not _is_tts_model(p)]
         for name in usable:
             if "flash" in name and name not in ordered:
                 ordered.append(name)
@@ -977,7 +982,7 @@ def _pick_available_models(api_key: str) -> list[str]:
             return ordered
     except Exception:
         pass
-    return defaults
+    return [name for name in defaults if not _is_tts_model(name)]
 
 
 def _call_gemini(api_key: str, model: str, parts: list[dict]) -> str:
@@ -994,9 +999,9 @@ def _call_gemini(api_key: str, model: str, parts: list[dict]) -> str:
         with urllib.request.urlopen(req, timeout=35) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    candidates_to_try = [model]
+    candidates_to_try = [model] if model and not _is_tts_model(model) else []
     for fb in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash"]:
-        if fb not in candidates_to_try:
+        if not _is_tts_model(fb) and fb not in candidates_to_try:
             candidates_to_try.append(fb)
 
     last_err = None
@@ -1292,6 +1297,8 @@ def generate_lesson_content(lesson_id: str):
         f"{section_status}\n"
         f"Nội dung hiện tại:\n{lesson.get('content', '')[:12000] or '(chưa có)'}\n\n"
         f"{lesson_guidance}\n"
+        f"Viết mọi công thức toán bằng LaTeX có delimiters: dùng \\(...\\) cho công thức trong câu và \\[...\\] "
+        f"cho công thức riêng dòng; không để lệnh LaTeX trần trong văn bản.\n"
         f"Cuối câu trả lời luôn có dòng `===NOTES===` và 3-5 gạch đầu dòng ghi chú/điểm cốt lõi mới nhất."
     )
     parts = [{"text": system_prompt}]

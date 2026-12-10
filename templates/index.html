@@ -143,27 +143,30 @@
           <div class="astrolabe-ring inner"></div>
         </div>
 
-        <!-- Romantic Gilded Renaissance Frame (Top Hero) -->
-        <div class="romantic-hero-card">
-          <span class="folio-corner tl" aria-hidden="true"></span>
-          <span class="folio-corner tr" aria-hidden="true"></span>
-          <span class="folio-corner bl" aria-hidden="true"></span>
-          <span class="folio-corner br" aria-hidden="true"></span>
-
-          <div class="romantic-gilded-frame">
-            <img class="ornate-frame-bg" src="/api/romantic-frame-border" alt="" aria-hidden="true" />
-            <img id="romantic-frame-img" class="romantic-inner-photo" src="/api/romantic-photo" alt="Kỷ niệm lãng mạn" />
+        <header class="home-masthead">
+          <div class="home-masthead-copy">
+            <span class="home-eyebrow">CODEX REGIA <i aria-hidden="true"></i> STUDIOLO PERSONALE</span>
+            <h1>Tri thức là một hành trình.</h1>
+            <p>Mỗi trang sách mở ra một chân trời mới. Hãy tiếp tục từ nơi bạn đã dừng lại.</p>
+            <div class="home-date-line">
+              <span class="home-date-mark" aria-hidden="true">✦</span>
+              <time id="home-date"></time>
+              <span class="home-date-rule" aria-hidden="true"></span>
+            </div>
           </div>
-
-          <div class="romantic-plaque">
-            <span class="romantic-kicker">AMOR VINCIT OMNIA</span>
-            <p class="romantic-caption">“Cùng nhau học tập, cùng nhau trưởng thành mỗi ngày.”</p>
-            <input id="input-romantic-photo" type="file" accept="image/*" class="hidden" />
-            <button id="btn-change-romantic-photo" class="btn btn-secondary btn-sm romantic-change-btn" type="button" title="Đổi ảnh khung kỷ niệm">
-              Đổi ảnh
+          <div class="home-focus-card">
+            <div class="home-focus-topline">
+              <span id="home-focus-kicker">BƯỚC TIẾP THEO</span>
+              <span class="home-focus-seal" aria-hidden="true">✧</span>
+            </div>
+            <h2 id="home-next-title">Bắt đầu hành trình học tập</h2>
+            <p id="home-next-meta">Chọn một bài học để tiếp tục khám phá.</p>
+            <button id="btn-open-latest-lesson" class="btn btn-primary home-resume-btn" type="button">
+              Mở bài học
+              <span aria-hidden="true">↗</span>
             </button>
           </div>
-        </div>
+        </header>
 
         <div class="palazzo-grid">
           <!-- Artwork-led opening panel -->
@@ -181,6 +184,35 @@
               <a id="painting-source-link" class="source-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">
                 Nguồn tranh · Wikimedia Commons ↗
               </a>
+            </div>
+          </div>
+
+          <div class="home-study-ledger" aria-label="Tổng quan việc học">
+            <div class="home-ledger-heading">
+              <span class="home-section-kicker">AD HODIERNUM</span>
+              <h2>Bàn học hôm nay</h2>
+              <p>Chọn một bước nhỏ để giữ nhịp học tập.</p>
+            </div>
+            <button id="btn-home-review" class="home-ledger-action" type="button">
+              <span class="home-ledger-symbol" aria-hidden="true">Ⅰ</span>
+              <span class="home-ledger-copy">
+                <strong><span id="home-todo-count">0</span> bài chưa ôn</strong>
+                <small>Xem lại danh sách cần ôn</small>
+              </span>
+              <span class="home-ledger-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button id="btn-home-unlearned" class="home-ledger-action" type="button">
+              <span class="home-ledger-symbol" aria-hidden="true">Ⅱ</span>
+              <span class="home-ledger-copy">
+                <strong><span id="home-unlearned-count">0</span> phần chưa học</strong>
+                <small>Đi thẳng tới phần còn lại</small>
+              </span>
+              <span class="home-ledger-arrow" aria-hidden="true">↗</span>
+            </button>
+            <div class="home-ledger-foot">
+              <span>PHIÊN TẬP TRUNG</span>
+              <strong><span id="home-focus-sessions">0</span></strong>
+              <span class="home-ledger-foot-note">lần hoàn thành</span>
             </div>
           </div>
 
@@ -234,9 +266,6 @@
               </div>
 
               <div class="folio-actions">
-                <button id="btn-open-latest-lesson" class="btn btn-primary" type="button">
-                  Mở bài học gần nhất
-                </button>
                 <button id="btn-shuffle-quote" class="btn btn-secondary" type="button">
                   Đổi danh ngôn &amp; tranh
                 </button>
@@ -245,12 +274,37 @@
           </div>
         </div>
 
+        <details class="romantic-memory">
+          <summary>
+            <span class="memory-seal" aria-hidden="true">♡</span>
+            <span class="memory-summary-copy">
+              <strong>Góc kỷ niệm</strong>
+              <small>AMOR VINCIT OMNIA · Tình yêu chiến thắng tất cả</small>
+            </span>
+            <span class="memory-summary-toggle">Mở</span>
+          </summary>
+          <div class="romantic-hero-card">
+            <div class="romantic-gilded-frame">
+              <img class="ornate-frame-bg" src="/api/romantic-frame-border" alt="" aria-hidden="true" />
+              <img id="romantic-frame-img" class="romantic-inner-photo" src="/api/romantic-photo" alt="Kỷ niệm riêng" />
+            </div>
+            <div class="romantic-plaque">
+              <span class="romantic-kicker">AMOR VINCIT OMNIA</span>
+              <p class="romantic-caption">“Cùng nhau học tập, cùng nhau trưởng thành mỗi ngày.”</p>
+              <input id="input-romantic-photo" type="file" accept="image/*" class="hidden" />
+              <button id="btn-change-romantic-photo" class="btn btn-secondary btn-sm romantic-change-btn" type="button" title="Đổi ảnh khung kỷ niệm">
+                Đổi ảnh
+              </button>
+            </div>
+          </div>
+        </details>
+
         <!-- Separated Metaphor-Style Royal Virtues & Rank Report -->
         <div id="royal-progress-report" class="royal-report-panel">
           <div class="royal-report-header">
             <div class="royal-report-title-group">
-              <span class="royal-report-ribbon">ROYAL VIRTUES</span>
-              <h2 class="royal-report-heading">Bảng Phẩm Chất &amp; Cấp Bậc Học Tập</h2>
+              <span class="royal-report-ribbon">IL CAMMINO</span>
+              <h2 class="royal-report-heading">Hành trình tri thức</h2>
             </div>
             <div class="royal-rank-group">
               <div id="royal-rank-badge" class="royal-rank-badge">NOVICE SCRIBE</div>
@@ -259,7 +313,7 @@
 
           <div class="royal-exp-row">
             <div class="exp-label-row">
-              <span class="exp-title">Điểm Tinh Thông (EXP)</span>
+              <span class="exp-title">Kinh nghiệm hành trình</span>
               <span id="royal-exp-text" class="exp-value">0 / 80 EXP · Tiếp theo: Scholar</span>
             </div>
             <div class="exp-track">
@@ -293,7 +347,7 @@
           </div>
 
           <div class="royal-mastery-section">
-            <div class="mastery-section-title">Tiến độ tinh thông theo Môn học</div>
+            <div class="mastery-section-title">Tiến độ ôn tập theo môn</div>
             <div id="subject-mastery-list" class="subject-mastery-list"></div>
           </div>
 
@@ -351,9 +405,9 @@
             <button id="btn-view-gemini-transcript" class="btn btn-secondary btn-sm" type="button">
               Xem đoạn chat
             </button>
-            <button id="btn-ai-generate-lesson" class="btn btn-primary btn-sm" type="button" title="Dùng Gemini API tự động soạn nội dung & tóm tắt cho bài học này">
+            <button id="btn-ai-generate-lesson" class="btn btn-primary btn-sm" type="button" title="Dùng Gemini để soạn hoặc cập nhật bài học từ nội dung và các file đính kèm">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
-              Tạo nội dung bằng Gemini
+              Soạn / cập nhật bằng Gemini
             </button>
             <div id="read-gemini-anchor-wrap" class="gemini-anchor-pill">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -436,7 +490,7 @@
             <div class="gemini-title-group">
               <h2>
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                Hỏi Gemini trực tiếp
+                Làm việc với bài học bằng Gemini
               </h2>
               <span id="gemini-key-hint" class="gemini-key-hint"></span>
             </div>
@@ -457,7 +511,7 @@
 
           <div id="gemini-chat-messages" class="gemini-messages">
             <div class="gemini-empty-msg">
-              Đặt câu hỏi, đính kèm PDF/ảnh/văn bản hoặc hỏi về file đã lưu trong bài học này. Lịch sử sẽ được lưu tự động.
+              Chọn “Tóm tắt” hoặc “Hỏi Gemini” cạnh file để đưa file đó vào cuộc trò chuyện. Bạn cũng có thể hỏi về nội dung bài học; lịch sử sẽ được lưu tự động.
             </div>
           </div>
 
@@ -469,8 +523,8 @@
                   <span>Kèm nội dung bài học làm ngữ cảnh</span>
                 </label>
                 <label class="checkbox-label" title="Mỗi câu trả lời từ Gemini sẽ tự động được nối vào cuối nội dung bài học">
-                  <input id="gemini-auto-append" type="checkbox" checked />
-                  <span>Tự động cập nhật vào bài học</span>
+                  <input id="gemini-auto-append" type="checkbox" />
+                  <span>Tự động nối câu trả lời vào nội dung bài học</span>
                 </label>
               </div>
 
@@ -482,6 +536,8 @@
                 </button>
               </div>
             </div>
+
+            <p class="gemini-append-hint">Để tránh sửa bài ngoài ý muốn, câu trả lời không tự thêm vào bài học. Dùng nút “Chèn vào Nội dung” hoặc “Chèn vào Ghi chú” dưới câu trả lời; chỉ bật tự động nối nếu bạn thực sự muốn.</p>
 
             <div id="gemini-selected-files" class="selected-files-row hidden"></div>
 
@@ -696,6 +752,26 @@
     </div>
   </div>
 
+  <div id="lesson-update-prompt-modal" class="modal-backdrop lesson-update-prompt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lesson-update-prompt-title" aria-describedby="lesson-update-prompt-description">
+    <form id="lesson-update-prompt-form" class="modal-card lesson-update-prompt-card">
+      <span class="lesson-update-prompt-kicker">STUDIOLO · GEMINI</span>
+      <h3 id="lesson-update-prompt-title">Định hướng lần cập nhật</h3>
+      <p id="lesson-update-prompt-description">Bạn muốn bổ sung hoặc cập nhật phần nào? Nội dung đã học sẽ được giữ nguyên trạng thái. Có thể để trống để Gemini tự tiếp tục từ tài liệu.</p>
+      <div class="form-group">
+        <label for="lesson-update-prompt-input">Yêu cầu cập nhật</label>
+        <textarea id="lesson-update-prompt-input" rows="4" placeholder="Ví dụ: Bổ sung ví dụ thực tế cho phần kiểm định giả thuyết..."></textarea>
+      </div>
+      <div class="lesson-update-prompt-note">
+        <span aria-hidden="true">✦</span>
+        Tiến độ các phần đã học sẽ được bảo toàn.
+      </div>
+      <div class="modal-actions">
+        <button id="btn-lesson-update-prompt-cancel" class="btn btn-secondary" type="button">Để sau</button>
+        <button class="btn btn-primary" type="submit">Tiếp tục soạn bài</button>
+      </div>
+    </form>
+  </div>
+
   <div id="gemini-transcript-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gemini-transcript-title">
     <div class="modal-card modal-card-wide gemini-transcript-card">
       <div class="section-header-row">
@@ -716,6 +792,23 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"], ["$", "$"]],
+        displayMath: [["\\[", "\\]"], ["$$", "$$"]],
+        processEscapes: true
+      },
+      startup: {
+        typeset: false,
+        ready: function () {
+          window.MathJax.startup.defaultReady();
+          document.dispatchEvent(new Event("mathjax-ready"));
+        }
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
