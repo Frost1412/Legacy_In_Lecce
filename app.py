@@ -1,0 +1,1410 @@
+import base64
+import io
+import json
+import mimetypes
+import os
+import re
+import shutil
+import threading
+import urllib.error
+import urllib.request
+import unicodedata
+import uuid
+import zipfile
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from flask import Flask, jsonify, render_template, request, send_from_directory
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+DATA_FILE = os.path.join(DATA_DIR, "study_notes.json")
+CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
+UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+LEGACY_DATA_FILE = os.path.join(BASE_DIR, "study_notes.json")
+LEGACY_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+PORTRAIT_DIR = os.path.join(BASE_DIR, "static", "portraits")
+PAINTING_DIR = os.path.join(BASE_DIR, "static", "paintings")
+_file_lock = threading.Lock()
+
+PAINTING_WIKI_PAGES = {
+    "school-of-athens": "The_School_of_Athens",
+    "birth-of-venus": "The_Birth_of_Venus",
+    "creation-of-adam": "The_Creation_of_Adam",
+    "mona-lisa": "Mona_Lisa",
+    "primavera": "Primavera_(Botticelli)",
+    "vitruvian-man": "Vitruvian_Man",
+}
+
+AUTHOR_WIKI_PAGES = {
+    "leonardo-da-vinci": "Leonardo_da_Vinci",
+    "michelangelo": "Michelangelo",
+    "machiavelli": "Niccol%C3%B2_Machiavelli",
+    "dante": "Dante_Alighieri",
+    "erasmus": "Erasmus",
+    "montaigne": "Michel_de_Montaigne",
+    "seneca": "Seneca_the_Younger",
+    "cicero": "Cicero",
+    "galileo": "Galileo_Galilei",
+}
+
+TEXT_EXTENSIONS = {
+    ".py", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".scss",
+    ".json", ".md", ".txt", ".csv", ".sql", ".xml", ".yaml", ".yml",
+    ".ini", ".cfg", ".log", ".sh", ".bat", ".ps1", ".c", ".cpp", ".java",
+}
+
+OFFICE_EXTENSIONS = {".docx", ".xlsx", ".pptx"}
+UNSUPPORTED_LEGACY_OFFICE_EXTENSIONS = {".doc", ".xls", ".ppt"}
+GEMINI_BINARY_MIMES = {
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+}
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+DEFAULT_LESSONS = [
+    {
+        "id": "python-oop-persona-dipendente",
+        "title": "Python OOP - Kế thừa Persona & Dipendente",
+        "tags": ["Python OOP"],
+        "gemini_url": "https://gemini.google.com/app/shared-python-study-session",
+        "gemini_anchor": "Hỏi cách học file classBase.py - phần giải thích kế thừa Persona & Dipendente",
+        "content": """## 1. Khái niệm Kế thừa (Inheritance)
+
+Trong lập trình hướng đối tượng (OOP), **kế thừa** cho phép lớp con (*subclass*) tái sử dụng thuộc tính và phương thức của lớp cha (*superclass*), đồng thời mở rộng hoặc ghi đè (*override*) hành vi riêng.
+
+### Ví dụ: Lớp `Persona` và lớp con `Dipendente`
+
+```python
+class Persona:
+    def __init__(self, nome: str, eta: int):
+        self.nome = nome
+        self.eta = eta
+
+    def saluta(self) -> str:
+        return f"Ciao, mi chiamo {self.nome} e ho {self.eta} anni."
+
+
+class Dipendente(Persona):
+    def __init__(self, nome: str, eta: int, ruolo: str, stipendio: float):
+        super().__init__(nome, eta)
+        self.ruolo = ruolo
+        self.stipendio = stipendio
+
+    def saluta(self) -> str:
+        base = super().saluta()
+        return f"{base} Lavoro come {self.ruolo}."
+
+    def calcola_bonus(self, percentuale: float) -> float:
+        return self.stipendio * (percentuale / 100)
+
+
+# Sử dụng
+p = Persona("Marco", 28)
+d = Dipendente("Elena", 32, "Data Analyst", 2800.0)
+
+print(p.saluta())
+print(d.saluta())
+print(f"Bonus: {d.calcola_bonus(10):.2f} EUR")
+```
+
+## 2. Điểm quan trọng cần nhớ
+
+- `super().__init__(...)` gọi hàm khởi tạo của lớp cha để tránh lặp lại code.
+- Ghi đè phương thức (`saluta`) giúp lớp con tùy biến đầu ra nhưng vẫn có thể tái sử dụng `super().saluta()`.
+- Kiểm tra quan hệ kế thừa bằng `isinstance(d, Persona)` -> `True`.
+""",
+        "notes": """- Dùng `super()` luôn an toàn hơn gọi trực tiếp `Persona.__init__(self, ...)` khi có đa kế thừa.
+- Nhớ phân biệt: **Kế thừa (is-a)** — `Dipendente` *là một* `Persona`, khác với **Thành phần (has-a)**.""",
+        "attachments": [],
+        "chat_history": [],
+        "completed": False,
+        "pinned": False,
+        "created_at": "2026-12-09T10:00:00+01:00",
+        "updated_at": "2026-12-09T10:00:00+01:00",
+    },
+    {
+        "id": "data-science-pandas-cleaning",
+        "title": "Data Science - Làm sạch dữ liệu với Pandas",
+        "tags": ["Data Science"],
+        "gemini_url": "https://gemini.google.com/app/shared-python-study-session",
+        "gemini_anchor": "Phần giữa đoạn chat - xử lý missing values và chuẩn hóa ngày tháng với Pandas",
+        "content": """## Quy trình làm sạch dữ liệu cơ bản
+
+Trước khi huấn luyện mô hình hay trực quan hóa, cần kiểm tra giá trị thiếu (*missing values*), kiểu dữ liệu và bản ghi trùng lặp.
+
+```python
+import pandas as pd
+
+df = pd.read_csv("sales.csv")
+
+# 1. Kiểm tra tổng quan
+print(df.info())
+print(df.isna().sum())
+
+# 2. Xử lý giá trị thiếu & trùng lặp
+df = df.drop_duplicates()
+df["price"] = df["price"].fillna(df["price"].median())
+df["category"] = df["category"].fillna("Unknown")
+
+# 3. Chuẩn hóa kiểu ngày tháng
+df["order_date"] = pd.to_datetime(df["order_date"], errors="coerce")
+```
+
+### Checklist nhanh
+1. Luôn kiểm tra `df.shape` trước và sau khi lọc.
+2. Không dùng `mean()` để điền giá trị thiếu nếu dữ liệu bị lệch (*skewed*) — ưu tiên `median()`.
+""",
+        "notes": """- `errors="coerce"` trong `pd.to_datetime` giúp biến các chuỗi ngày lỗi thành `NaT` thay vì làm crash chương trình.
+- Nhớ tách tập train/test trước khi tính `median` để tránh data leakage!""",
+        "attachments": [],
+        "chat_history": [],
+        "completed": False,
+        "pinned": False,
+        "created_at": "2026-12-09T09:30:00+01:00",
+        "updated_at": "2026-12-09T09:30:00+01:00",
+    },
+    {
+        "id": "tieng-y-presente-indicativo",
+        "title": "Tiếng Ý - Thì hiện tại (Presente Indicativo)",
+        "tags": ["Tiếng Ý"],
+        "gemini_url": "https://gemini.google.com/",
+        "gemini_anchor": "Bảng chia 3 nhóm động từ -are, -ere, -ire và ngoại lệ -isc-",
+        "content": """## 3 nhóm động từ có quy tắc trong tiếng Ý
+
+Động từ nguyên mẫu tiếng Ý kết thúc bằng `-are`, `-ere`, hoặc `-ire`.
+
+| Đại từ | `-are` (parlare) | `-ere` (scrivere) | `-ire` (dormire) |
+| :--- | :--- | :--- | :--- |
+| io | parlo | scrivo | dormo |
+| tu | parli | scrivi | dormi |
+| lui / lei | parla | scrive | dorme |
+| noi | parliamo | scriviamo | dormiamo |
+| voi | parlate | scrivete | dormite |
+| loro | parlano | scrivono | dormono |
+
+### Lưu ý nhóm `-isc-` (như *capire*, *finire*)
+Một số động từ `-ire` thêm `-isc-` ở các ngôi `io, tu, lui/lei, loro`:
+- **io** cap**isc**o, **tu** cap**isc**i, **lui** cap**isc**e, **noi** capiamo, **voi** capite, **loro** cap**isc**ono.
+""",
+        "notes": """- Ngôi **noi** luôn kết thúc bằng `-iamo` cho cả 3 nhóm!
+- Câu ví dụ tự đặt: *Io studio italiano ogni giorno e capisco sempre di più.*""",
+        "attachments": [],
+        "chat_history": [],
+        "completed": False,
+        "pinned": False,
+        "created_at": "2026-12-09T09:00:00+01:00",
+        "updated_at": "2026-12-09T09:00:00+01:00",
+    },
+]
+
+
+def _ensure_data_file() -> None:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    if not os.path.exists(DATA_FILE) and os.path.exists(LEGACY_DATA_FILE):
+        shutil.move(LEGACY_DATA_FILE, DATA_FILE)
+    if not os.path.exists(UPLOAD_DIR) and os.path.exists(LEGACY_UPLOAD_DIR):
+        shutil.move(LEGACY_UPLOAD_DIR, UPLOAD_DIR)
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    if not os.path.exists(DATA_FILE):
+        _write_lessons(DEFAULT_LESSONS)
+        return
+    try:
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+        if not content:
+            _write_lessons(DEFAULT_LESSONS)
+    except OSError:
+        _write_lessons(DEFAULT_LESSONS)
+
+
+def _read_config() -> dict:
+    default_cfg = {
+        "gemini_api_key": os.environ.get("GEMINI_API_KEY", ""),
+        "gemini_model": "gemini-3.8-flash",
+        "default_gemini_url": "https://gemini.google.com/app/shared-python-study-session",
+        "subjects": ["Python OOP", "Data Science", "Tiếng Ý"],
+        "pomodoro_sessions": 0,
+        "last_lesson_id": "",
+        "last_scroll": 0,
+    }
+    if not os.path.exists(CONFIG_FILE):
+        return default_cfg
+    try:
+        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return default_cfg
+        return {
+            "gemini_api_key": data.get("gemini_api_key") or default_cfg["gemini_api_key"],
+            "gemini_model": data.get("gemini_model") or default_cfg["gemini_model"],
+            "default_gemini_url": data.get("default_gemini_url") if "default_gemini_url" in data else default_cfg["default_gemini_url"],
+            "subjects": data.get("subjects") if isinstance(data.get("subjects"), list) else default_cfg["subjects"],
+            "pomodoro_sessions": int(data.get("pomodoro_sessions", 0) or 0),
+            "last_lesson_id": str(data.get("last_lesson_id", "") or ""),
+            "last_scroll": int(data.get("last_scroll", 0) or 0),
+        }
+    except (OSError, ValueError, TypeError):
+        return default_cfg
+
+
+def _write_config(cfg: dict) -> None:
+    tmp_path = f"{CONFIG_FILE}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, CONFIG_FILE)
+
+
+def _read_lessons() -> list[dict]:
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, list):
+            return []
+        for lesson in data:
+            lesson.setdefault("attachments", [])
+            lesson.setdefault("chat_history", [])
+            lesson.setdefault("study_sections", [])
+            lesson.setdefault("file_lesson", False)
+            lesson.setdefault("gemini_anchor", "")
+            lesson.setdefault("completed", False)
+            lesson.setdefault("pinned", False)
+        return data
+
+
+def _write_lessons(lessons: list[dict]) -> None:
+    tmp_path = f"{DATA_FILE}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(lessons, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, DATA_FILE)
+
+
+def _normalize_tags(raw_tags) -> list[str]:
+    if isinstance(raw_tags, str):
+        items = [t.strip() for t in raw_tags.split(",")]
+    elif isinstance(raw_tags, list):
+        items = [str(t).strip() for t in raw_tags]
+    else:
+        items = []
+    seen = set()
+    result = []
+    for tag in items:
+        if tag and tag.lower() not in seen:
+            seen.add(tag.lower())
+            result.append(tag)
+    return result
+
+
+def _collect_all_tags(lessons: list[dict], cfg: dict) -> list[str]:
+    seen = set()
+    all_tags = []
+    for subj in cfg.get("subjects", []):
+        s = str(subj).strip()
+        if s and s.lower() not in seen:
+            seen.add(s.lower())
+            all_tags.append(s)
+    return sorted(all_tags, key=str.lower)
+
+
+def _extract_office_text(filename: str, raw_bytes: bytes) -> str:
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in OFFICE_EXTENSIONS:
+        raise ValueError(f"Chưa hỗ trợ đọc trực tiếp định dạng {ext or 'này'}.")
+
+    text_parts = []
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes)) as archive:
+            if ext == ".docx":
+                xml_files = ["word/document.xml"]
+            elif ext == ".pptx":
+                xml_files = sorted(
+                    name for name in archive.namelist()
+                    if re.fullmatch(r"ppt/slides/slide\d+\.xml", name)
+                )
+            else:
+                xml_files = ["xl/sharedStrings.xml"] + sorted(
+                    name for name in archive.namelist()
+                    if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name)
+                )
+
+            shared_strings = []
+            if ext == ".xlsx" and "xl/sharedStrings.xml" in archive.namelist():
+                root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+                shared_strings = [
+                    "".join(node.itertext())
+                    for node in root.findall(".//{*}si")
+                ]
+
+            for xml_file in xml_files:
+                if xml_file == "xl/sharedStrings.xml" or xml_file not in archive.namelist():
+                    continue
+                root = ET.fromstring(archive.read(xml_file))
+                if ext in {".docx", ".pptx"}:
+                    text_parts.extend(
+                        value.text or ""
+                        for value in root.findall(".//{*}t")
+                    )
+                else:
+                    for row in root.findall(".//{*}row"):
+                        values = []
+                        for cell in row.findall("{*}c"):
+                            value = cell.find("{*}v")
+                            inline = cell.findall(".//{*}is/{*}t")
+                            if cell.get("t") == "s" and value is not None:
+                                index = int(value.text or "0")
+                                values.append(shared_strings[index] if index < len(shared_strings) else "")
+                            elif inline:
+                                values.append("".join(item.text or "" for item in inline))
+                            else:
+                                values.append(value.text if value is not None else "")
+                        if any(values):
+                            text_parts.append(" | ".join(values))
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError) as exc:
+        raise ValueError(f"Không thể đọc nội dung {ext}: tệp có thể bị lỗi hoặc không hợp lệ.") from exc
+
+    result = "\n".join(part for part in text_parts if part).strip()
+    if len(result) > 120000:
+        result = result[:120000] + "\n... (nội dung đã được cắt bớt do quá dài)"
+    return result
+
+
+def _reconcile_study_sections(lesson: dict) -> None:
+    current_sections = lesson.get("study_sections", [])
+    by_title = {
+        _section_key(section.get("title", "")): section
+        for section in current_sections
+    }
+    reconciled = []
+    for section in _split_markdown_sections(lesson.get("content", "")):
+        previous = by_title.get(_section_key(section["title"]))
+        if previous:
+            updated = dict(previous)
+            updated["content"] = section["content"]
+            updated["archived"] = False
+        else:
+            updated = {
+                "id": uuid.uuid4().hex[:12],
+                "title": section["title"],
+                "content": section["content"],
+                "learned": False,
+                "archived": False,
+            }
+        reconciled.append(updated)
+    reconciled_ids = {section.get("id") for section in reconciled}
+    for section in current_sections:
+        if section.get("id") not in reconciled_ids:
+            preserved = dict(section)
+            preserved["archived"] = True
+            reconciled.append(preserved)
+    lesson["study_sections"] = reconciled
+
+
+def _build_file_part(filename: str, raw_bytes: bytes, mime_type: str | None) -> dict:
+    ext = os.path.splitext(filename)[1].lower()
+    if not mime_type:
+        mime_type, _ = mimetypes.guess_type(filename)
+
+    if ext in OFFICE_EXTENSIONS:
+        extracted = _extract_office_text(filename, raw_bytes)
+        if not extracted:
+            raise ValueError(f"Không trích xuất được văn bản từ {filename}.")
+        return {"text": f"Nội dung trích xuất từ `{filename}`:\n{extracted}"}
+
+    if ext in TEXT_EXTENSIONS or (mime_type and mime_type.startswith("text/")):
+        text_content = raw_bytes.decode("utf-8", errors="replace")
+        if len(text_content) > 120000:
+            text_content = text_content[:120000] + "\n... (nội dung đã được cắt bớt do quá dài)"
+        lang = ext.lstrip(".") if ext else "text"
+        return {"text": f"File đính kèm `{filename}`:\n```{lang}\n{text_content}\n```"}
+
+    if mime_type in GEMINI_BINARY_MIMES or (
+        mime_type and mime_type.startswith(("image/", "audio/", "video/"))
+    ):
+        return {
+            "inline_data": {
+                "mime_type": mime_type,
+                "data": base64.b64encode(raw_bytes).decode("ascii"),
+            }
+        }
+
+    if ext in UNSUPPORTED_LEGACY_OFFICE_EXTENSIONS:
+        raise ValueError(f"Định dạng {ext} cũ chưa được hỗ trợ. Hãy lưu tệp thành {ext}x trước khi tải lên.")
+    raise ValueError(f"Định dạng {ext or 'file'} chưa được hỗ trợ để phân tích. Bạn vẫn có thể lưu và tải file.")
+
+
+def _split_markdown_sections(content: str) -> list[dict]:
+    sections = []
+    title = None
+    lines = []
+    for line in content.splitlines():
+        match = re.match(r"^#{2,3}\s+(.+?)\s*#*\s*$", line)
+        if match:
+            if lines:
+                body = "\n".join(lines).strip()
+                if body:
+                    sections.append({"title": title or "Nội dung ban đầu", "content": body})
+            title = match.group(1).strip()
+            lines = [line]
+        else:
+            lines.append(line)
+    body = "\n".join(lines).strip()
+    if body:
+        sections.append({"title": title or "Nội dung ban đầu", "content": body})
+    return sections
+
+
+def _section_key(title: str) -> str:
+    normalized = re.sub(r"^\d+(?:\.\d+)*[.)]\s*", "", title).strip().casefold()
+    normalized = unicodedata.normalize("NFKD", normalized)
+    return re.sub(r"\s+", " ", "".join(char for char in normalized if not unicodedata.combining(char)))
+
+
+def _merge_study_sections(existing: list[dict], generated_content: str) -> list[dict]:
+    merged = [dict(section) for section in existing]
+    by_title = {_section_key(section.get("title", "")): section for section in merged}
+
+    for section in _split_markdown_sections(generated_content):
+        key = _section_key(section["title"])
+        current = by_title.get(key)
+        if current:
+            if not current.get("archived") and not current.get("learned"):
+                current["content"] = section["content"]
+            continue
+        new_section = {
+            "id": uuid.uuid4().hex[:12],
+            "title": section["title"],
+            "content": section["content"],
+            "learned": False,
+            "archived": False,
+        }
+        merged.append(new_section)
+        by_title[key] = new_section
+    return merged
+
+
+def _sync_lesson_content(lesson: dict) -> None:
+    lesson["content"] = "\n\n".join(
+        section.get("content", "").strip()
+        for section in lesson.get("study_sections", [])
+        if not section.get("archived") and section.get("content", "").strip()
+    )
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/api/lessons", methods=["GET"])
+def get_lessons():
+    lessons = _read_lessons()
+    cfg = _read_config()
+    lessons_sorted = sorted(
+        lessons,
+        key=lambda x: (
+            bool(x.get("pinned", False)),
+            x.get("updated_at", x.get("created_at", "")),
+        ),
+        reverse=True,
+    )
+    return jsonify({
+        "lessons": lessons_sorted,
+        "tags": _collect_all_tags(lessons_sorted, cfg),
+        "has_api_key": bool(cfg.get("gemini_api_key")),
+        "gemini_model": cfg.get("gemini_model", "gemini-3.8-flash"),
+        "default_gemini_url": cfg.get("default_gemini_url", ""),
+        "pomodoro_sessions": cfg.get("pomodoro_sessions", 0),
+        "last_lesson_id": cfg.get("last_lesson_id", ""),
+        "last_scroll": cfg.get("last_scroll", 0),
+    })
+
+
+@app.route("/api/lessons", methods=["POST"])
+def create_lesson():
+    payload = request.get_json(silent=True) or {}
+    title = str(payload.get("title", "")).strip()
+    if not title:
+        return jsonify({"error": "Tiêu đề bài học không được để trống."}), 400
+
+    now = _now_iso()
+    cfg = _read_config()
+    allowed = {s.lower(): s for s in cfg.get("subjects", [])}
+    raw_tags = _normalize_tags(payload.get("tags", []))
+    tags = [allowed[t.lower()] for t in raw_tags if t.lower() in allowed]
+    if not tags:
+        return jsonify({"error": "Vui lòng chọn ít nhất 1 môn học đã tạo."}), 400
+    new_lesson = {
+        "id": uuid.uuid4().hex[:12],
+        "title": title,
+        "tags": tags,
+        "gemini_url": str(payload.get("gemini_url", "")).strip(),
+        "gemini_anchor": str(payload.get("gemini_anchor", "")).strip(),
+        "content": str(payload.get("content", "")),
+        "notes": str(payload.get("notes", "")),
+        "attachments": [],
+        "chat_history": [],
+        "study_sections": _merge_study_sections([], str(payload.get("content", ""))),
+        "file_lesson": False,
+        "completed": bool(payload.get("completed", False)),
+        "pinned": bool(payload.get("pinned", False)),
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        if not isinstance(lessons, list):
+            lessons = []
+        lessons.insert(0, new_lesson)
+        _write_lessons(lessons)
+
+    return jsonify(new_lesson), 201
+
+
+@app.route("/api/file-lessons", methods=["POST"])
+def create_file_lesson():
+    uploaded = request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "Hãy chọn một file để tạo bài học."}), 400
+
+    _ensure_data_file()
+    original_name = uploaded.filename
+    title = os.path.splitext(os.path.basename(original_name))[0].strip() or "Tài liệu mới"
+    lesson_id = uuid.uuid4().hex[:12]
+    att_id = uuid.uuid4().hex[:10]
+    safe_name = secure_filename(original_name) or f"file_{uuid.uuid4().hex[:6]}"
+    stored_name = f"{att_id}_{safe_name}"
+    lesson_upload_dir = os.path.join(UPLOAD_DIR, lesson_id)
+    os.makedirs(lesson_upload_dir, exist_ok=True)
+    save_path = os.path.join(lesson_upload_dir, stored_name)
+    uploaded.save(save_path)
+
+    now = _now_iso()
+    mime_type = uploaded.mimetype or mimetypes.guess_type(original_name)[0] or "application/octet-stream"
+    lesson = {
+        "id": lesson_id,
+        "title": title,
+        "tags": ["Tài liệu"],
+        "gemini_url": "",
+        "gemini_anchor": "",
+        "content": "",
+        "notes": "",
+        "attachments": [{
+            "id": att_id,
+            "filename": original_name,
+            "stored_name": stored_name,
+            "size": os.path.getsize(save_path),
+            "mime_type": mime_type,
+            "uploaded_at": now,
+        }],
+        "chat_history": [],
+        "study_sections": [],
+        "file_lesson": True,
+        "completed": False,
+        "pinned": False,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    with _file_lock:
+        cfg = _read_config()
+        subjects = cfg.get("subjects", [])
+        if not any(str(subject).casefold() == "tài liệu" for subject in subjects):
+            subjects.append("Tài liệu")
+            cfg["subjects"] = subjects
+            _write_config(cfg)
+
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        lessons.insert(0, lesson)
+        _write_lessons(lessons)
+
+    return jsonify(lesson), 201
+
+
+@app.route("/api/lessons/<lesson_id>", methods=["PUT"])
+def update_lesson(lesson_id: str):
+    payload = request.get_json(silent=True) or {}
+    title = str(payload.get("title", "")).strip()
+    if not title:
+        return jsonify({"error": "Tiêu đề bài học không được để trống."}), 400
+
+    cfg = _read_config()
+    allowed = {s.lower(): s for s in cfg.get("subjects", [])}
+    raw_tags = _normalize_tags(payload.get("tags", []))
+    valid_tags = [allowed[t.lower()] for t in raw_tags if t.lower() in allowed]
+    if not valid_tags:
+        return jsonify({"error": "Vui lòng chọn ít nhất 1 môn học đã tạo."}), 400
+
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        target = None
+        for lesson in lessons:
+            if lesson.get("id") == lesson_id:
+                lesson["title"] = title
+                lesson["tags"] = valid_tags
+                lesson["gemini_url"] = str(payload.get("gemini_url", "")).strip()
+                lesson["gemini_anchor"] = str(payload.get("gemini_anchor", "")).strip()
+                lesson["content"] = str(payload.get("content", ""))
+                lesson["notes"] = str(payload.get("notes", ""))
+                _reconcile_study_sections(lesson)
+                if "completed" in payload:
+                    lesson["completed"] = bool(payload["completed"])
+                if "pinned" in payload:
+                    lesson["pinned"] = bool(payload["pinned"])
+                lesson.setdefault("attachments", [])
+                lesson["updated_at"] = _now_iso()
+                target = lesson
+                break
+        if target is None:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        _write_lessons(lessons)
+
+    return jsonify(target), 200
+
+
+@app.route("/api/lessons/<lesson_id>", methods=["DELETE"])
+def delete_lesson(lesson_id: str):
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        new_lessons = [l for l in lessons if l.get("id") != lesson_id]
+        if len(new_lessons) == len(lessons):
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        _write_lessons(new_lessons)
+
+    lesson_upload_dir = os.path.join(UPLOAD_DIR, lesson_id)
+    if os.path.isdir(lesson_upload_dir):
+        shutil.rmtree(lesson_upload_dir, ignore_errors=True)
+
+    return jsonify({"deleted": True, "id": lesson_id}), 200
+
+
+@app.route("/api/subjects", methods=["POST"])
+def add_subject():
+    payload = request.get_json(silent=True) or {}
+    name = str(payload.get("name", "")).strip()
+    if not name:
+        return jsonify({"error": "Tên môn học không được để trống."}), 400
+
+    with _file_lock:
+        cfg = _read_config()
+        subjects = cfg.get("subjects", [])
+        if not any(s.lower() == name.lower() for s in subjects):
+            subjects.append(name)
+            cfg["subjects"] = subjects
+            _write_config(cfg)
+        lessons = []
+        if os.path.exists(DATA_FILE):
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                lessons = json.load(f)
+
+    return jsonify({"tags": _collect_all_tags(lessons, cfg), "added": name}), 201
+
+
+@app.route("/api/subjects", methods=["DELETE"])
+def delete_subject():
+    payload = request.get_json(silent=True) or {}
+    name = str(payload.get("name", "")).strip()
+    if not name:
+        return jsonify({"error": "Tên môn học không hợp lệ."}), 400
+
+    with _file_lock:
+        cfg = _read_config()
+        subjects = cfg.get("subjects", [])
+        cfg["subjects"] = [s for s in subjects if s.lower() != name.lower()]
+        _write_config(cfg)
+
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        for lesson in lessons:
+            lesson["tags"] = [t for t in lesson.get("tags", []) if t.lower() != name.lower()]
+        _write_lessons(lessons)
+
+    return jsonify({"tags": _collect_all_tags(lessons, cfg), "deleted": name}), 200
+
+
+@app.route("/api/lessons/<lesson_id>/status", methods=["PATCH"])
+def patch_lesson_status(lesson_id: str):
+    payload = request.get_json(silent=True) or {}
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        target = None
+        for lesson in lessons:
+            if lesson.get("id") == lesson_id:
+                if "completed" in payload:
+                    lesson["completed"] = bool(payload["completed"])
+                if "pinned" in payload:
+                    lesson["pinned"] = bool(payload["pinned"])
+                target = lesson
+                break
+        if target is None:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        _write_lessons(lessons)
+
+    return jsonify(target), 200
+
+
+@app.route("/api/export", methods=["GET"])
+def export_backup():
+    _ensure_data_file()
+    return send_from_directory(
+        DATA_DIR,
+        "study_notes.json",
+        as_attachment=True,
+        download_name="study_notes_backup.json",
+    )
+
+
+@app.route("/api/settings", methods=["GET", "POST"])
+def manage_settings():
+    if request.method == "GET":
+        cfg = _read_config()
+        return jsonify({
+            "has_api_key": bool(cfg.get("gemini_api_key")),
+            "gemini_model": cfg.get("gemini_model", "gemini-3.8-flash"),
+            "default_gemini_url": cfg.get("default_gemini_url", ""),
+        })
+
+    payload = request.get_json(silent=True) or {}
+    with _file_lock:
+        cfg = _read_config()
+        if "gemini_api_key" in payload:
+            key = str(payload.get("gemini_api_key", "")).strip()
+            cfg["gemini_api_key"] = key
+        if "gemini_model" in payload:
+            model = str(payload.get("gemini_model", "")).strip() or "gemini-3.8-flash"
+            cfg["gemini_model"] = model
+        if "default_gemini_url" in payload:
+            cfg["default_gemini_url"] = str(payload.get("default_gemini_url", "")).strip()
+        _write_config(cfg)
+
+    return jsonify({
+        "saved": True,
+        "has_api_key": bool(cfg.get("gemini_api_key")),
+        "gemini_model": cfg.get("gemini_model"),
+        "default_gemini_url": cfg.get("default_gemini_url", ""),
+    })
+
+
+@app.route("/api/lessons/<lesson_id>/attachments", methods=["POST"])
+def upload_attachment(lesson_id: str):
+    if "file" not in request.files:
+        return jsonify({"error": "Không có file nào được gửi lên."}), 400
+    uploaded = request.files["file"]
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "Tên file không hợp lệ."}), 400
+
+    _ensure_data_file()
+    original_name = uploaded.filename
+    safe_name = secure_filename(original_name) or f"file_{uuid.uuid4().hex[:6]}"
+    att_id = uuid.uuid4().hex[:10]
+    stored_name = f"{att_id}_{safe_name}"
+
+    lesson_upload_dir = os.path.join(UPLOAD_DIR, lesson_id)
+    os.makedirs(lesson_upload_dir, exist_ok=True)
+    save_path = os.path.join(lesson_upload_dir, stored_name)
+    uploaded.save(save_path)
+    file_size = os.path.getsize(save_path)
+    mime_type = uploaded.mimetype or mimetypes.guess_type(original_name)[0] or "application/octet-stream"
+
+    att_meta = {
+        "id": att_id,
+        "filename": original_name,
+        "stored_name": stored_name,
+        "size": file_size,
+        "mime_type": mime_type,
+        "uploaded_at": _now_iso(),
+    }
+
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        target = None
+        for lesson in lessons:
+            if lesson.get("id") == lesson_id:
+                lesson.setdefault("attachments", []).append(att_meta)
+                lesson["updated_at"] = _now_iso()
+                target = lesson
+                break
+        if target is None:
+            if os.path.exists(save_path):
+                os.remove(save_path)
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        _write_lessons(lessons)
+
+    return jsonify({"attachment": att_meta, "lesson": target}), 201
+
+
+@app.route("/api/lessons/<lesson_id>/attachments/<att_id>", methods=["GET"])
+def serve_attachment(lesson_id: str, att_id: str):
+    lessons = _read_lessons()
+    target_att = None
+    for lesson in lessons:
+        if lesson.get("id") == lesson_id:
+            for att in lesson.get("attachments", []):
+                if att.get("id") == att_id:
+                    target_att = att
+                    break
+            break
+    if not target_att:
+        return jsonify({"error": "Không tìm thấy file đính kèm."}), 404
+
+    lesson_upload_dir = os.path.join(UPLOAD_DIR, lesson_id)
+    as_download = request.args.get("download") == "1"
+    return send_from_directory(
+        lesson_upload_dir,
+        target_att["stored_name"],
+        as_attachment=as_download,
+        download_name=target_att["filename"],
+    )
+
+
+@app.route("/api/lessons/<lesson_id>/attachments/<att_id>/preview", methods=["GET"])
+def preview_attachment(lesson_id: str, att_id: str):
+    lessons = _read_lessons()
+    target_att = next(
+        (
+            attachment
+            for lesson in lessons if lesson.get("id") == lesson_id
+            for attachment in lesson.get("attachments", [])
+            if attachment.get("id") == att_id
+        ),
+        None,
+    )
+    if not target_att:
+        return jsonify({"error": "Không tìm thấy file đính kèm."}), 404
+
+    filename = target_att["filename"]
+    ext = os.path.splitext(filename)[1].lower()
+    lesson_upload_dir = os.path.join(UPLOAD_DIR, lesson_id)
+    mime_type = target_att.get("mime_type") or ""
+    if ext == ".pdf" or mime_type.startswith(("image/", "audio/", "video/")):
+        return send_from_directory(
+            lesson_upload_dir,
+            target_att["stored_name"],
+            mimetype=mime_type,
+            as_attachment=False,
+        )
+
+    file_path = os.path.join(lesson_upload_dir, target_att["stored_name"])
+    try:
+        with open(file_path, "rb") as f:
+            raw_bytes = f.read()
+        if ext in OFFICE_EXTENSIONS:
+            text = _extract_office_text(filename, raw_bytes)
+        elif ext in TEXT_EXTENSIONS or (target_att.get("mime_type") or "").startswith("text/"):
+            text = raw_bytes.decode("utf-8", errors="replace")
+            if len(text) > 120000:
+                text = text[:120000] + "\n... (nội dung đã được cắt bớt do quá dài)"
+        elif ext in UNSUPPORTED_LEGACY_OFFICE_EXTENSIONS:
+            return jsonify({"error": f"Định dạng {ext} cũ chưa được hỗ trợ để xem. Hãy lưu thành định dạng Office mới hơn."}), 415
+        else:
+            return jsonify({"error": "Không có trình xem trước cho định dạng file này. Bạn vẫn có thể tải file về."}), 415
+    except (OSError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 422
+    return jsonify({"filename": filename, "text": text})
+
+
+@app.route("/api/lessons/<lesson_id>/attachments/<att_id>", methods=["DELETE"])
+def delete_attachment(lesson_id: str, att_id: str):
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        target_lesson = None
+        removed_att = None
+        for lesson in lessons:
+            if lesson.get("id") == lesson_id:
+                target_lesson = lesson
+                atts = lesson.get("attachments", [])
+                remaining = []
+                for att in atts:
+                    if att.get("id") == att_id:
+                        removed_att = att
+                    else:
+                        remaining.append(att)
+                lesson["attachments"] = remaining
+                lesson["updated_at"] = _now_iso()
+                break
+        if not target_lesson or not removed_att:
+            return jsonify({"error": "Không tìm thấy file đính kèm."}), 404
+        _write_lessons(lessons)
+
+    file_path = os.path.join(UPLOAD_DIR, lesson_id, removed_att["stored_name"])
+    if os.path.exists(file_path):
+        os.remove(file_path)
+
+    return jsonify({"deleted": True, "lesson": target_lesson}), 200
+
+
+def _pick_available_model(api_key: str) -> str:
+    try:
+        req = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}",
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        models = data.get("models", [])
+        usable = [
+            m.get("name", "").replace("models/", "")
+            for m in models
+            if "generateContent" in m.get("supportedGenerationMethods", [])
+            and "gemini" in m.get("name", "").lower()
+        ]
+        for pref in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"]:
+            if pref in usable:
+                return pref
+        for name in usable:
+            if "flash" in name:
+                return name
+        if usable:
+            return usable[0]
+    except Exception:
+        pass
+    return "gemini-3.8-flash"
+
+
+def _call_gemini(api_key: str, model: str, parts: list[dict]) -> str:
+    body = json.dumps({"contents": [{"parts": parts}]}).encode("utf-8")
+
+    def _do_post(m_name: str) -> dict:
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{m_name}:generateContent?key={api_key}"
+        req = urllib.request.Request(
+            endpoint,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        result = _do_post(model)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            fallback_model = _pick_available_model(api_key)
+            if fallback_model != model:
+                result = _do_post(fallback_model)
+                with _file_lock:
+                    cfg = _read_config()
+                    cfg["gemini_model"] = fallback_model
+                    _write_config(cfg)
+            else:
+                raise
+        else:
+            raise
+
+    candidates = result.get("candidates", [])
+    if not candidates:
+        return ""
+    reply_parts = candidates[0].get("content", {}).get("parts", [])
+    return "\n".join(p.get("text", "") for p in reply_parts if "text" in p).strip()
+
+
+@app.route("/api/gemini/chat", methods=["POST"])
+def gemini_chat():
+    cfg = _read_config()
+    api_key = cfg.get("gemini_api_key", "").strip()
+    if not api_key:
+        return jsonify({
+            "error": "Chưa cấu hình Gemini API Key. Hãy bấm nút 'Cài đặt Gemini' trên thanh công cụ để nhập key."
+        }), 400
+
+    prompt = (request.form.get("prompt") or "").strip()
+    lesson_id = (request.form.get("lesson_id") or "").strip()
+    include_context = request.form.get("include_context") == "true"
+    auto_append = request.form.get("auto_append") == "true"
+    model = cfg.get("gemini_model", "gemini-2.5-flash")
+
+    parts = []
+    lesson_obj = None
+    if lesson_id:
+        lessons = _read_lessons()
+        lesson_obj = next((l for l in lessons if l.get("id") == lesson_id), None)
+
+    if lesson_obj and include_context:
+        parts.append({
+            "text": (
+                f"Ngữ cảnh bài học hiện tại: '{lesson_obj.get('title', '')}'\n"
+                f"Nội dung:\n{lesson_obj.get('content', '')[:8000]}\n"
+                f"Ghi chú:\n{lesson_obj.get('notes', '')[:2000]}"
+            )
+        })
+
+    if lesson_obj and lesson_obj.get("chat_history"):
+        recent = lesson_obj["chat_history"][-6:]
+        history_lines = []
+        for msg in recent:
+            who = "Người dùng" if msg.get("role") == "user" else "Gemini"
+            history_lines.append(f"{who}: {msg.get('text', '')[:1500]}")
+        parts.append({"text": "Lịch sử trao đổi gần đây:\n" + "\n\n".join(history_lines)})
+
+    uploaded_files = request.files.getlist("files")
+    file_names = []
+    for f in uploaded_files:
+        if f and f.filename:
+            file_names.append(f.filename)
+            raw = f.read()
+            try:
+                parts.append(_build_file_part(f.filename, raw, f.mimetype))
+            except ValueError as exc:
+                return jsonify({"error": str(exc)}), 400
+
+    try:
+        attachment_ids = json.loads(request.form.get("attachment_ids", "[]"))
+    except ValueError:
+        return jsonify({"error": "Danh sách file đính kèm không hợp lệ."}), 400
+    if not isinstance(attachment_ids, list):
+        return jsonify({"error": "Danh sách file đính kèm không hợp lệ."}), 400
+    if attachment_ids:
+        if not lesson_obj:
+            return jsonify({"error": "Không tìm thấy bài học chứa file."}), 404
+        for attachment_id in attachment_ids:
+            attachment = next(
+                (att for att in lesson_obj.get("attachments", []) if att.get("id") == attachment_id),
+                None,
+            )
+            if not attachment:
+                return jsonify({"error": "Không tìm thấy file đính kèm trong bài học."}), 404
+            file_names.append(attachment["filename"])
+            path = os.path.join(UPLOAD_DIR, lesson_id, attachment["stored_name"])
+            try:
+                with open(path, "rb") as f:
+                    parts.append(_build_file_part(attachment["filename"], f.read(), attachment.get("mime_type")))
+            except (OSError, ValueError) as exc:
+                return jsonify({"error": str(exc)}), 400
+
+    if not prompt and not uploaded_files and not attachment_ids:
+        return jsonify({"error": "Hãy nhập câu hỏi hoặc chọn ít nhất 1 file để gửi."}), 400
+
+    user_text = prompt or "(Gửi file đính kèm để phân tích)"
+    parts.append({"text": prompt or "Hãy phân tích và giải thích chi tiết nội dung file đính kèm bằng tiếng Việt."})
+
+    try:
+        reply_text = _call_gemini(api_key, model, parts)
+        if not reply_text:
+            return jsonify({"error": "Gemini không trả về nội dung."}), 502
+        final_reply = reply_text
+
+        if lesson_id:
+            with _file_lock:
+                _ensure_data_file()
+                with open(DATA_FILE, "r", encoding="utf-8") as f:
+                    all_lessons = json.load(f)
+                for l in all_lessons:
+                    if l.get("id") == lesson_id:
+                        hist = l.setdefault("chat_history", [])
+                        hist.append({"role": "user", "text": user_text, "files": file_names})
+                        hist.append({"role": "assistant", "text": final_reply})
+                        if auto_append:
+                            cur = (l.get("content") or "").strip()
+                            addition = f"### Cập nhật từ Gemini\n\n{final_reply}"
+                            l["content"] = f"{cur}\n\n---\n\n{addition}" if cur else addition
+                            _reconcile_study_sections(l)
+                        l["updated_at"] = _now_iso()
+                        break
+                _write_lessons(all_lessons)
+
+        return jsonify({"reply": final_reply})
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except TimeoutError:
+        return jsonify({"error": "Gemini phản hồi quá lâu. Hãy thử lại sau; dữ liệu bài học hiện có vẫn được giữ nguyên."}), 504
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        return jsonify({"error": f"Lỗi Gemini API ({e.code}): {err_body[:300]}"}), 502
+    except Exception as e:
+        return jsonify({"error": f"Không thể kết nối Gemini API: {str(e)}"}), 502
+
+
+@app.route("/api/lessons/<lesson_id>/sync-gemini", methods=["POST"])
+def sync_from_gemini(lesson_id: str):
+    payload = request.get_json(silent=True) or {}
+    text = str(payload.get("text", "")).strip()
+    target = str(payload.get("target", "chat")).strip()
+    if not text:
+        return jsonify({"error": "Nội dung đồng bộ không được để trống."}), 400
+
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        found = None
+        for lesson in lessons:
+            if lesson.get("id") == lesson_id:
+                if target == "content":
+                    cur = (lesson.get("content") or "").strip()
+                    lesson["content"] = f"{cur}\n\n{text}" if cur else text
+                    _reconcile_study_sections(lesson)
+                elif target == "notes":
+                    cur = (lesson.get("notes") or "").strip()
+                    lesson["notes"] = f"{cur}\n\n{text}" if cur else text
+                else:
+                    hist = lesson.setdefault("chat_history", [])
+                    hist.append({"role": "assistant", "text": text})
+                lesson["updated_at"] = _now_iso()
+                found = lesson
+                break
+        if found is None:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        _write_lessons(lessons)
+
+    return jsonify(found), 200
+
+
+@app.route("/api/lessons/<lesson_id>/chat-history", methods=["DELETE"])
+def clear_chat_history(lesson_id: str):
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        found = None
+        for lesson in lessons:
+            if lesson.get("id") == lesson_id:
+                lesson["chat_history"] = []
+                found = lesson
+                break
+        if found is None:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        _write_lessons(lessons)
+
+    return jsonify({"cleared": True, "lesson": found}), 200
+
+
+@app.route("/api/lessons/<lesson_id>/sections/<section_id>", methods=["PATCH"])
+def update_study_section(lesson_id: str, section_id: str):
+    payload = request.get_json(silent=True) or {}
+    with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            lessons = json.load(f)
+        target = next((lesson for lesson in lessons if lesson.get("id") == lesson_id), None)
+        if not target:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        section = next(
+            (item for item in target.get("study_sections", []) if item.get("id") == section_id),
+            None,
+        )
+        if not section:
+            return jsonify({"error": "Không tìm thấy phần học."}), 404
+        if "learned" in payload:
+            section["learned"] = bool(payload["learned"])
+        if "archived" in payload:
+            if payload["archived"] and not section.get("learned"):
+                return jsonify({"error": "Chỉ có thể gỡ phần đã đánh dấu là đã học."}), 400
+            section["archived"] = bool(payload["archived"])
+            _sync_lesson_content(target)
+        target["updated_at"] = _now_iso()
+        _write_lessons(lessons)
+    return jsonify(target), 200
+
+
+@app.route("/api/lessons/<lesson_id>/generate", methods=["POST"])
+def generate_lesson_content(lesson_id: str):
+    cfg = _read_config()
+    api_key = cfg.get("gemini_api_key", "").strip()
+    if not api_key:
+        return jsonify({
+            "error": "Chưa cấu hình Gemini API Key. Hãy bấm 'Cài đặt Gemini' trên thanh công cụ để nhập key."
+        }), 400
+
+    lessons = _read_lessons()
+    lesson = next((l for l in lessons if l.get("id") == lesson_id), None)
+    if not lesson:
+        return jsonify({"error": "Không tìm thấy bài học."}), 404
+
+    payload = request.get_json(silent=True) or {}
+    extra_prompt = str(payload.get("prompt", "")).strip()
+    model = cfg.get("gemini_model", "gemini-3.8-flash")
+    _reconcile_study_sections(lesson)
+    existing_sections = lesson.get("study_sections", [])
+    active_sections = [section for section in existing_sections if not section.get("archived")]
+    learned_titles = [section["title"] for section in active_sections if section.get("learned")]
+    unlearned_titles = [section["title"] for section in active_sections if not section.get("learned")]
+    section_status = (
+        f"Phần đã học: {', '.join(learned_titles) or 'chưa có'}.\n"
+        f"Phần chưa học: {', '.join(unlearned_titles) or 'chưa có'}.\n"
+        f"Phần đã gỡ khỏi bài nhưng vẫn lưu tiến độ: "
+        f"{', '.join(section['title'] for section in existing_sections if section.get('archived')) or 'chưa có'}.\n"
+    )
+    tags_str = ", ".join(lesson.get("tags", [])) or "Tổng hợp"
+    system_prompt = (
+        f"Bạn là gia sư chuyên nghiệp. Hãy cập nhật bài học bằng tiếng Việt (Markdown) cho chủ đề:\n"
+        f"- Tiêu đề: {lesson.get('title', '')}\n"
+        f"- Môn học: {tags_str}\n"
+        f"{f'- Yêu cầu mới của người học: {extra_prompt}' if extra_prompt else '- Tiếp tục phát triển bài học theo tài liệu/ngữ cảnh đã có.'}\n"
+        f"{section_status}\n"
+        f"Nội dung hiện tại:\n{lesson.get('content', '')[:12000] or '(chưa có)'}\n\n"
+        f"Đây là lần cập nhật, không phải soạn lại từ đầu: giữ kiến thức cũ, tránh lặp lại các phần đã học, "
+        f"chỉ trả về các mục cần bổ sung hoặc cập nhật. Khi cập nhật, giữ nguyên tiêu đề hiện có; "
+        f"mỗi mục dùng tiêu đề Markdown cấp ## riêng; "
+        f"nếu không cần thay đổi mục cũ thì không lặp lại mục đó. Không xóa hay viết lại nội dung người học đã có.\n"
+        f"Cuối câu trả lời luôn có dòng `===NOTES===` và 3-5 gạch đầu dòng ghi chú/điểm cốt lõi mới nhất."
+    )
+    parts = [{"text": system_prompt}]
+    for attachment in lesson.get("attachments", []):
+        path = os.path.join(UPLOAD_DIR, lesson_id, attachment.get("stored_name", ""))
+        try:
+            with open(path, "rb") as f:
+                parts.append(_build_file_part(attachment["filename"], f.read(), attachment.get("mime_type")))
+        except (OSError, ValueError) as exc:
+            return jsonify({"error": str(exc)}), 400
+
+    try:
+        full_text = _call_gemini(api_key, model, parts)
+        if not full_text:
+            return jsonify({"error": "Gemini không trả về nội dung."}), 502
+
+        if "===NOTES===" in full_text:
+            content_part, notes_part = full_text.split("===NOTES===", 1)
+        else:
+            content_part, notes_part = full_text, ""
+
+        with _file_lock:
+            _ensure_data_file()
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                all_lessons = json.load(f)
+            updated = None
+            for l in all_lessons:
+                if l.get("id") == lesson_id:
+                    _reconcile_study_sections(l)
+                    l["study_sections"] = _merge_study_sections(
+                        l.get("study_sections", []),
+                        content_part.strip(),
+                    )
+                    _sync_lesson_content(l)
+                    if notes_part.strip():
+                        l["notes"] = notes_part.strip()
+                    l["updated_at"] = _now_iso()
+                    updated = l
+                    break
+            _write_lessons(all_lessons)
+
+        if not updated:
+            return jsonify({"error": "Bài học đã bị xóa trong lúc Gemini đang soạn."}), 404
+        response_data = dict(updated)
+        response_data["notes_updated"] = bool(notes_part.strip())
+        return jsonify(response_data), 200
+    except TimeoutError:
+        return jsonify({"error": "Gemini phản hồi quá lâu. Hãy thử lại sau; nội dung và ghi chú hiện có vẫn được giữ nguyên."}), 504
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        return jsonify({"error": f"Lỗi Gemini API ({e.code}): {err_body[:300]}"}), 502
+    except Exception as e:
+        return jsonify({"error": f"Không thể kết nối Gemini API: {str(e)}"}), 502
+
+
+@app.route("/api/stats/pomodoro", methods=["POST"])
+def record_pomodoro_session():
+    with _file_lock:
+        cfg = _read_config()
+        cfg["pomodoro_sessions"] = int(cfg.get("pomodoro_sessions", 0) or 0) + 1
+        _write_config(cfg)
+    return jsonify({"pomodoro_sessions": cfg["pomodoro_sessions"]}), 200
+
+
+@app.route("/api/stats/bookmark", methods=["POST"])
+def save_study_bookmark():
+    payload = request.get_json(silent=True) or {}
+    lesson_id = str(payload.get("lesson_id", "")).strip()
+    scroll_pos = max(0, int(payload.get("scroll", 0) or 0))
+    with _file_lock:
+        cfg = _read_config()
+        cfg["last_lesson_id"] = lesson_id
+        cfg["last_scroll"] = scroll_pos
+        _write_config(cfg)
+    return jsonify({"saved": True, "last_lesson_id": lesson_id, "last_scroll": scroll_pos}), 200
+
+
+@app.route("/api/portrait/<slug>", methods=["GET"])
+def get_author_portrait(slug: str):
+    if slug not in AUTHOR_WIKI_PAGES:
+        return jsonify({"error": "Unknown author"}), 404
+
+    os.makedirs(PORTRAIT_DIR, exist_ok=True)
+    cached_path = os.path.join(PORTRAIT_DIR, f"{slug}.jpg")
+    if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
+        return send_from_directory(PORTRAIT_DIR, f"{slug}.jpg")
+
+    wiki_title = AUTHOR_WIKI_PAGES[slug]
+    summary_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{wiki_title}"
+    headers = {"User-Agent": "LearningMasterStudiolo/1.0 (local-study-app)"}
+
+    try:
+        req = urllib.request.Request(summary_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            meta = json.loads(resp.read().decode("utf-8"))
+        thumb_url = (meta.get("thumbnail") or {}).get("source") or (meta.get("originalimage") or {}).get("source")
+        if not thumb_url:
+            return jsonify({"error": "No portrait found"}), 404
+
+        img_req = urllib.request.Request(thumb_url, headers=headers)
+        with urllib.request.urlopen(img_req, timeout=12) as img_resp:
+            img_bytes = img_resp.read()
+        with open(cached_path, "wb") as f:
+            f.write(img_bytes)
+        return send_from_directory(PORTRAIT_DIR, f"{slug}.jpg")
+    except Exception:
+        return jsonify({"error": "Portrait unavailable"}), 404
+
+
+@app.route("/api/painting/<slug>", methods=["GET"])
+def get_renaissance_painting(slug: str):
+    if slug not in PAINTING_WIKI_PAGES:
+        return jsonify({"error": "Unknown painting"}), 404
+
+    os.makedirs(PAINTING_DIR, exist_ok=True)
+    cached_path = os.path.join(PAINTING_DIR, f"{slug}.jpg")
+    if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
+        return send_from_directory(PAINTING_DIR, f"{slug}.jpg")
+
+    wiki_title = PAINTING_WIKI_PAGES[slug]
+    summary_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{wiki_title}"
+    headers = {"User-Agent": "LearningMasterStudiolo/1.0 (local-study-app)"}
+
+    try:
+        req = urllib.request.Request(summary_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            meta = json.loads(resp.read().decode("utf-8"))
+        img_url = (meta.get("thumbnail") or {}).get("source") or (meta.get("originalimage") or {}).get("source")
+        if not img_url:
+            return jsonify({"error": "No painting found"}), 404
+
+        img_req = urllib.request.Request(img_url, headers=headers)
+        with urllib.request.urlopen(img_req, timeout=15) as img_resp:
+            img_bytes = img_resp.read()
+        with open(cached_path, "wb") as f:
+            f.write(img_bytes)
+        return send_from_directory(PAINTING_DIR, f"{slug}.jpg")
+    except Exception:
+        return jsonify({"error": "Painting unavailable"}), 404
+
+
+if __name__ == "__main__":
+    _ensure_data_file()
+    app.run(host="127.0.0.1", port=5000, debug=True)

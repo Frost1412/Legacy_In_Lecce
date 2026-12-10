@@ -1,0 +1,2491 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEYS = {
+    theme: "lm_theme",
+    fontSize: "lm_font_size",
+    hideNotes: "lm_hide_notes",
+    timerMinutes: "lm_timer_minutes",
+  };
+
+  const RENAISSANCE_PAINTINGS = [
+    {
+      title: "Scuola di Atene",
+      artist: "Raffaello Sanzio · 1509–1511",
+      image: "/api/painting/school-of-athens",
+    },
+    {
+      title: "La Nascita di Venere",
+      artist: "Sandro Botticelli · c. 1485",
+      image: "/api/painting/birth-of-venus",
+    },
+    {
+      title: "La Creazione di Adamo",
+      artist: "Michelangelo Buonarroti · c. 1511",
+      image: "/api/painting/creation-of-adam",
+    },
+    {
+      title: "La Gioconda (Mona Lisa)",
+      artist: "Leonardo da Vinci · c. 1503",
+      image: "/api/painting/mona-lisa",
+    },
+    {
+      title: "La Primavera",
+      artist: "Sandro Botticelli · c. 1482",
+      image: "/api/painting/primavera",
+    },
+    {
+      title: "L'Uomo Vitruviano",
+      artist: "Leonardo da Vinci · c. 1490",
+      image: "/api/painting/vitruvian-man",
+    },
+  ];
+
+  const RENAISSANCE_QUOTES = [
+    {
+      original: "La sapienza è figliola della sperienza.",
+      english: "Wisdom is the daughter of experience.",
+      author: "Leonardo da Vinci",
+      initials: "LV",
+      role: "High Renaissance Polymath · 1452–1519",
+      era: "FLORENCE · HIGH RENAISSANCE",
+      image: "/api/portrait/leonardo-da-vinci",
+    },
+    {
+      original: "Ancora imparo.",
+      english: "I am still learning.",
+      author: "Michelangelo Buonarroti",
+      initials: "MB",
+      role: "Sculptor, Painter & Architect · 1475–1564",
+      era: "ROME · HIGH RENAISSANCE",
+      image: "/api/portrait/michelangelo",
+    },
+    {
+      original: "Dove la volontà è grande, le difficoltà non possono essere grandi.",
+      english: "Where the willingness is great, the difficulties cannot be great.",
+      author: "Niccolò Machiavelli",
+      initials: "NM",
+      role: "Florentine Philosopher & Statesman · 1469–1527",
+      era: "FLORENCE · RENAISSANCE HUMANISM",
+      image: "/api/portrait/machiavelli",
+    },
+    {
+      original: "Fatti non foste a viver come bruti, ma per seguir virtute e canoscenza.",
+      english: "You were not made to live like brutes, but to follow virtue and knowledge.",
+      author: "Dante Alighieri",
+      initials: "DA",
+      role: "Il Sommo Poeta · 1265–1321",
+      era: "DIVINA COMMEDIA · INFERNO XXVI",
+      image: "/api/portrait/dante",
+    },
+    {
+      original: "Festina lente.",
+      english: "Make haste slowly.",
+      author: "Desiderius Erasmus",
+      initials: "DE",
+      role: "Northern Renaissance Humanist · 1466–1536",
+      era: "ROTTERDAM · ADAGIA",
+      image: "/api/portrait/erasmus",
+    },
+    {
+      original: "Une tête bien faite vaut mieux qu'une tête bien pleine.",
+      english: "A well-formed mind is better than a well-filled mind.",
+      author: "Michel de Montaigne",
+      initials: "MM",
+      role: "French Renaissance Essayist · 1533–1592",
+      era: "BORDEAUX · ESSAIS",
+      image: "/api/portrait/montaigne",
+    },
+    {
+      original: "Docendo discimus.",
+      english: "By teaching, we learn.",
+      author: "Lucius Annaeus Seneca",
+      initials: "LS",
+      role: "Stoic Philosopher · 4 BC–AD 65",
+      era: "CLASSICAL ANTIQUITY · EPISTULAE",
+      image: "/api/portrait/seneca",
+    },
+    {
+      original: "Non est ad astra mollis e terris via.",
+      english: "There is no easy way from the earth to the stars.",
+      author: "Lucius Annaeus Seneca",
+      initials: "LS",
+      role: "Stoic Philosopher · Hercules Furens",
+      era: "AD ASTRA · CLASSICAL MOTTO",
+      image: "/api/portrait/seneca",
+    },
+    {
+      original: "Omnes artes quae ad humanitatem pertinent habent quoddam commune vinculum.",
+      english: "All the arts which belong to humanity have a certain common bond.",
+      author: "Marcus Tullius Cicero",
+      initials: "MC",
+      role: "Roman Orator & Humanist Ideal · 106–43 BC",
+      era: "PRO ARCHIA POETA · STUDIA HUMANITATIS",
+      image: "/api/portrait/cicero",
+    },
+    {
+      original: "Non si può insegnare niente a un uomo; si può solo aiutarlo a scoprire ciò che ha dentro di sé.",
+      english: "You cannot teach a man anything; you can only help him find it within himself.",
+      author: "Galileo Galilei",
+      initials: "GG",
+      role: "Astronomer & Natural Philosopher · 1564–1642",
+      era: "PISA · LATE RENAISSANCE",
+      image: "/api/portrait/galileo",
+    },
+  ];
+
+  const ICONS = {
+    eye: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+    moon: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    sun: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+    star: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    starFilled: '<svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    checkCircle: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    circle: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>',
+    file: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+    play: '<polygon points="5 3 19 12 5 21 5 3"/>',
+    pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+  };
+
+  const state = {
+    lessons: [],
+    tags: [],
+    selectedId: null,
+    activeTag: "ALL",
+    statusFilter: "all", // "all" | "todo" | "pinned"
+    searchQuery: "",
+    mode: "read", // "read" | "edit" | "create"
+    selectedEditTags: [],
+    hideNotes: false,
+    deleteStep: 0,
+    isDirty: false,
+    sectionFilter: "all",
+    showArchivedSections: false,
+    attachmentPreviewUrl: "",
+    generationController: null,
+    hasApiKey: false,
+    geminiModel: "gemini-2.5-flash",
+    defaultGeminiUrl: "",
+    geminiFiles: [],
+    chatHistoryByLesson: {},
+    timerMinutes: 25,
+    timerSeconds: 25 * 60,
+    timerRunning: false,
+    timerInterval: null,
+    pomodoroSessions: 0,
+    lastLessonId: "",
+    lastScroll: 0,
+  };
+
+  // DOM Elements
+  const el = {
+    sidebar: document.getElementById("sidebar"),
+    btnToggleSidebar: document.getElementById("btn-toggle-sidebar"),
+    btnNewLesson: document.getElementById("btn-new-lesson"),
+    btnNewFileLesson: document.getElementById("btn-new-file-lesson"),
+    fileLessonInput: document.getElementById("file-lesson-input"),
+    searchInput: document.getElementById("search-input"),
+    btnAddSubject: document.getElementById("btn-add-subject"),
+    tagFilters: document.getElementById("tag-filters"),
+    studyProgress: document.getElementById("study-progress"),
+    studyProgressBar: document.getElementById("study-progress-bar"),
+    statusTabs: document.querySelectorAll(".status-tab[data-status]"),
+    lessonCount: document.getElementById("lesson-count"),
+    lessonList: document.getElementById("lesson-list"),
+
+    emptyState: document.getElementById("empty-state"),
+    welcomePaintingImg: document.getElementById("welcome-painting-img"),
+    welcomePaintingFallback: document.getElementById("welcome-painting-fallback"),
+    paintingTitle: document.getElementById("painting-title"),
+    paintingArtist: document.getElementById("painting-artist"),
+    quoteStage: document.getElementById("quote-stage"),
+    quoteEra: document.getElementById("quote-era"),
+    quoteOriginal: document.getElementById("quote-original"),
+    quoteEnglish: document.getElementById("quote-english"),
+    quoteAuthorImg: document.getElementById("quote-author-img"),
+    quoteAuthorCard: document.querySelector(".quote-author-card"),
+    quoteAuthorFallback: document.getElementById("quote-author-fallback"),
+    quoteAuthorName: document.getElementById("quote-author-name"),
+    quoteAuthorRole: document.getElementById("quote-author-role"),
+    btnOpenLatestLesson: document.getElementById("btn-open-latest-lesson"),
+    btnShuffleQuote: document.getElementById("btn-shuffle-quote"),
+    royalRankBadge: document.getElementById("royal-rank-badge"),
+    royalExpText: document.getElementById("royal-exp-text"),
+    royalExpBar: document.getElementById("royal-exp-bar"),
+    statTotal: document.getElementById("stat-total"),
+    statCompleted: document.getElementById("stat-completed"),
+    statPomodoro: document.getElementById("stat-pomodoro"),
+    statTodo: document.getElementById("stat-todo"),
+    statPinned: document.getElementById("stat-pinned"),
+    statCardTodo: document.getElementById("stat-card-todo"),
+    statCardPinned: document.getElementById("stat-card-pinned"),
+    subjectMasteryList: document.getElementById("subject-mastery-list"),
+    royalEvaluationBox: document.getElementById("royal-evaluation-box"),
+    brandHome: document.querySelector(".brand"),
+    readerPane: document.querySelector(".reader-pane"),
+    readView: document.getElementById("read-view"),
+    editView: document.getElementById("edit-view"),
+
+    btnPinLesson: document.getElementById("btn-pin-lesson"),
+    btnCompleteLesson: document.getElementById("btn-complete-lesson"),
+    btnExportMd: document.getElementById("btn-export-md"),
+    geminiLink: document.getElementById("gemini-link"),
+    btnAiGenerateLesson: document.getElementById("btn-ai-generate-lesson"),
+    readGeminiAnchorWrap: document.getElementById("read-gemini-anchor-wrap"),
+    readGeminiAnchor: document.getElementById("read-gemini-anchor"),
+    btnEdit: document.getElementById("btn-edit"),
+    btnDelete: document.getElementById("btn-delete"),
+    readTitle: document.getElementById("read-title"),
+    readTags: document.getElementById("read-tags"),
+    readUpdated: document.getElementById("read-updated"),
+    readContent: document.getElementById("read-content"),
+    studySections: document.getElementById("study-sections"),
+    studySectionsProgress: document.getElementById("study-sections-progress"),
+    studySectionsList: document.getElementById("study-sections-list"),
+    sectionFilterButtons: document.querySelectorAll("[data-section-filter]"),
+    btnToggleArchivedSections: document.getElementById("btn-toggle-archived-sections"),
+    readNotes: document.getElementById("read-notes"),
+    notesHiddenNotice: document.getElementById("notes-hidden-notice"),
+    btnRevealNotesInline: document.getElementById("btn-reveal-notes-inline"),
+
+    // Attachments
+    attachmentFileInput: document.getElementById("attachment-file-input"),
+    btnUploadAttachment: document.getElementById("btn-upload-attachment"),
+    attachmentsList: document.getElementById("attachments-list"),
+    attachmentViewer: document.getElementById("attachment-viewer"),
+    attachmentViewerTitle: document.getElementById("attachment-viewer-title"),
+    attachmentViewerFrame: document.getElementById("attachment-viewer-frame"),
+    attachmentViewerText: document.getElementById("attachment-viewer-text"),
+    btnCloseAttachmentViewer: document.getElementById("btn-close-attachment-viewer"),
+
+    // Direct Gemini Chat
+    geminiKeyHint: document.getElementById("gemini-key-hint"),
+    btnCopyToGemini: document.getElementById("btn-copy-to-gemini"),
+    btnImportFromGemini: document.getElementById("btn-import-from-gemini"),
+    btnClearChat: document.getElementById("btn-clear-chat"),
+    geminiChatMessages: document.getElementById("gemini-chat-messages"),
+    geminiChatForm: document.getElementById("gemini-chat-form"),
+    geminiIncludeContext: document.getElementById("gemini-include-context"),
+    geminiAutoAppend: document.getElementById("gemini-auto-append"),
+    geminiFileInput: document.getElementById("gemini-file-input"),
+    btnGeminiAttach: document.getElementById("btn-gemini-attach"),
+    geminiSelectedFiles: document.getElementById("gemini-selected-files"),
+    geminiPromptInput: document.getElementById("gemini-prompt-input"),
+    btnGeminiSend: document.getElementById("btn-gemini-send"),
+
+    // Edit Form
+    editModeLabel: document.getElementById("edit-mode-label"),
+    lessonForm: document.getElementById("lesson-form"),
+    inputTitle: document.getElementById("input-title"),
+    editSubjectSelector: document.getElementById("edit-subject-selector"),
+    btnEditAddSubject: document.getElementById("btn-edit-add-subject"),
+    btnUseDefaultGeminiUrl: document.getElementById("btn-use-default-gemini-url"),
+    inputGeminiUrl: document.getElementById("input-gemini-url"),
+    inputGeminiAnchor: document.getElementById("input-gemini-anchor"),
+    inputContent: document.getElementById("input-content"),
+    inputNotes: document.getElementById("input-notes"),
+    btnCancel: document.getElementById("btn-cancel"),
+
+    // Topbar
+    focusTimerBox: document.querySelector(".focus-timer"),
+    btnTimerSetup: document.getElementById("btn-timer-setup"),
+    focusTimerDisplay: document.getElementById("focus-timer-display"),
+    btnTimerToggle: document.getElementById("btn-timer-toggle"),
+    timerPlayIcon: document.getElementById("timer-play-icon"),
+    btnTimerReset: document.getElementById("btn-timer-reset"),
+    fontButtons: document.querySelectorAll(".seg-btn[data-font]"),
+    btnToggleNotes: document.getElementById("btn-toggle-notes"),
+    toggleNotesIcon: document.getElementById("toggle-notes-icon"),
+    toggleNotesText: document.getElementById("toggle-notes-text"),
+    btnApiSettings: document.getElementById("btn-api-settings"),
+    apiStatusDot: document.getElementById("api-status-dot"),
+    btnToggleTheme: document.getElementById("btn-toggle-theme"),
+    themeIcon: document.getElementById("theme-icon"),
+    themeText: document.getElementById("theme-text"),
+
+    // Delete Modal
+    deleteModal: document.getElementById("delete-modal"),
+    deleteStepBadge: document.getElementById("delete-step-badge"),
+    deleteModalTitle: document.getElementById("delete-modal-title"),
+    deleteModalMessage: document.getElementById("delete-modal-message"),
+    btnDeleteCancel: document.getElementById("btn-delete-cancel"),
+    btnDeleteNext: document.getElementById("btn-delete-next"),
+
+    // Subject Modal
+    subjectModal: document.getElementById("subject-modal"),
+    subjectForm: document.getElementById("subject-form"),
+    inputNewSubject: document.getElementById("input-new-subject"),
+    btnSubjectCancel: document.getElementById("btn-subject-cancel"),
+
+    // Settings Modal
+    settingsModal: document.getElementById("settings-modal"),
+    settingsForm: document.getElementById("settings-form"),
+    inputDefaultGeminiUrl: document.getElementById("input-default-gemini-url"),
+    inputApiKey: document.getElementById("input-api-key"),
+    inputGeminiModel: document.getElementById("input-gemini-model"),
+    btnSettingsCancel: document.getElementById("btn-settings-cancel"),
+
+    // Import from Gemini Modal
+    importGeminiModal: document.getElementById("import-gemini-modal"),
+    importGeminiForm: document.getElementById("import-gemini-form"),
+    inputImportTarget: document.getElementById("input-import-target"),
+    inputImportText: document.getElementById("input-import-text"),
+    btnImportCancel: document.getElementById("btn-import-cancel"),
+
+    // Timer Modal
+    timerModal: document.getElementById("timer-modal"),
+    timerForm: document.getElementById("timer-form"),
+    inputTimerMinutes: document.getElementById("input-timer-minutes"),
+    btnTimerCancel: document.getElementById("btn-timer-cancel"),
+    timerPresetBtns: document.querySelectorAll(".timer-preset-btn"),
+
+    toast: document.getElementById("toast"),
+  };
+
+  let toastTimer = null;
+
+  function showToast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.toast.classList.add("hidden");
+    }, 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function formatInline(escapedLine) {
+    const codeTokens = [];
+    let text = escapedLine.replace(/`([^`]+)`/g, (_, code) => {
+      const idx = codeTokens.length;
+      codeTokens.push(`<code>${code}</code>`);
+      return `\u0000CODE${idx}\u0000`;
+    });
+    el.btnCloseAttachmentViewer.addEventListener("click", closeAttachmentPreview);
+    el.attachmentViewer.addEventListener("click", (event) => {
+      if (event.target === el.attachmentViewer) closeAttachmentPreview();
+    });
+    el.sectionFilterButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        state.sectionFilter = button.dataset.sectionFilter;
+        el.sectionFilterButtons.forEach((item) => item.classList.toggle("active", item === button));
+        renderStudySections(getSelectedLesson() || { study_sections: [] });
+      });
+    });
+    el.btnToggleArchivedSections.addEventListener("click", () => {
+      state.showArchivedSections = !state.showArchivedSections;
+      renderStudySections(getSelectedLesson() || { study_sections: [] });
+    });
+
+    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+      const cleanUrl = url.trim();
+      if (/^(https?:\/\/|\/|#)/i.test(cleanUrl)) {
+        return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      }
+      return label;
+    });
+
+    // Inline math $...$ (avoid $$ or spaces right inside $)
+    text = text.replace(/\$([^\s$][^$]*?[^\s$]|[^\s$])\$/g, '<span class="formula-inline">$1</span>');
+
+    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    text = text.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]);
+    return text;
+  }
+
+  function renderMarkdown(rawMarkdown) {
+    if (!rawMarkdown || !rawMarkdown.trim()) {
+      return "<p><em>(Chưa có nội dung)</em></p>";
+    }
+
+    const codeBlocks = [];
+    const formulaBlocks = [];
+    const normalized = rawMarkdown.replace(/\r\n/g, "\n");
+
+    let withoutBlocks = normalized.replace(/```([a-zA-Z0-9_+-]*)[ \t]*\n([\s\S]*?)```/g, (_, lang, code) => {
+      const idx = codeBlocks.length;
+      const languageLabel = lang ? escapeHtml(lang) : "code";
+      const trimmedCode = code.replace(/\n$/, "");
+      codeBlocks.push({
+        lang: languageLabel,
+        raw: trimmedCode,
+        html: `
+          <div class="code-block-wrapper">
+            <div class="code-block-header">
+              <span class="code-lang">${languageLabel}</span>
+              <button type="button" class="copy-code-btn" data-code-index="${idx}">📋 Copy code</button>
+            </div>
+            <pre><code>${escapeHtml(trimmedCode)}</code></pre>
+          </div>
+        `,
+      });
+      return `\n\u0000BLOCK${idx}\u0000\n`;
+    });
+
+    withoutBlocks = withoutBlocks.replace(/\$\$([\s\S]*?)\$\$/g, (_, expr) => {
+      const idx = formulaBlocks.length;
+      formulaBlocks.push(`<div class="formula-block">${escapeHtml(expr.trim())}</div>`);
+      return `\n\u0000FORMULA${idx}\u0000\n`;
+    });
+
+    const lines = withoutBlocks.split("\n");
+    const htmlParts = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        i += 1;
+        continue;
+      }
+
+      const blockMatch = trimmed.match(/^\u0000BLOCK(\d+)\u0000$/);
+      if (blockMatch) {
+        htmlParts.push(codeBlocks[Number(blockMatch[1])].html);
+        i += 1;
+        continue;
+      }
+
+      const formulaMatch = trimmed.match(/^\u0000FORMULA(\d+)\u0000$/);
+      if (formulaMatch) {
+        htmlParts.push(formulaBlocks[Number(formulaMatch[1])]);
+        i += 1;
+        continue;
+      }
+
+      if (/^([-*_]){3,}$/.test(trimmed)) {
+        htmlParts.push("<hr />");
+        i += 1;
+        continue;
+      }
+
+      const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+      if (headingMatch) {
+        const level = headingMatch[1].length;
+        htmlParts.push(`<h${level}>${formatInline(escapeHtml(headingMatch[2]))}</h${level}>`);
+        i += 1;
+        continue;
+      }
+
+      if (trimmed.startsWith(">")) {
+        const quoteLines = [];
+        while (i < lines.length && lines[i].trim().startsWith(">")) {
+          quoteLines.push(formatInline(escapeHtml(lines[i].trim().replace(/^>\s?/, ""))));
+          i += 1;
+        }
+        htmlParts.push(`<blockquote>${quoteLines.join("<br />")}</blockquote>`);
+        continue;
+      }
+
+      if (
+        trimmed.startsWith("|") &&
+        i + 1 < lines.length &&
+        /^\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1].trim())
+      ) {
+        const parseRow = (rowStr) =>
+          rowStr
+            .trim()
+            .replace(/^\|/, "")
+            .replace(/\|$/, "")
+            .split("|")
+            .map((cell) => formatInline(escapeHtml(cell.trim())));
+
+        const headers = parseRow(trimmed);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().startsWith("|")) {
+          rows.push(parseRow(lines[i].trim()));
+          i += 1;
+        }
+
+        const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
+        const tbody = `<tbody>${rows
+          .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+          .join("")}</tbody>`;
+        htmlParts.push(`<table>${thead}${tbody}</table>`);
+        continue;
+      }
+
+      if (/^[-*]\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+          items.push(`<li>${formatInline(escapeHtml(lines[i].trim().replace(/^[-*]\s+/, "")))}</li>`);
+          i += 1;
+        }
+        htmlParts.push(`<ul>${items.join("")}</ul>`);
+        continue;
+      }
+
+      if (/^\d+\.\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+          items.push(`<li>${formatInline(escapeHtml(lines[i].trim().replace(/^\d+\.\s+/, "")))}</li>`);
+          i += 1;
+        }
+        htmlParts.push(`<ol>${items.join("")}</ol>`);
+        continue;
+      }
+
+      const paraLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !/^\u0000(BLOCK|FORMULA)\d+\u0000$/.test(lines[i].trim()) &&
+        !/^(#{1,4})\s+/.test(lines[i].trim()) &&
+        !/^[-*]\s+/.test(lines[i].trim()) &&
+        !/^\d+\.\s+/.test(lines[i].trim()) &&
+        !lines[i].trim().startsWith(">") &&
+        !/^([-*_]){3,}$/.test(lines[i].trim())
+      ) {
+        paraLines.push(formatInline(escapeHtml(lines[i].trim())));
+        i += 1;
+      }
+      htmlParts.push(`<p>${paraLines.join(" ")}</p>`);
+    }
+
+    return {
+      html: htmlParts.join("\n"),
+      codeBlocks,
+    };
+  }
+
+  function renderMarkdownInto(container, markdownText) {
+    const rendered = renderMarkdown(markdownText);
+    if (typeof rendered === "string") {
+      container.innerHTML = rendered;
+      return;
+    }
+    container.innerHTML = rendered.html;
+
+    const buttons = container.querySelectorAll(".copy-code-btn");
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const idx = Number(btn.dataset.codeIndex);
+        const rawCode = rendered.codeBlocks[idx]?.raw ?? "";
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(rawCode);
+          } else {
+            const temp = document.createElement("textarea");
+            temp.value = rawCode;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+          }
+          btn.textContent = "✓ Đã copy";
+          btn.classList.add("copied");
+          showToast("Đã copy đoạn code!");
+          setTimeout(() => {
+            btn.textContent = "📋 Copy code";
+            btn.classList.remove("copied");
+          }, 1800);
+        } catch {
+          showToast("Không thể copy tự động, hãy bôi đen để copy.");
+        }
+      });
+    });
+  }
+
+  function formatDate(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  function getSelectedLesson() {
+    return state.lessons.find((l) => l.id === state.selectedId) || null;
+  }
+
+  function getFilteredLessons() {
+    const query = state.searchQuery.trim().toLowerCase();
+    return state.lessons.filter((lesson) => {
+      const matchesTag =
+        state.activeTag === "ALL" ||
+        (lesson.tags || []).some((t) => t.toLowerCase() === state.activeTag.toLowerCase());
+      const matchesStatus =
+        state.statusFilter === "all" ||
+        (state.statusFilter === "todo" && !lesson.completed) ||
+        (state.statusFilter === "pinned" && Boolean(lesson.pinned));
+      const matchesQuery =
+        !query ||
+        lesson.title.toLowerCase().includes(query) ||
+        (lesson.tags || []).some((t) => t.toLowerCase().includes(query)) ||
+        (lesson.content || "").toLowerCase().includes(query) ||
+        (lesson.notes || "").toLowerCase().includes(query);
+      return matchesTag && matchesStatus && matchesQuery;
+    });
+  }
+
+  function renderApiStatus() {
+    if (state.hasApiKey) {
+      el.apiStatusDot.classList.remove("offline");
+      el.apiStatusDot.classList.add("online");
+      el.apiStatusDot.title = `Đã kết nối Gemini API (${state.geminiModel})`;
+      el.geminiKeyHint.innerHTML = `Model: <strong>${escapeHtml(state.geminiModel)}</strong>`;
+    } else {
+      el.apiStatusDot.classList.remove("online");
+      el.apiStatusDot.classList.add("offline");
+      el.apiStatusDot.title = "Chưa cấu hình API Key";
+      el.geminiKeyHint.innerHTML = `Chưa có API Key — <button type="button" id="btn-inline-open-settings">Nhập API Key tại đây</button>`;
+      const inlineBtn = document.getElementById("btn-inline-open-settings");
+      if (inlineBtn) {
+        inlineBtn.addEventListener("click", openSettingsModal);
+      }
+    }
+  }
+
+  function renderTagFilters() {
+    el.tagFilters.innerHTML = "";
+
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = `tag-pill${state.activeTag === "ALL" ? " active" : ""}`;
+    allBtn.innerHTML = `
+      <span class="tag-pill-name">Tất cả môn học</span>
+      <span class="tag-pill-right">
+        <span class="tag-pill-count">${state.lessons.length}</span>
+      </span>
+    `;
+    allBtn.addEventListener("click", () => {
+      state.activeTag = "ALL";
+      renderTagFilters();
+      renderLessonList();
+    });
+    el.tagFilters.appendChild(allBtn);
+
+    state.tags.forEach((tag) => {
+      const count = state.lessons.filter((l) =>
+        (l.tags || []).some((t) => t.toLowerCase() === tag.toLowerCase())
+      ).length;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `tag-pill${state.activeTag === tag ? " active" : ""}`;
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "tag-pill-name";
+      labelSpan.textContent = tag;
+
+      const rightSpan = document.createElement("span");
+      rightSpan.className = "tag-pill-right";
+
+      const countSpan = document.createElement("span");
+      countSpan.className = "tag-pill-count";
+      countSpan.textContent = String(count);
+
+      const delSpan = document.createElement("span");
+      delSpan.className = "tag-pill-del";
+      delSpan.textContent = "×";
+      delSpan.title = `Xóa môn học "${tag}"`;
+      delSpan.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteSubject(tag);
+      });
+
+      rightSpan.append(countSpan, delSpan);
+      btn.append(labelSpan, rightSpan);
+      btn.addEventListener("click", () => {
+        state.activeTag = tag;
+        renderTagFilters();
+        renderLessonList();
+      });
+      el.tagFilters.appendChild(btn);
+    });
+  }
+
+  function renderEditSubjectSelector() {
+    el.editSubjectSelector.innerHTML = "";
+    if (state.tags.length === 0) {
+      el.editSubjectSelector.innerHTML =
+        `<div class="subject-empty-hint">Chưa có môn học nào. Hãy bấm <strong>"+ Tạo môn mới"</strong> ở trên để tạo môn học trước.</div>`;
+      return;
+    }
+
+    state.tags.forEach((tag) => {
+      const isSelected = state.selectedEditTags.some((t) => t.toLowerCase() === tag.toLowerCase());
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `subject-option${isSelected ? " selected" : ""}`;
+      btn.innerHTML = `${isSelected ? ICONS.checkCircle : ICONS.circle}<span>${escapeHtml(tag)}</span>`;
+      btn.addEventListener("click", () => {
+        const idx = state.selectedEditTags.findIndex((t) => t.toLowerCase() === tag.toLowerCase());
+        if (idx >= 0) {
+          state.selectedEditTags.splice(idx, 1);
+        } else {
+          state.selectedEditTags.push(tag);
+        }
+        state.isDirty = true;
+        renderEditSubjectSelector();
+      });
+      el.editSubjectSelector.appendChild(btn);
+    });
+  }
+
+  function renderLessonList() {
+    const filtered = getFilteredLessons();
+    const totalDone = state.lessons.filter((l) => l.completed).length;
+    const pct = state.lessons.length > 0 ? Math.round((totalDone / state.lessons.length) * 100) : 0;
+    el.studyProgress.textContent = `${totalDone}/${state.lessons.length} đã ôn`;
+    el.studyProgressBar.style.width = `${pct}%`;
+    el.lessonCount.textContent = String(filtered.length);
+    el.lessonList.innerHTML = "";
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "lesson-list-empty";
+      empty.textContent = "Không tìm thấy bài học phù hợp.";
+      el.lessonList.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((lesson) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = `lesson-item${lesson.id === state.selectedId ? " active" : ""}`;
+
+      const topDiv = document.createElement("div");
+      topDiv.className = "lesson-item-top";
+
+      const titleDiv = document.createElement("div");
+      titleDiv.className = "lesson-item-title";
+      titleDiv.textContent = lesson.title;
+
+      const badgesDiv = document.createElement("div");
+      badgesDiv.className = "lesson-badges";
+      if (lesson.pinned) {
+        const p = document.createElement("span");
+        p.title = "Đã ghim";
+        p.style.color = "var(--edit-text)";
+        p.innerHTML = ICONS.starFilled;
+        badgesDiv.appendChild(p);
+      }
+      if (lesson.completed) {
+        const c = document.createElement("span");
+        c.title = "Đã ôn";
+        c.style.color = "var(--lock-text)";
+        c.innerHTML = ICONS.checkCircle;
+        badgesDiv.appendChild(c);
+      }
+
+      topDiv.append(titleDiv, badgesDiv);
+      item.appendChild(topDiv);
+
+      if (lesson.tags && lesson.tags.length > 0) {
+        const tagsDiv = document.createElement("div");
+        tagsDiv.className = "lesson-item-tags";
+        lesson.tags.forEach((t) => {
+          const span = document.createElement("span");
+          span.className = "mini-tag";
+          span.textContent = t;
+          tagsDiv.appendChild(span);
+        });
+        item.appendChild(tagsDiv);
+      }
+
+      item.addEventListener("click", () => {
+        if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
+          const ok = window.confirm("Bạn có thay đổi chưa lưu. Bạn muốn hủy thay đổi và mở bài học khác?");
+          if (!ok) return;
+        }
+        state.selectedId = lesson.id;
+        state.mode = "read";
+        state.isDirty = false;
+        state.lastLessonId = lesson.id;
+        state.lastScroll = 0;
+        localStorage.setItem("lm_last_lesson_id", lesson.id);
+        localStorage.setItem("lm_last_scroll", "0");
+        fetch("/api/stats/bookmark", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lesson_id: lesson.id, scroll: 0 }),
+        }).catch(() => {});
+        el.sidebar.classList.remove("open");
+        renderLessonList();
+        renderMainPane();
+        el.readerPane.scrollTop = 0;
+      });
+
+      el.lessonList.appendChild(item);
+    });
+  }
+
+  function renderNotesVisibility() {
+    if (state.hideNotes) {
+      el.readNotes.classList.add("hidden");
+      el.notesHiddenNotice.classList.remove("hidden");
+      el.btnToggleNotes.classList.add("active");
+      el.toggleNotesIcon.innerHTML = ICONS.eyeOff;
+      el.toggleNotesText.textContent = "Hiện ghi chú";
+    } else {
+      el.readNotes.classList.remove("hidden");
+      el.notesHiddenNotice.classList.add("hidden");
+      el.btnToggleNotes.classList.remove("active");
+      el.toggleNotesIcon.innerHTML = ICONS.eye;
+      el.toggleNotesText.textContent = "Ẩn ghi chú";
+    }
+  }
+
+  function renderAttachments(lesson) {
+    const atts = lesson.attachments || [];
+    el.attachmentsList.innerHTML = "";
+    if (atts.length === 0) {
+      el.attachmentsList.innerHTML = `<p class="attachments-empty">Chưa có file nào đính kèm. Hỗ trợ xem PDF, DOCX, XLSX, PPTX, ảnh và các file văn bản thông dụng; Gemini có thể đọc file để trả lời câu hỏi.</p>`;
+      return;
+    }
+
+    atts.forEach((att) => {
+      const row = document.createElement("div");
+      row.className = "attachment-item";
+
+      const info = document.createElement("div");
+      info.className = "attachment-info";
+      info.innerHTML = `
+        ${ICONS.file}
+        <div>
+          <div class="attachment-name">${escapeHtml(att.filename)}</div>
+          <div class="attachment-size">${formatBytes(att.size)}</div>
+        </div>
+      `;
+
+      const actions = document.createElement("div");
+      actions.className = "attachment-actions";
+
+      const viewButton = document.createElement("button");
+      viewButton.type = "button";
+      viewButton.className = "btn btn-secondary btn-sm";
+      viewButton.textContent = "Xem";
+      viewButton.addEventListener("click", () => openAttachmentPreview(lesson, att));
+
+      const dlLink = document.createElement("a");
+      dlLink.className = "btn btn-secondary btn-sm";
+      dlLink.href = `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(att.id)}?download=1`;
+      dlLink.textContent = "Tải";
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-danger-outline btn-sm";
+      delBtn.textContent = "Xóa";
+      delBtn.addEventListener("click", async () => {
+        if (!window.confirm(`Xóa file "${att.filename}" khỏi bài học?`)) return;
+        try {
+          const res = await fetch(
+            `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(att.id)}`,
+            { method: "DELETE" }
+          );
+          if (!res.ok) throw new Error("Delete attachment failed");
+          await loadLessons(lesson.id);
+          showToast("Đã xóa file đính kèm.");
+        } catch {
+          showToast("Lỗi khi xóa file đính kèm.");
+        }
+      });
+
+      actions.append(viewButton, dlLink, delBtn);
+      row.append(info, actions);
+      el.attachmentsList.appendChild(row);
+    });
+  }
+
+  async function openAttachmentPreview(lesson, attachment) {
+    const url = `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(attachment.id)}/preview`;
+    el.attachmentViewerTitle.textContent = attachment.filename;
+    el.attachmentViewerFrame.classList.add("hidden");
+    el.attachmentViewerText.classList.add("hidden");
+    el.attachmentViewer.classList.remove("hidden");
+    if (state.attachmentPreviewUrl) {
+      URL.revokeObjectURL(state.attachmentPreviewUrl);
+      state.attachmentPreviewUrl = "";
+    }
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || "Không thể mở file.");
+      }
+      if ((response.headers.get("content-type") || "").includes("application/json")) {
+        const data = await response.json();
+        el.attachmentViewerText.textContent = data.text || "Tài liệu không có nội dung văn bản.";
+        el.attachmentViewerText.classList.remove("hidden");
+      } else {
+        const blob = await response.blob();
+        state.attachmentPreviewUrl = URL.createObjectURL(blob);
+        el.attachmentViewerFrame.src = state.attachmentPreviewUrl;
+        el.attachmentViewerFrame.classList.remove("hidden");
+      }
+    } catch (error) {
+      el.attachmentViewer.classList.add("hidden");
+      showToast(error.message || "Không thể mở file.");
+    }
+  }
+
+  function closeAttachmentPreview() {
+    el.attachmentViewer.classList.add("hidden");
+    el.attachmentViewerFrame.src = "about:blank";
+    if (state.attachmentPreviewUrl) {
+      URL.revokeObjectURL(state.attachmentPreviewUrl);
+      state.attachmentPreviewUrl = "";
+    }
+  }
+
+  function renderGeminiSelectedFiles() {
+    el.geminiSelectedFiles.innerHTML = "";
+    if (state.geminiFiles.length === 0) {
+      el.geminiSelectedFiles.classList.add("hidden");
+      return;
+    }
+    el.geminiSelectedFiles.classList.remove("hidden");
+    state.geminiFiles.forEach((file, idx) => {
+      const chip = document.createElement("span");
+      chip.className = "file-chip";
+      chip.innerHTML = `<span>📎 ${escapeHtml(file.name)} (${formatBytes(file.size)})</span>`;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "×";
+      rm.title = "Bỏ file này";
+      rm.addEventListener("click", () => {
+        state.geminiFiles.splice(idx, 1);
+        renderGeminiSelectedFiles();
+      });
+      chip.appendChild(rm);
+      el.geminiSelectedFiles.appendChild(chip);
+    });
+  }
+
+  async function appendTextToLesson(field, textToAppend) {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    const currentVal = (lesson[field] || "").trim();
+    const updatedVal = currentVal ? `${currentVal}\n\n${textToAppend}` : textToAppend;
+
+    const payload = {
+      title: lesson.title,
+      tags: lesson.tags || [],
+      gemini_url: lesson.gemini_url || "",
+      gemini_anchor: lesson.gemini_anchor || "",
+      content: field === "content" ? updatedVal : lesson.content || "",
+      notes: field === "notes" ? updatedVal : lesson.notes || "",
+    };
+
+    try {
+      const res = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("Update failed");
+      await loadLessons(lesson.id);
+      showToast(field === "content" ? "Đã chèn vào Nội dung bài học!" : "Đã chèn vào Ghi chú cá nhân!");
+    } catch {
+      showToast("Không thể lưu nội dung vào bài học.");
+    }
+  }
+
+  function renderGeminiChat(lessonId) {
+    const lesson = state.lessons.find((l) => l.id === lessonId);
+    const history = (lesson && lesson.chat_history) || state.chatHistoryByLesson[lessonId] || [];
+    el.geminiChatMessages.innerHTML = "";
+    if (history.length === 0) {
+      el.geminiChatMessages.innerHTML = `
+        <div class="gemini-empty-msg">
+          Đặt câu hỏi, đính kèm PDF/ảnh/văn bản hoặc hỏi về file đã lưu trong bài học này.
+        </div>
+      `;
+      return;
+    }
+
+    history.forEach((msg) => {
+      const bubble = document.createElement("div");
+      bubble.className = `chat-bubble ${msg.role}`;
+
+      const meta = document.createElement("div");
+      meta.className = "chat-bubble-meta";
+      meta.textContent = msg.role === "user" ? "Bạn" : "Gemini";
+      bubble.appendChild(meta);
+
+      if (msg.files && msg.files.length > 0) {
+        const filesDiv = document.createElement("div");
+        filesDiv.className = "chat-bubble-files";
+        msg.files.forEach((fname) => {
+          const tag = document.createElement("span");
+          tag.className = "mini-tag";
+          tag.textContent = `📎 ${fname}`;
+          filesDiv.appendChild(tag);
+        });
+        bubble.appendChild(filesDiv);
+      }
+
+      const bodyDiv = document.createElement("div");
+      bodyDiv.className = "markdown-body";
+      renderMarkdownInto(bodyDiv, msg.text);
+      bubble.appendChild(bodyDiv);
+
+      if (msg.role === "assistant") {
+        const actions = document.createElement("div");
+        actions.className = "chat-bubble-actions";
+
+        const btnToContent = document.createElement("button");
+        btnToContent.type = "button";
+        btnToContent.className = "btn btn-secondary btn-sm";
+        btnToContent.textContent = "➕ Chèn vào Nội dung";
+        btnToContent.addEventListener("click", () => appendTextToLesson("content", msg.text));
+
+        const btnToNotes = document.createElement("button");
+        btnToNotes.type = "button";
+        btnToNotes.className = "btn btn-secondary btn-sm";
+        btnToNotes.textContent = "📝 Chèn vào Ghi chú";
+        btnToNotes.addEventListener("click", () => appendTextToLesson("notes", msg.text));
+
+        actions.append(btnToContent, btnToNotes);
+        bubble.appendChild(actions);
+      }
+
+      el.geminiChatMessages.appendChild(bubble);
+    });
+
+    el.geminiChatMessages.scrollTop = el.geminiChatMessages.scrollHeight;
+  }
+
+  function renderRoyalProgressReport() {
+    const total = state.lessons.length;
+    const completed = state.lessons.filter((l) => l.completed).length;
+    const todo = total - completed;
+    const pinned = state.lessons.filter((l) => l.pinned).length;
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const exp = completed * 40 + state.pomodoroSessions * 25;
+
+    el.statTotal.textContent = String(total);
+    el.statCompleted.textContent = `${completed} (${pct}%)`;
+    el.statPomodoro.textContent = String(state.pomodoroSessions);
+    el.statTodo.textContent = String(todo);
+    el.statPinned.textContent = String(pinned);
+
+    const ranks = [
+      { min: 0, max: 80, name: "NOVICE SCRIBE", next: "Scholar" },
+      { min: 80, max: 200, name: "SCHOLAR", next: "Archivist" },
+      { min: 200, max: 400, name: "ARCHIVIST", next: "Grand Magister" },
+      { min: 400, max: null, name: "GRAND MAGISTER", next: null },
+    ];
+    const currentRank = ranks.find((r) => r.max === null || exp < r.max) || ranks[ranks.length - 1];
+    el.royalRankBadge.textContent = currentRank.name;
+
+    if (currentRank.next) {
+      const span = currentRank.max - currentRank.min;
+      const gained = exp - currentRank.min;
+      const barPct = Math.max(4, Math.min(100, Math.round((gained / span) * 100)));
+      el.royalExpText.textContent = `${exp} / ${currentRank.max} EXP · Tiếp theo: ${currentRank.next}`;
+      el.royalExpBar.style.width = `${barPct}%`;
+    } else {
+      el.royalExpText.textContent = `${exp} EXP · Cấp bậc tối đa`;
+      el.royalExpBar.style.width = "100%";
+    }
+
+    el.subjectMasteryList.innerHTML = "";
+    if (state.tags.length === 0) {
+      el.subjectMasteryList.innerHTML = `<div class="subject-empty-hint">Chưa có môn học nào. Hãy thêm môn học ở thanh bên trái.</div>`;
+    } else {
+      state.tags.forEach((tag) => {
+        const subLessons = state.lessons.filter((l) =>
+          (l.tags || []).some((t) => t.toLowerCase() === tag.toLowerCase())
+        );
+        const subDone = subLessons.filter((l) => l.completed).length;
+        const subTotal = subLessons.length;
+        const subPct = subTotal > 0 ? Math.round((subDone / subTotal) * 100) : 0;
+
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "mastery-row";
+        row.title = `Lọc danh sách bài học theo môn "${tag}"`;
+        row.innerHTML = `
+          <div class="mastery-row-top">
+            <span class="mastery-name">${escapeHtml(tag)}</span>
+            <span class="mastery-meta">${subDone}/${subTotal} · ${subPct}%</span>
+          </div>
+          <div class="mastery-bar-track">
+            <div class="mastery-bar-fill" style="width: ${subPct}%"></div>
+          </div>
+        `;
+        row.addEventListener("click", () => {
+          state.activeTag = tag;
+          state.statusFilter = "all";
+          el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "all"));
+          renderTagFilters();
+          renderLessonList();
+          el.sidebar.classList.add("open");
+          showToast(`Đang lọc môn học: ${tag}`);
+        });
+        el.subjectMasteryList.appendChild(row);
+      });
+    }
+
+    const resumeLesson = state.lessons.find((l) => l.id === state.lastLessonId);
+    if (resumeLesson) {
+      el.btnOpenLatestLesson.textContent = "Tiếp tục buổi học trước";
+      el.btnOpenLatestLesson.title = `Quay lại bài "${resumeLesson.title}" đúng vị trí đang học dở`;
+    } else {
+      el.btnOpenLatestLesson.textContent = "Mở bài học gần nhất";
+      el.btnOpenLatestLesson.title = "";
+    }
+
+    if (total === 0) {
+      el.royalEvaluationBox.textContent =
+        "“Hành trình vạn dặm bắt đầu từ trang sách đầu tiên — hãy tạo bài học đầu tiên của bạn.”";
+    } else if (todo === 0) {
+      el.royalEvaluationBox.textContent =
+        "“Xuất sắc! Toàn bộ bài học hiện tại đều đã được ôn tập trọn vẹn — sẵn sàng chinh phục kiến thức mới.”";
+    } else if (pct >= 50) {
+      el.royalEvaluationBox.textContent =
+        `“Tiến độ rất tốt (${pct}%). Chỉ còn ${todo} bài chưa ôn — hãy bật đồng hồ tập trung để hoàn tất nốt hôm nay.”`;
+    } else {
+      el.royalEvaluationBox.textContent =
+        `“Hiện có ${todo} bài cần ôn tập${pinned > 0 ? ` (trong đó ${pinned} bài đang ghim ưu tiên)` : ""}. Hãy chọn một bài ở bên trái để bắt đầu.”`;
+    }
+  }
+
+  function renderStudySections(lesson) {
+    const sections = lesson.study_sections || [];
+    const learnedCount = sections.filter((section) => section.learned).length;
+    el.studySectionsProgress.textContent = `${learnedCount}/${sections.length} phần đã học`;
+    el.btnToggleArchivedSections.textContent = state.showArchivedSections ? "Ẩn phần đã gỡ" : "Phần đã gỡ";
+    el.studySectionsList.innerHTML = "";
+    el.studySections.classList.toggle("hidden", sections.length === 0);
+
+    const visibleSections = sections.filter((section) => {
+      if (section.archived) return state.showArchivedSections;
+      if (state.sectionFilter === "todo") return !section.learned;
+      if (state.sectionFilter === "learned") return Boolean(section.learned);
+      return true;
+    });
+
+    if (visibleSections.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "attachments-empty";
+      empty.textContent = state.showArchivedSections
+        ? "Chưa có phần học nào được gỡ."
+        : "Không có phần học trong bộ lọc này.";
+      el.studySectionsList.appendChild(empty);
+      return;
+    }
+
+    visibleSections.forEach((section) => {
+      const row = document.createElement("div");
+      row.className = `study-section-row${section.archived ? " archived" : ""}`;
+      const title = document.createElement("strong");
+      title.textContent = section.title;
+      const status = document.createElement("span");
+      status.className = "study-section-status";
+      status.textContent = section.archived ? "Đã gỡ · tiến độ được giữ" : section.learned ? "Đã học" : "Chưa học";
+
+      const actions = document.createElement("div");
+      actions.className = "attachment-actions";
+      const statusButton = document.createElement("button");
+      statusButton.type = "button";
+      statusButton.className = "btn btn-secondary btn-sm";
+      statusButton.textContent = section.archived
+        ? "Khôi phục"
+        : section.learned ? "Đánh dấu chưa học" : "Đánh dấu đã học";
+      statusButton.addEventListener("click", () => {
+        updateStudySection(section, section.archived
+          ? { archived: false }
+          : { learned: !section.learned });
+      });
+      actions.appendChild(statusButton);
+
+      if (section.learned && !section.archived) {
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "btn btn-danger-outline btn-sm";
+        removeButton.textContent = "Gỡ khỏi bài";
+        removeButton.title = "Ẩn nội dung đã học nhưng vẫn giữ trạng thái để theo dõi";
+        removeButton.addEventListener("click", () => {
+          updateStudySection(section, { archived: true });
+        });
+        actions.appendChild(removeButton);
+      }
+
+      row.append(title, status, actions);
+      el.studySectionsList.appendChild(row);
+    });
+  }
+
+  async function updateStudySection(section, updates) {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    try {
+      const response = await fetch(
+        `/api/lessons/${encodeURIComponent(lesson.id)}/sections/${encodeURIComponent(section.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updates),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không thể cập nhật tiến độ phần học.");
+      await loadLessons(lesson.id);
+      showToast(updates.archived ? "Đã gỡ nội dung và giữ lại trạng thái đã học." : "Đã cập nhật tiến độ phần học.");
+    } catch (error) {
+      showToast(error.message || "Không thể cập nhật tiến độ phần học.");
+    }
+  }
+
+  function renderMainPane() {
+    const lesson = getSelectedLesson();
+
+    if (state.mode === "edit" || state.mode === "create") {
+      el.emptyState.classList.add("hidden");
+      el.readView.classList.add("hidden");
+      el.editView.classList.remove("hidden");
+      return;
+    }
+
+    if (!lesson) {
+      el.emptyState.classList.remove("hidden");
+      el.readView.classList.add("hidden");
+      el.editView.classList.add("hidden");
+      renderRoyalProgressReport();
+      return;
+    }
+
+    el.emptyState.classList.add("hidden");
+    el.editView.classList.add("hidden");
+    el.readView.classList.remove("hidden");
+
+    el.readTitle.textContent = lesson.title;
+    el.readTags.innerHTML = "";
+    (lesson.tags || []).forEach((tag) => {
+      const badge = document.createElement("span");
+      badge.className = "tag-badge";
+      badge.textContent = tag;
+      el.readTags.appendChild(badge);
+    });
+
+    const updatedText = formatDate(lesson.updated_at || lesson.created_at);
+    el.readUpdated.textContent = updatedText ? `Cập nhật: ${updatedText}` : "";
+
+    el.btnPinLesson.innerHTML = `${lesson.pinned ? ICONS.starFilled : ICONS.star}<span>${lesson.pinned ? "Đã ghim" : "Ghim"}</span>`;
+    el.btnPinLesson.classList.toggle("btn-pinned", Boolean(lesson.pinned));
+
+    el.btnCompleteLesson.innerHTML = `${lesson.completed ? ICONS.checkCircle : ICONS.circle}<span>${lesson.completed ? "Đã ôn" : "Chưa ôn"}</span>`;
+    el.btnCompleteLesson.classList.toggle("btn-completed", Boolean(lesson.completed));
+
+    const url = (lesson.gemini_url || "").trim();
+    if (url && /^https?:\/\//i.test(url)) {
+      el.geminiLink.href = url;
+      el.geminiLink.classList.remove("disabled");
+      el.geminiLink.title = `Mở: ${url}`;
+    } else {
+      el.geminiLink.href = "#";
+      el.geminiLink.classList.add("disabled");
+      el.geminiLink.title = "Bài học này chưa gắn link Gemini";
+    }
+
+    const anchor = (lesson.gemini_anchor || "").trim();
+    if (anchor) {
+      el.readGeminiAnchor.textContent = anchor;
+      el.readGeminiAnchorWrap.classList.remove("hidden");
+    } else {
+      el.readGeminiAnchor.textContent = "Chưa có mốc tra cứu (bấm Mở khóa sửa để thêm)";
+      el.readGeminiAnchorWrap.classList.remove("hidden");
+    }
+
+    renderMarkdownInto(el.readContent, lesson.content || "");
+    renderStudySections(lesson);
+    renderMarkdownInto(el.readNotes, lesson.notes || "*Chưa có ghi chú cá nhân.*");
+    renderNotesVisibility();
+    renderAttachments(lesson);
+    renderGeminiChat(lesson.id);
+    renderApiStatus();
+  }
+
+  function openEditMode(isCreate) {
+    state.mode = isCreate ? "create" : "edit";
+    state.isDirty = false;
+
+    if (isCreate) {
+      el.editModeLabel.textContent = "Tạo bài học mới — Chọn môn học rồi nhập nội dung";
+      el.inputTitle.value = "";
+      state.selectedEditTags =
+        state.activeTag !== "ALL" && state.tags.includes(state.activeTag) ? [state.activeTag] : [];
+      el.inputGeminiUrl.value = state.defaultGeminiUrl || "";
+      el.inputGeminiAnchor.value = "";
+      el.inputContent.value = "";
+      el.inputNotes.value = "";
+    } else {
+      const lesson = getSelectedLesson();
+      if (!lesson) return;
+      el.editModeLabel.textContent = "Đang mở khóa chỉnh sửa — Bấm Lưu để cập nhật hoặc Hủy để khóa lại";
+      el.inputTitle.value = lesson.title || "";
+      state.selectedEditTags = (lesson.tags || []).filter((t) =>
+        state.tags.some((s) => s.toLowerCase() === t.toLowerCase())
+      );
+      el.inputGeminiUrl.value = lesson.gemini_url || "";
+      el.inputGeminiAnchor.value = lesson.gemini_anchor || "";
+      el.inputContent.value = lesson.content || "";
+      el.inputNotes.value = lesson.notes || "";
+    }
+
+    renderEditSubjectSelector();
+    el.sidebar.classList.remove("open");
+    renderMainPane();
+    el.inputTitle.focus();
+  }
+
+  let lastQuoteIndex = -1;
+  let lastPaintingIndex = -1;
+  let quoteRotateTimer = null;
+  let isAnimatingQuote = false;
+
+  function renderRandomPainting(animate = true) {
+    if (!RENAISSANCE_PAINTINGS.length) return;
+    let idx = Math.floor(Math.random() * RENAISSANCE_PAINTINGS.length);
+    if (RENAISSANCE_PAINTINGS.length > 1 && idx === lastPaintingIndex) {
+      idx = (idx + 1) % RENAISSANCE_PAINTINGS.length;
+    }
+    lastPaintingIndex = idx;
+    const p = RENAISSANCE_PAINTINGS[idx];
+
+    const applyImg = () => {
+      el.paintingTitle.textContent = p.title;
+      el.paintingArtist.textContent = p.artist;
+      el.welcomePaintingFallback.classList.add("hidden");
+      el.welcomePaintingImg.classList.remove("hidden");
+      el.welcomePaintingImg.alt = `${p.title} - ${p.artist}`;
+      el.welcomePaintingImg.onerror = () => {
+        el.welcomePaintingImg.classList.add("hidden");
+        el.welcomePaintingFallback.classList.remove("hidden");
+      };
+      el.welcomePaintingImg.src = p.image;
+      el.welcomePaintingImg.classList.remove("fading");
+    };
+
+    if (!animate || !el.welcomePaintingImg.getAttribute("src")) {
+      applyImg();
+      return;
+    }
+
+    el.welcomePaintingImg.classList.add("fading");
+    setTimeout(applyImg, 260);
+  }
+
+  function renderDustWords(container, text, animClass, stepMs = 24) {
+    container.innerHTML = "";
+    const words = text.split(/\s+/).filter(Boolean);
+    words.forEach((word, i) => {
+      const span = document.createElement("span");
+      span.className = `dust-word ${animClass}`;
+      span.textContent = word;
+      span.style.animationDelay = `${Math.min(i * stepMs, 360)}ms`;
+      if (animClass === "snap-out") {
+        const dx = (14 + Math.random() * 34).toFixed(1);
+        const dy = (-10 - Math.random() * 28).toFixed(1);
+        const rot = (-14 + Math.random() * 28).toFixed(1);
+        span.style.setProperty("--dx", `${dx}px`);
+        span.style.setProperty("--dy", `${dy}px`);
+        span.style.setProperty("--rot", `${rot}deg`);
+      }
+      container.appendChild(span);
+      if (i < words.length - 1) {
+        container.appendChild(document.createTextNode(" "));
+      }
+    });
+  }
+
+  function triggerDustOut(container, stepMs = 20) {
+    const spans = container.querySelectorAll(".dust-word");
+    spans.forEach((span, i) => {
+      span.classList.remove("snap-in");
+      span.style.animationDelay = `${Math.min(i * stepMs, 320)}ms`;
+      const dx = (14 + Math.random() * 36).toFixed(1);
+      const dy = (-12 - Math.random() * 28).toFixed(1);
+      const rot = (-16 + Math.random() * 32).toFixed(1);
+      span.style.setProperty("--dx", `${dx}px`);
+      span.style.setProperty("--dy", `${dy}px`);
+      span.style.setProperty("--rot", `${rot}deg`);
+      span.classList.add("snap-out");
+    });
+  }
+
+  function applyQuoteContent(q) {
+    el.quoteEra.textContent = q.era;
+    renderDustWords(el.quoteOriginal, `“${q.original}”`, "snap-in", 22);
+    renderDustWords(el.quoteEnglish, `“${q.english}”`, "snap-in", 18);
+    el.quoteAuthorName.textContent = q.author;
+    el.quoteAuthorRole.textContent = q.role;
+
+    el.quoteAuthorCard.classList.remove("snap-out");
+    void el.quoteAuthorCard.offsetWidth;
+    el.quoteAuthorCard.classList.add("snap-in");
+
+    el.quoteAuthorFallback.textContent = q.initials;
+    el.quoteAuthorFallback.classList.add("hidden");
+    el.quoteAuthorImg.classList.remove("hidden");
+    el.quoteAuthorImg.alt = q.author;
+    el.quoteAuthorImg.onerror = () => {
+      el.quoteAuthorImg.classList.add("hidden");
+      el.quoteAuthorFallback.classList.remove("hidden");
+    };
+    el.quoteAuthorImg.src = q.image;
+  }
+
+  function renderRandomQuote(animate = true) {
+    if (!RENAISSANCE_QUOTES.length || isAnimatingQuote) return;
+    let idx = Math.floor(Math.random() * RENAISSANCE_QUOTES.length);
+    if (RENAISSANCE_QUOTES.length > 1 && idx === lastQuoteIndex) {
+      idx = (idx + 1) % RENAISSANCE_QUOTES.length;
+    }
+    lastQuoteIndex = idx;
+    const q = RENAISSANCE_QUOTES[idx];
+
+    if (!animate || !el.quoteOriginal.textContent.trim()) {
+      applyQuoteContent(q);
+      renderRandomPainting(false);
+      return;
+    }
+
+    isAnimatingQuote = true;
+    renderRandomPainting(true);
+    triggerDustOut(el.quoteOriginal, 20);
+    triggerDustOut(el.quoteEnglish, 15);
+    el.quoteAuthorCard.classList.remove("snap-in");
+    void el.quoteAuthorCard.offsetWidth;
+    el.quoteAuthorCard.classList.add("snap-out");
+
+    setTimeout(() => {
+      applyQuoteContent(q);
+      isAnimatingQuote = false;
+    }, 660);
+  }
+
+  function resetQuoteAutoRotate() {
+    clearInterval(quoteRotateTimer);
+    quoteRotateTimer = setInterval(() => {
+      if (state.selectedId === null && state.mode === "read" && !el.emptyState.classList.contains("hidden")) {
+        renderRandomQuote(true);
+      }
+    }, 20000);
+  }
+
+  async function loadLessons(preferSelectedId = null, keepWelcome = false) {
+    try {
+      const res = await fetch("/api/lessons");
+      if (!res.ok) throw new Error("Failed to load lessons");
+      const data = await res.json();
+      state.lessons = data.lessons || [];
+      state.tags = data.tags || [];
+      state.hasApiKey = Boolean(data.has_api_key);
+      state.geminiModel = data.gemini_model || "gemini-2.5-flash";
+      state.defaultGeminiUrl = data.default_gemini_url || "";
+      state.pomodoroSessions = Number(data.pomodoro_sessions || 0);
+      state.lastLessonId = data.last_lesson_id || localStorage.getItem("lm_last_lesson_id") || "";
+      state.lastScroll = Number(data.last_scroll || localStorage.getItem("lm_last_scroll") || 0);
+
+      if (keepWelcome) {
+        state.selectedId = null;
+      } else if (preferSelectedId && state.lessons.some((l) => l.id === preferSelectedId)) {
+        state.selectedId = preferSelectedId;
+      } else if (!state.selectedId || !state.lessons.some((l) => l.id === state.selectedId)) {
+        state.selectedId = state.lessons.length > 0 ? state.lessons[0].id : null;
+      }
+
+      if (state.activeTag !== "ALL" && !state.tags.includes(state.activeTag)) {
+        state.activeTag = "ALL";
+      }
+
+      renderApiStatus();
+      renderTagFilters();
+      renderLessonList();
+      renderMainPane();
+    } catch (err) {
+      console.error(err);
+      showToast("Lỗi tải dữ liệu từ server.");
+    }
+  }
+
+  async function saveLesson(event) {
+    event.preventDefault();
+    const payload = {
+      title: el.inputTitle.value.trim(),
+      tags: [...state.selectedEditTags],
+      gemini_url: el.inputGeminiUrl.value.trim(),
+      gemini_anchor: el.inputGeminiAnchor.value.trim(),
+      content: el.inputContent.value,
+      notes: el.inputNotes.value,
+    };
+
+    if (!payload.title) {
+      showToast("Vui lòng nhập tiêu đề bài học.");
+      el.inputTitle.focus();
+      return;
+    }
+
+    if (payload.tags.length === 0) {
+      showToast("Vui lòng chọn ít nhất 1 môn học cho bài học này.");
+      return;
+    }
+
+    const isCreate = state.mode === "create";
+    const url = isCreate ? "/api/lessons" : `/api/lessons/${encodeURIComponent(state.selectedId)}`;
+    const method = isCreate ? "POST" : "PUT";
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Không thể lưu bài học.");
+        return;
+      }
+
+      state.mode = "read";
+      state.isDirty = false;
+      await loadLessons(data.id);
+      showToast(isCreate ? "Đã tạo bài học mới!" : "Đã lưu thay đổi & khóa lại chế độ Chỉ Đọc.");
+    } catch (err) {
+      console.error(err);
+      showToast("Lỗi kết nối khi lưu bài học.");
+    }
+  }
+
+  async function uploadLessonFiles(files) {
+    const lesson = getSelectedLesson();
+    if (!lesson || !files || files.length === 0) return;
+
+    for (const file of files) {
+      const formData = new FormData();
+      formData.append("file", file);
+      try {
+        const res = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/attachments`, {
+          method: "POST",
+          body: formData,
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.error || `Lỗi tải file ${file.name}`);
+        }
+      } catch {
+        showToast(`Lỗi kết nối khi tải file ${file.name}`);
+      }
+    }
+
+    await loadLessons(lesson.id);
+    showToast("Đã đính kèm file vào bài học!");
+  }
+
+  async function createFileLesson(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    try {
+      const response = await fetch("/api/file-lessons", { method: "POST", body: formData });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không thể tạo bài học từ file.");
+      state.selectedId = data.id;
+      state.mode = "read";
+      await loadLessons(data.id);
+      showToast(`Đã tạo bài học riêng từ "${file.name}".`);
+    } catch (error) {
+      showToast(error.message || "Lỗi khi tạo bài học từ file.");
+    }
+  }
+
+  async function sendGeminiChat(event) {
+    event.preventDefault();
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+
+    const prompt = el.geminiPromptInput.value.trim();
+    if (!prompt && state.geminiFiles.length === 0) {
+      showToast("Hãy nhập câu hỏi hoặc chọn file để gửi.");
+      return;
+    }
+
+    const persistedAttachments = lesson.file_lesson ? (lesson.attachments || []) : [];
+    const attachmentIds = persistedAttachments.map((attachment) => attachment.id);
+    const fileNames = [
+      ...state.geminiFiles.map((file) => file.name),
+      ...persistedAttachments.map((attachment) => attachment.filename),
+    ];
+    const formData = new FormData();
+    formData.append("prompt", prompt);
+    formData.append("lesson_id", lesson.id);
+    formData.append("include_context", String(el.geminiIncludeContext.checked));
+    formData.append("auto_append", String(el.geminiAutoAppend.checked));
+    formData.append("attachment_ids", JSON.stringify(attachmentIds));
+    state.geminiFiles.forEach((f) => formData.append("files", f));
+
+    if (!lesson.chat_history) lesson.chat_history = [];
+    lesson.chat_history.push({
+      role: "user",
+      text: prompt || "(Gửi file đính kèm để phân tích)",
+      files: fileNames,
+    });
+    renderGeminiChat(lesson.id);
+
+    el.geminiPromptInput.value = "";
+    state.geminiFiles = [];
+    renderGeminiSelectedFiles();
+    el.btnGeminiSend.disabled = true;
+    el.btnGeminiSend.textContent = "Đang hỏi...";
+
+    try {
+      const res = await fetch("/api/gemini/chat", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        lesson.chat_history.push({
+          role: "assistant",
+          text: `⚠️ **Lỗi:** ${data.error || "Không thể gọi Gemini API."}`,
+        });
+      } else {
+        await loadLessons(lesson.id);
+      }
+    } catch {
+      lesson.chat_history.push({
+        role: "assistant",
+        text: "⚠️ **Lỗi kết nối:** Không thể liên hệ server local.",
+      });
+    } finally {
+      el.btnGeminiSend.disabled = false;
+      el.btnGeminiSend.textContent = "Gửi 🚀";
+      renderGeminiChat(lesson.id);
+    }
+  }
+
+  // Modals: Delete 2-Step
+  function openDeleteModal() {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    state.deleteStep = 1;
+    el.deleteStepBadge.textContent = "Bước 1 / 2";
+    el.deleteModalTitle.textContent = "Bạn muốn xóa bài học này?";
+    el.deleteModalMessage.textContent = `Bài học "${lesson.title}" sẽ được đưa vào bước xác nhận xóa cuối cùng.`;
+    el.btnDeleteNext.textContent = "Tiếp tục xóa";
+    el.deleteModal.classList.remove("hidden");
+  }
+
+  function closeDeleteModal() {
+    state.deleteStep = 0;
+    el.deleteModal.classList.add("hidden");
+  }
+
+  async function handleDeleteNext() {
+    const lesson = getSelectedLesson();
+    if (!lesson) {
+      closeDeleteModal();
+      return;
+    }
+
+    if (state.deleteStep === 1) {
+      state.deleteStep = 2;
+      el.deleteStepBadge.textContent = "Bước 2 / 2 — Xác nhận cuối cùng";
+      el.deleteModalTitle.textContent = "Chắc chắn xóa vĩnh viễn?";
+      el.deleteModalMessage.textContent = `Hành động này sẽ xóa vĩnh viễn "${lesson.title}" khỏi data/study_notes.json và không thể hoàn tác.`;
+      el.btnDeleteNext.textContent = "Xác nhận xóa vĩnh viễn";
+      return;
+    }
+
+    if (state.deleteStep === 2) {
+      try {
+        const res = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) throw new Error("Delete failed");
+        closeDeleteModal();
+        state.selectedId = null;
+        state.mode = "read";
+        await loadLessons();
+        showToast("Đã xóa bài học.");
+      } catch (err) {
+        console.error(err);
+        showToast("Lỗi khi xóa bài học.");
+      }
+    }
+  }
+
+  // Modal: Add Subject
+  function openSubjectModal() {
+    el.inputNewSubject.value = "";
+    el.subjectModal.classList.remove("hidden");
+    el.inputNewSubject.focus();
+  }
+
+  function closeSubjectModal() {
+    el.subjectModal.classList.add("hidden");
+  }
+
+  async function saveNewSubject(event) {
+    event.preventDefault();
+    const name = el.inputNewSubject.value.trim();
+    if (!name) return;
+
+    try {
+      const res = await fetch("/api/subjects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Không thể thêm môn học.");
+        return;
+      }
+      state.tags = data.tags || state.tags;
+      renderTagFilters();
+      if (state.mode === "edit" || state.mode === "create") {
+        if (!state.selectedEditTags.some((t) => t.toLowerCase() === name.toLowerCase())) {
+          state.selectedEditTags.push(name);
+        }
+        renderEditSubjectSelector();
+      }
+      closeSubjectModal();
+      showToast(`Đã thêm môn học "${name}"!`);
+    } catch {
+      showToast("Lỗi khi thêm môn học.");
+    }
+  }
+
+  async function deleteSubject(name) {
+    const ok = window.confirm(
+      `Xóa môn học "${name}"?\nLưu ý: Thẻ này cũng sẽ được gỡ khỏi các bài học đang gắn nó.`
+    );
+    if (!ok) return;
+
+    try {
+      const res = await fetch("/api/subjects", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (!res.ok) throw new Error("Delete subject failed");
+      if (state.activeTag.toLowerCase() === name.toLowerCase()) {
+        state.activeTag = "ALL";
+      }
+      await loadLessons(state.selectedId);
+      if (state.mode === "edit" || state.mode === "create") {
+        state.selectedEditTags = state.selectedEditTags.filter((t) => t.toLowerCase() !== name.toLowerCase());
+        renderEditSubjectSelector();
+      }
+      showToast(`Đã xóa môn học "${name}".`);
+    } catch {
+      showToast("Lỗi khi xóa môn học.");
+    }
+  }
+
+  async function toggleLessonStatus(field) {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    const nextVal = !lesson[field];
+
+    try {
+      const res = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: nextVal }),
+      });
+      if (!res.ok) throw new Error("Status update failed");
+      await loadLessons(lesson.id);
+      if (field === "pinned") {
+        showToast(nextVal ? "Đã ghim bài học lên đầu danh sách!" : "Đã bỏ ghim bài học.");
+      } else {
+        showToast(nextVal ? "Đã đánh dấu đã ôn xong!" : "Đã chuyển về trạng thái chưa ôn.");
+      }
+    } catch {
+      showToast("Không thể cập nhật trạng thái bài học.");
+    }
+  }
+
+  async function generateLessonWithGemini() {
+    if (state.generationController) {
+      state.generationController.abort();
+      return;
+    }
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    let updatePrompt = "";
+    if ((lesson.content || "").trim() || (lesson.study_sections || []).length > 0) {
+      updatePrompt = window.prompt(
+        "Bạn muốn bổ sung hoặc cập nhật phần nào? Nội dung đã học sẽ được giữ nguyên trạng thái (có thể để trống).",
+        ""
+      );
+      if (updatePrompt === null) return;
+    }
+
+    const originalHtml = el.btnAiGenerateLesson.innerHTML;
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 52000);
+    state.generationController = controller;
+    el.btnAiGenerateLesson.disabled = false;
+    el.btnAiGenerateLesson.textContent = "Dừng soạn bài";
+    el.btnAiGenerateLesson.title = "Bấm để dừng yêu cầu Gemini";
+    try {
+      const res = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: updatePrompt }),
+        signal: controller.signal,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Không thể tạo nội dung bằng Gemini.");
+        return;
+      }
+      const currentSelection = state.selectedId;
+      await loadLessons(currentSelection, currentSelection === null);
+      showToast(data.notes_updated
+        ? "Đã cập nhật bài học, ghi chú và tiến độ từng phần."
+        : "Đã cập nhật nội dung; ghi chú cũ được giữ nguyên vì Gemini không trả về ghi chú mới.");
+    } catch (error) {
+      showToast(error.name === "AbortError" && !timedOut
+        ? "Đã dừng yêu cầu soạn bài. Ghi chú hiện tại vẫn được giữ nguyên."
+        : timedOut
+          ? "Gemini phản hồi quá lâu; yêu cầu đã được dừng. Bạn có thể thử lại, ghi chú cũ vẫn được giữ nguyên."
+        : "Lỗi kết nối khi gọi Gemini. Ghi chú hiện tại vẫn được giữ nguyên.");
+    } finally {
+      window.clearTimeout(timeoutId);
+      state.generationController = null;
+      el.btnAiGenerateLesson.innerHTML = originalHtml;
+      el.btnAiGenerateLesson.title = "Dùng Gemini để soạn hoặc cập nhật bài học";
+    }
+  }
+
+  function exportCurrentMarkdown() {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    const tagsLine = (lesson.tags || []).length > 0 ? `**Môn học:** ${lesson.tags.join(", ")}\n` : "";
+    const geminiLine = lesson.gemini_url ? `**Link Gemini:** ${lesson.gemini_url}\n` : "";
+    const md =
+      `# ${lesson.title}\n\n` +
+      `${tagsLine}${geminiLine}\n` +
+      `---\n\n` +
+      `${lesson.content || ""}\n\n` +
+      `---\n\n` +
+      `## Ghi chú cá nhân / Điểm cần nhớ\n\n` +
+      `${lesson.notes || ""}\n`;
+
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeFile = (lesson.title || "lesson").replace(/[\\/:*?"<>|]/g, "_").trim();
+    a.href = url;
+    a.download = `${safeFile}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Đã xuất file Markdown (.md)!");
+  }
+
+  async function copyLessonContextToGemini() {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+
+    const history = (lesson.chat_history || [])
+      .slice(-6)
+      .map((m) => `${m.role === "user" ? "Tôi" : "Gemini"}: ${m.text}`)
+      .join("\n\n");
+
+    const bundle = [
+      `Tôi đang học bài: "${lesson.title}"`,
+      (lesson.tags || []).length ? `Môn học: ${lesson.tags.join(", ")}` : "",
+      lesson.content ? `\n--- NỘI DUNG BÀI HỌC ---\n${lesson.content}` : "",
+      lesson.notes ? `\n--- GHI CHÚ CÁ NHÂN ---\n${lesson.notes}` : "",
+      history ? `\n--- TRAO ĐỔI GẦN ĐÂY ---\n${history}` : "",
+      "\nHãy giúp tôi tiếp tục bài học này nhé.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(bundle);
+      showToast("Đã copy ngữ cảnh bài học! Hãy dán (Ctrl+V) vào tab Gemini.");
+    } catch {
+      showToast("Không thể copy tự động.");
+    }
+  }
+
+  function openImportGeminiModal() {
+    el.inputImportText.value = "";
+    el.importGeminiModal.classList.remove("hidden");
+    el.inputImportText.focus();
+  }
+
+  function closeImportGeminiModal() {
+    el.importGeminiModal.classList.add("hidden");
+  }
+
+  async function saveImportFromGemini(event) {
+    event.preventDefault();
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    const text = el.inputImportText.value.trim();
+    const target = el.inputImportTarget.value;
+    if (!text) return;
+
+    try {
+      const res = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/sync-gemini`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, target }),
+      });
+      if (!res.ok) throw new Error("Sync failed");
+      closeImportGeminiModal();
+      await loadLessons(lesson.id);
+      showToast("Đã đồng bộ nội dung từ Gemini vào bài học!");
+    } catch {
+      showToast("Lỗi khi lưu nội dung đồng bộ.");
+    }
+  }
+
+  // Modal: Gemini Settings (Default Link & API Key)
+  function openSettingsModal() {
+    el.inputDefaultGeminiUrl.value = state.defaultGeminiUrl || "";
+    el.inputApiKey.value = "";
+    el.inputApiKey.placeholder = state.hasApiKey
+      ? "Đã có API Key (nhập mới để thay đổi, hoặc để trống nếu giữ nguyên)"
+      : "AIzaSy...";
+    const validModels = Array.from(el.inputGeminiModel.options).map((o) => o.value);
+    el.inputGeminiModel.value = validModels.includes(state.geminiModel) ? state.geminiModel : "gemini-3.8-flash";
+    el.settingsModal.classList.remove("hidden");
+    el.inputDefaultGeminiUrl.focus();
+  }
+
+  function closeSettingsModal() {
+    el.settingsModal.classList.add("hidden");
+  }
+
+  async function saveApiSettings(event) {
+    event.preventDefault();
+    const payload = {
+      default_gemini_url: el.inputDefaultGeminiUrl.value.trim(),
+      gemini_model: el.inputGeminiModel.value,
+    };
+    const keyVal = el.inputApiKey.value.trim();
+    if (keyVal) {
+      payload.gemini_api_key = keyVal;
+    }
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error("Save settings failed");
+      state.hasApiKey = Boolean(data.has_api_key);
+      state.geminiModel = data.gemini_model || "gemini-2.5-flash";
+      state.defaultGeminiUrl = data.default_gemini_url || "";
+      state.pomodoroSessions = Number(data.pomodoro_sessions || 0);
+      state.lastLessonId = data.last_lesson_id || localStorage.getItem("lm_last_lesson_id") || "";
+      state.lastScroll = Number(data.last_scroll || localStorage.getItem("lm_last_scroll") || 0);
+      renderApiStatus();
+      closeSettingsModal();
+      showToast("Đã lưu cài đặt Gemini!");
+    } catch {
+      showToast("Lỗi khi lưu cấu hình.");
+    }
+  }
+
+  // Focus Timer (25:00 Pomodoro)
+  function renderTimer() {
+    const mins = String(Math.floor(state.timerSeconds / 60)).padStart(2, "0");
+    const secs = String(state.timerSeconds % 60).padStart(2, "0");
+    el.focusTimerDisplay.textContent = `${mins}:${secs}`;
+    el.timerPlayIcon.innerHTML = state.timerRunning ? ICONS.pause : ICONS.play;
+    el.focusTimerBox.classList.toggle("running", state.timerRunning);
+  }
+
+  function toggleTimer() {
+    if (state.timerRunning) {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      renderTimer();
+      return;
+    }
+    state.timerRunning = true;
+    renderTimer();
+    state.timerInterval = setInterval(() => {
+      if (state.timerSeconds > 0) {
+        state.timerSeconds -= 1;
+        renderTimer();
+      } else {
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+        state.timerSeconds = state.timerMinutes * 60;
+        renderTimer();
+        fetch("/api/stats/pomodoro", { method: "POST" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && typeof data.pomodoro_sessions === "number") {
+              state.pomodoroSessions = data.pomodoro_sessions;
+              if (!getSelectedLesson()) {
+                renderRoyalProgressReport();
+              }
+            }
+          })
+          .catch(() => {});
+        showToast(`Hoàn thành phiên tập trung ${state.timerMinutes} phút (+25 EXP)!`);
+      }
+    }, 1000);
+  }
+
+  function resetTimer() {
+    clearInterval(state.timerInterval);
+    state.timerRunning = false;
+    state.timerSeconds = state.timerMinutes * 60;
+    renderTimer();
+  }
+
+  function openTimerModal() {
+    el.inputTimerMinutes.value = String(state.timerMinutes);
+    el.timerModal.classList.remove("hidden");
+    el.inputTimerMinutes.focus();
+  }
+
+  function closeTimerModal() {
+    el.timerModal.classList.add("hidden");
+  }
+
+  function applyCustomTimerMinutes(minutes) {
+    const val = Math.max(1, Math.min(240, Number(minutes) || 25));
+    state.timerMinutes = val;
+    localStorage.setItem(STORAGE_KEYS.timerMinutes, String(val));
+    resetTimer();
+    closeTimerModal();
+    showToast(`Đã đặt đồng hồ tập trung: ${val} phút.`);
+  }
+
+  // Preferences
+  function applyTheme(theme) {
+    const safeTheme = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", safeTheme);
+    localStorage.setItem(STORAGE_KEYS.theme, safeTheme);
+    if (safeTheme === "dark") {
+      el.themeIcon.innerHTML = ICONS.sun;
+      el.themeText.textContent = "Light Mode";
+    } else {
+      el.themeIcon.innerHTML = ICONS.moon;
+      el.themeText.textContent = "Space Black";
+    }
+  }
+
+  function applyFontSize(size) {
+    const valid = ["sm", "md", "lg"].includes(size) ? size : "md";
+    document.documentElement.setAttribute("data-font-size", valid);
+    localStorage.setItem(STORAGE_KEYS.fontSize, valid);
+    el.fontButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.font === valid);
+    });
+  }
+
+  function initPreferences() {
+    const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || "light";
+    const savedFont = localStorage.getItem(STORAGE_KEYS.fontSize) || "md";
+    const savedHideNotes = localStorage.getItem(STORAGE_KEYS.hideNotes) === "true";
+    const savedMinutes = Number(localStorage.getItem(STORAGE_KEYS.timerMinutes)) || 25;
+
+    state.timerMinutes = Math.max(1, Math.min(240, savedMinutes));
+    state.timerSeconds = state.timerMinutes * 60;
+    state.hideNotes = savedHideNotes;
+    applyTheme(savedTheme);
+    applyFontSize(savedFont);
+    renderNotesVisibility();
+    renderTimer();
+  }
+
+  function bindEvents() {
+    el.btnShuffleQuote.addEventListener("click", () => {
+      renderRandomQuote(true);
+      resetQuoteAutoRotate();
+    });
+
+    el.statCardTodo.addEventListener("click", () => {
+      state.activeTag = "ALL";
+      state.statusFilter = "todo";
+      el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "todo"));
+      renderTagFilters();
+      renderLessonList();
+      el.sidebar.classList.add("open");
+      showToast("Đang lọc các bài học chưa ôn.");
+    });
+
+    el.statCardPinned.addEventListener("click", () => {
+      state.activeTag = "ALL";
+      state.statusFilter = "pinned";
+      el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "pinned"));
+      renderTagFilters();
+      renderLessonList();
+      el.sidebar.classList.add("open");
+      showToast("Đang lọc các bài học đã ghim.");
+    });
+    el.btnOpenLatestLesson.addEventListener("click", () => {
+      const resumeLesson = state.lessons.find((l) => l.id === state.lastLessonId);
+      const targetLesson = resumeLesson || state.lessons[0];
+      if (targetLesson) {
+        state.selectedId = targetLesson.id;
+        state.mode = "read";
+        renderLessonList();
+        renderMainPane();
+        if (resumeLesson && state.lastScroll > 0) {
+          requestAnimationFrame(() => {
+            el.readerPane.scrollTop = state.lastScroll;
+          });
+          showToast(`Đã khôi phục vị trí học dở: "${targetLesson.title}"`);
+        }
+      } else {
+        openEditMode(true);
+      }
+    });
+
+    let bookmarkScrollTimer = null;
+    const persistBookmark = (lessonId, scrollPos) => {
+      if (!lessonId) return;
+      state.lastLessonId = lessonId;
+      state.lastScroll = Math.max(0, Math.round(scrollPos || 0));
+      localStorage.setItem("lm_last_lesson_id", state.lastLessonId);
+      localStorage.setItem("lm_last_scroll", String(state.lastScroll));
+      fetch("/api/stats/bookmark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lesson_id: state.lastLessonId, scroll: state.lastScroll }),
+      }).catch(() => {});
+    };
+
+    el.readerPane.addEventListener("scroll", () => {
+      if (state.selectedId && state.mode === "read") {
+        clearTimeout(bookmarkScrollTimer);
+        bookmarkScrollTimer = setTimeout(() => {
+          persistBookmark(state.selectedId, el.readerPane.scrollTop);
+        }, 450);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (state.selectedId && state.mode === "read") {
+        localStorage.setItem("lm_last_lesson_id", state.selectedId);
+        localStorage.setItem("lm_last_scroll", String(Math.round(el.readerPane.scrollTop)));
+      }
+    });
+
+    el.brandHome.style.cursor = "pointer";
+    el.brandHome.title = "Về trang chào mừng";
+    el.brandHome.addEventListener("click", () => {
+      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
+        if (!window.confirm("Bạn có thay đổi chưa lưu. Quay về trang chào mừng?")) return;
+      }
+      state.selectedId = null;
+      state.mode = "read";
+      state.isDirty = false;
+      renderRandomQuote(false);
+      resetQuoteAutoRotate();
+      renderLessonList();
+      renderMainPane();
+    });
+
+    el.btnToggleSidebar.addEventListener("click", () => {
+      if (window.innerWidth <= 860) {
+        el.sidebar.classList.toggle("open");
+      } else {
+        document.body.classList.toggle("sidebar-collapsed");
+      }
+    });
+
+    el.searchInput.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderLessonList();
+    });
+
+    el.btnNewLesson.addEventListener("click", () => {
+      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
+        const ok = window.confirm("Bạn có thay đổi chưa lưu. Bạn muốn tạo bài học mới?");
+        if (!ok) return;
+      }
+      openEditMode(true);
+    });
+    el.btnNewFileLesson.addEventListener("click", () => {
+      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
+        const ok = window.confirm("Bạn có thay đổi chưa lưu. Tiếp tục tạo bài học từ file?");
+        if (!ok) return;
+      }
+      el.fileLessonInput.click();
+    });
+    el.fileLessonInput.addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (file) createFileLesson(file);
+      event.target.value = "";
+    });
+
+    el.btnEdit.addEventListener("click", () => openEditMode(false));
+
+    el.btnCancel.addEventListener("click", () => {
+      if (state.isDirty && !window.confirm("Hủy bỏ các thay đổi chưa lưu?")) {
+        return;
+      }
+      state.mode = "read";
+      state.isDirty = false;
+      renderMainPane();
+    });
+
+    [el.inputTitle, el.inputGeminiUrl, el.inputGeminiAnchor, el.inputContent, el.inputNotes].forEach((input) => {
+      input.addEventListener("input", () => {
+        state.isDirty = true;
+      });
+    });
+
+    el.btnUseDefaultGeminiUrl.addEventListener("click", () => {
+      if (!state.defaultGeminiUrl) {
+        showToast("Chưa cài đặt Link Gemini mặc định. Hãy vào 'Cài đặt Gemini' trên thanh công cụ.");
+        return;
+      }
+      el.inputGeminiUrl.value = state.defaultGeminiUrl;
+      state.isDirty = true;
+      showToast("Đã điền Link Gemini mặc định!");
+    });
+
+    el.btnEditAddSubject.addEventListener("click", openSubjectModal);
+
+    el.statusTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.statusFilter = tab.dataset.status;
+        el.statusTabs.forEach((t) => t.classList.toggle("active", t === tab));
+        renderLessonList();
+      });
+    });
+
+    el.btnTimerSetup.addEventListener("click", openTimerModal);
+    el.btnTimerCancel.addEventListener("click", closeTimerModal);
+    el.timerModal.addEventListener("click", (e) => {
+      if (e.target === el.timerModal) closeTimerModal();
+    });
+    el.timerPresetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyCustomTimerMinutes(btn.dataset.minutes);
+      });
+    });
+    el.timerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      applyCustomTimerMinutes(el.inputTimerMinutes.value);
+    });
+    el.btnTimerToggle.addEventListener("click", toggleTimer);
+    el.btnTimerReset.addEventListener("click", resetTimer);
+
+    el.lessonForm.addEventListener("submit", saveLesson);
+
+    // Attachments
+    el.btnUploadAttachment.addEventListener("click", () => el.attachmentFileInput.click());
+    el.attachmentFileInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) {
+        uploadLessonFiles(Array.from(e.target.files));
+        e.target.value = "";
+      }
+    });
+
+    // Gemini Direct Chat
+    el.btnGeminiAttach.addEventListener("click", () => el.geminiFileInput.click());
+    el.geminiFileInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) {
+        state.geminiFiles.push(...Array.from(e.target.files));
+        renderGeminiSelectedFiles();
+        e.target.value = "";
+      }
+    });
+    el.geminiChatForm.addEventListener("submit", sendGeminiChat);
+    el.btnCopyToGemini.addEventListener("click", copyLessonContextToGemini);
+    el.btnImportFromGemini.addEventListener("click", openImportGeminiModal);
+    el.btnImportCancel.addEventListener("click", closeImportGeminiModal);
+    el.importGeminiForm.addEventListener("submit", saveImportFromGemini);
+    el.importGeminiModal.addEventListener("click", (e) => {
+      if (e.target === el.importGeminiModal) closeImportGeminiModal();
+    });
+
+    el.btnClearChat.addEventListener("click", async () => {
+      if (!state.selectedId) return;
+      if (!window.confirm("Xóa toàn bộ lịch sử chat đã lưu của bài học này?")) return;
+      try {
+        const res = await fetch(`/api/lessons/${encodeURIComponent(state.selectedId)}/chat-history`, {
+          method: "DELETE",
+        });
+        if (!res.ok) throw new Error("Clear failed");
+        await loadLessons(state.selectedId);
+        showToast("Đã xóa lịch sử chat.");
+      } catch {
+        showToast("Lỗi khi xóa lịch sử chat.");
+      }
+    });
+
+    // Delete Modal
+    el.btnDelete.addEventListener("click", openDeleteModal);
+    el.btnDeleteCancel.addEventListener("click", closeDeleteModal);
+    el.btnDeleteNext.addEventListener("click", handleDeleteNext);
+    el.deleteModal.addEventListener("click", (e) => {
+      if (e.target === el.deleteModal) closeDeleteModal();
+    });
+
+    // Subject Modal
+    el.btnAddSubject.addEventListener("click", openSubjectModal);
+    el.btnSubjectCancel.addEventListener("click", closeSubjectModal);
+    el.subjectForm.addEventListener("submit", saveNewSubject);
+    el.subjectModal.addEventListener("click", (e) => {
+      if (e.target === el.subjectModal) closeSubjectModal();
+    });
+
+    // Settings Modal
+    el.btnApiSettings.addEventListener("click", openSettingsModal);
+    el.btnSettingsCancel.addEventListener("click", closeSettingsModal);
+    el.settingsForm.addEventListener("submit", saveApiSettings);
+    el.settingsModal.addEventListener("click", (e) => {
+      if (e.target === el.settingsModal) closeSettingsModal();
+    });
+
+    el.btnPinLesson.addEventListener("click", () => toggleLessonStatus("pinned"));
+    el.btnCompleteLesson.addEventListener("click", () => toggleLessonStatus("completed"));
+    el.btnAiGenerateLesson.addEventListener("click", generateLessonWithGemini);
+    el.btnExportMd.addEventListener("click", exportCurrentMarkdown);
+
+    // Keyboard shortcuts: Ctrl+S to save in edit/create mode, Esc to close modals
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        if (state.mode === "edit" || state.mode === "create") {
+          e.preventDefault();
+          el.lessonForm.requestSubmit();
+        }
+      } else if (e.key === "Escape") {
+        closeDeleteModal();
+        closeSubjectModal();
+        closeSettingsModal();
+        closeImportGeminiModal();
+        closeTimerModal();
+      }
+    });
+
+    // Focus Timer (25:00 Pomodoro)
+  function renderTimer() {
+    const mins = String(Math.floor(state.timerSeconds / 60)).padStart(2, "0");
+    const secs = String(state.timerSeconds % 60).padStart(2, "0");
+    el.focusTimerDisplay.textContent = `${mins}:${secs}`;
+    el.timerPlayIcon.innerHTML = state.timerRunning ? ICONS.pause : ICONS.play;
+    el.focusTimerBox.classList.toggle("running", state.timerRunning);
+  }
+
+  function toggleTimer() {
+    if (state.timerRunning) {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      renderTimer();
+      return;
+    }
+    state.timerRunning = true;
+    renderTimer();
+    state.timerInterval = setInterval(() => {
+      if (state.timerSeconds > 0) {
+        state.timerSeconds -= 1;
+        renderTimer();
+      } else {
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+        state.timerSeconds = state.timerMinutes * 60;
+        renderTimer();
+        fetch("/api/stats/pomodoro", { method: "POST" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && typeof data.pomodoro_sessions === "number") {
+              state.pomodoroSessions = data.pomodoro_sessions;
+              if (!getSelectedLesson()) {
+                renderRoyalProgressReport();
+              }
+            }
+          })
+          .catch(() => {});
+        showToast(`Hoàn thành phiên tập trung ${state.timerMinutes} phút (+25 EXP)!`);
+      }
+    }, 1000);
+  }
+
+  function resetTimer() {
+    clearInterval(state.timerInterval);
+    state.timerRunning = false;
+    state.timerSeconds = state.timerMinutes * 60;
+    renderTimer();
+  }
+
+  function openTimerModal() {
+    el.inputTimerMinutes.value = String(state.timerMinutes);
+    el.timerModal.classList.remove("hidden");
+    el.inputTimerMinutes.focus();
+  }
+
+  function closeTimerModal() {
+    el.timerModal.classList.add("hidden");
+  }
+
+  function applyCustomTimerMinutes(minutes) {
+    const val = Math.max(1, Math.min(240, Number(minutes) || 25));
+    state.timerMinutes = val;
+    localStorage.setItem(STORAGE_KEYS.timerMinutes, String(val));
+    resetTimer();
+    closeTimerModal();
+    showToast(`Đã đặt đồng hồ tập trung: ${val} phút.`);
+  }
+
+  // Preferences
+    el.btnToggleTheme.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    el.fontButtons.forEach((btn) => {
+      btn.addEventListener("click", () => applyFontSize(btn.dataset.font));
+    });
+
+    const toggleNotes = () => {
+      state.hideNotes = !state.hideNotes;
+      localStorage.setItem(STORAGE_KEYS.hideNotes, String(state.hideNotes));
+      renderNotesVisibility();
+    };
+
+    el.btnToggleNotes.addEventListener("click", toggleNotes);
+    el.btnRevealNotesInline.addEventListener("click", toggleNotes);
+  }
+
+  initPreferences();
+  renderRandomQuote(false);
+  resetQuoteAutoRotate();
+  bindEvents();
+  loadLessons(null, true);
+})();

@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light" data-font-size="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CODEX REGIA — Royal Renaissance Studiolo</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Top Toolbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-toggle-sidebar" class="icon-btn" type="button" aria-label="Thu gọn / Mở thanh bên" title="Thu gọn / Mở danh sách bài học (Chế độ đọc tập trung)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand">
+        <img class="brand-crest" src="{{ url_for('static', filename='favicon.svg') }}" alt="Codex Regia Crest" />
+        <div class="brand-titles">
+          <span class="brand-name">CODEX REGIA</span>
+          <span class="brand-sub">ROYAL STUDIOLO</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <!-- Focus Timer (Customizable Countdown) -->
+      <div class="focus-timer" title="Đồng hồ đếm ngược tập trung học">
+        <button id="btn-timer-setup" class="timer-setup-btn" type="button" title="Cài đặt thời gian đếm ngược">
+          <svg class="icon timer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="focus-timer-display" class="timer-display">25:00</span>
+        </button>
+        <button id="btn-timer-toggle" class="timer-btn" type="button" title="Bắt đầu / Tạm dừng">
+          <svg id="timer-play-icon" class="icon-xs" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+        <button id="btn-timer-reset" class="timer-btn" type="button" title="Đặt lại thời gian">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </button>
+      </div>
+
+      <!-- Font Size Switcher -->
+      <div class="segmented-control" role="group" aria-label="Cỡ chữ">
+        <span class="control-label">Cỡ chữ</span>
+        <button type="button" class="seg-btn" data-font="sm" title="Cỡ chữ nhỏ">Nhỏ</button>
+        <button type="button" class="seg-btn active" data-font="md" title="Cỡ chữ vừa">Vừa</button>
+        <button type="button" class="seg-btn" data-font="lg" title="Cỡ chữ lớn">Lớn</button>
+      </div>
+
+      <!-- Toggle Hide/Show Notes -->
+      <button id="btn-toggle-notes" class="tool-btn" type="button" title="Ẩn/Hiện phần ghi chú để tự ôn bài">
+        <span id="toggle-notes-icon"></span>
+        <span id="toggle-notes-text">Ẩn ghi chú</span>
+      </button>
+
+      <!-- Gemini Settings (Default Link & API Key) -->
+      <button id="btn-api-settings" class="tool-btn" type="button" title="Cài đặt Link Gemini mặc định & API Key">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+        <span>Cài đặt Gemini</span>
+        <span id="api-status-dot" class="status-dot offline" title="Chưa cấu hình API Key"></span>
+      </button>
+
+      <!-- Export Backup -->
+      <a id="btn-export-backup" class="tool-btn" href="/api/export" title="Tải về bản sao lưu study_notes.json">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Sao lưu</span>
+      </a>
+
+      <!-- Dark / Light Mode -->
+      <button id="btn-toggle-theme" class="tool-btn" type="button" title="Chuyển chế độ Sáng / Tối">
+        <span id="theme-icon"></span>
+        <span id="theme-text">Space Black</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <button id="btn-new-lesson" class="btn btn-primary btn-full" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Tạo bài học mới
+        </button>
+        <input id="file-lesson-input" type="file" class="hidden" />
+        <button id="btn-new-file-lesson" class="btn btn-secondary btn-full" type="button" title="Tạo bài học có trình đọc PDF, Word, Excel, PowerPoint, ảnh và văn bản">
+          + Tạo bài học từ file
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <svg class="icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Tìm tiêu đề, môn học, nội dung..."
+          autocomplete="off"
+          aria-label="Tìm tiêu đề, môn học, nội dung"
+        />
+      </div>
+
+      <!-- Subjects Section -->
+      <div class="sidebar-tags">
+        <div class="sidebar-section-row">
+          <span class="sidebar-section-title">1. Môn học</span>
+          <button id="btn-add-subject" class="link-btn" type="button" title="Thêm môn học mới">
+            + Thêm môn
+          </button>
+        </div>
+        <div id="tag-filters" class="tag-filter-list"></div>
+      </div>
+
+      <!-- Study Progress & Lessons Section -->
+      <div class="sidebar-lessons-block">
+        <div class="sidebar-lessons-header">
+          <span class="sidebar-section-title">2. Bài học</span>
+          <div class="lesson-stats">
+            <span id="study-progress" class="study-progress" title="Số bài đã đánh dấu đã ôn">0/0 đã ôn</span>
+            <span id="lesson-count" class="lesson-count">0</span>
+          </div>
+        </div>
+        <div class="progress-track" title="Tiến độ ôn tập">
+          <div id="study-progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="status-tabs" role="tablist" aria-label="Lọc trạng thái ôn tập">
+          <button type="button" class="status-tab active" data-status="all">Tất cả</button>
+          <button type="button" class="status-tab" data-status="todo">Chưa ôn</button>
+          <button type="button" class="status-tab" data-status="pinned">Đã ghim</button>
+        </div>
+      </div>
+
+      <nav id="lesson-list" class="lesson-list" aria-label="Danh sách bài học"></nav>
+    </aside>
+
+    <!-- Main Reading & Learning Area -->
+    <main class="reader-pane">
+      <!-- Grand Renaissance Palazzo Welcome Hall -->
+      <section id="empty-state" class="welcome-folio hidden">
+        <div class="astrolabe-backdrop" aria-hidden="true">
+          <div class="astrolabe-ring outer"></div>
+          <div class="astrolabe-ring inner"></div>
+        </div>
+        <div class="palazzo-grid">
+          <!-- Left Wing: Arched Gilded Painting Gallery -->
+          <div class="palazzo-gallery-card">
+            <div class="painting-arch-frame">
+              <img id="welcome-painting-img" src="" alt="Kiệt tác Phục Hưng" />
+              <div id="welcome-painting-fallback" class="painting-fallback hidden">
+                <span>RINASCIMENTO</span>
+              </div>
+              <div class="painting-vignette" aria-hidden="true"></div>
+            </div>
+            <div class="painting-plaque">
+              <div id="painting-title" class="plaque-title">Scuola di Atene</div>
+              <div id="painting-artist" class="plaque-artist">Raffaello Sanzio · 1509–1511</div>
+            </div>
+          </div>
+
+          <!-- Right Wing: Illuminated Quote Folio -->
+          <div class="folio-frame">
+            <span class="folio-corner tl" aria-hidden="true"></span>
+            <span class="folio-corner tr" aria-hidden="true"></span>
+            <span class="folio-corner bl" aria-hidden="true"></span>
+            <span class="folio-corner br" aria-hidden="true"></span>
+
+            <div class="folio-header-group">
+              <div class="folio-ornament-top" aria-hidden="true">
+                <svg viewBox="0 0 160 22" fill="none" stroke="currentColor" stroke-width="1.2">
+                  <line x1="0" y1="11" x2="54" y2="11"/>
+                  <path d="M62 11 C68 4, 74 4, 80 11 C86 18, 92 18, 98 11"/>
+                  <path d="M72 11 L80 3 L88 11 L80 19 Z"/>
+                  <circle cx="80" cy="11" r="2" fill="currentColor"/>
+                  <line x1="106" y1="11" x2="160" y2="11"/>
+                </svg>
+              </div>
+              <div class="folio-kicker" id="quote-era">INCIPIUM STUDII · FLORENCE</div>
+            </div>
+
+            <div id="quote-stage" class="quote-stage">
+              <blockquote class="quote-original" id="quote-original"></blockquote>
+              <p class="quote-english" id="quote-english"></p>
+            </div>
+
+            <div class="folio-footer-group">
+              <div class="quote-author-card">
+                <div class="author-medallion">
+                  <img id="quote-author-img" src="" alt="" />
+                  <div id="quote-author-fallback" class="author-fallback hidden"></div>
+                </div>
+                <div class="author-meta">
+                  <div id="quote-author-name" class="author-name"></div>
+                  <div id="quote-author-role" class="author-role"></div>
+                </div>
+              </div>
+
+              <div class="folio-actions">
+                <button id="btn-open-latest-lesson" class="btn btn-primary" type="button">
+                  Mở bài học gần nhất
+                </button>
+                <button id="btn-shuffle-quote" class="btn btn-secondary" type="button">
+                  Đổi danh ngôn &amp; tranh
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Separated Metaphor-Style Royal Virtues & Rank Report -->
+        <div id="royal-progress-report" class="royal-report-panel">
+          <div class="royal-report-header">
+            <div class="royal-report-title-group">
+              <span class="royal-report-ribbon">ROYAL VIRTUES</span>
+              <h2 class="royal-report-heading">Bảng Phẩm Chất &amp; Cấp Bậc Học Tập</h2>
+            </div>
+            <div class="royal-rank-group">
+              <div id="royal-rank-badge" class="royal-rank-badge">NOVICE SCRIBE</div>
+            </div>
+          </div>
+
+          <div class="royal-exp-row">
+            <div class="exp-label-row">
+              <span class="exp-title">Điểm Tinh Thông (EXP)</span>
+              <span id="royal-exp-text" class="exp-value">0 / 80 EXP · Tiếp theo: Scholar</span>
+            </div>
+            <div class="exp-track">
+              <div id="royal-exp-bar" class="exp-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="royal-stat-grid">
+            <div class="royal-stat-card">
+              <div class="stat-label">Tổng bài học</div>
+              <div id="stat-total" class="stat-value">0</div>
+            </div>
+            <div class="royal-stat-card stat-accent-done">
+              <div class="stat-label">Đã ôn xong</div>
+              <div id="stat-completed" class="stat-value">0 (0%)</div>
+            </div>
+            <div class="royal-stat-card stat-accent-pomodoro">
+              <div class="stat-label">Phiên Pomodoro</div>
+              <div id="stat-pomodoro" class="stat-value">0</div>
+            </div>
+            <div class="royal-stat-card royal-stat-split">
+              <button type="button" id="stat-card-todo" class="stat-mini-btn" title="Lọc nhanh các bài chưa ôn">
+                <span class="stat-label">Cần ôn:</span>
+                <strong id="stat-todo">0</strong>
+              </button>
+              <button type="button" id="stat-card-pinned" class="stat-mini-btn" title="Lọc nhanh các bài đã ghim">
+                <span class="stat-label">Đang ghim:</span>
+                <strong id="stat-pinned">0</strong>
+              </button>
+            </div>
+          </div>
+
+          <div class="royal-mastery-section">
+            <div class="mastery-section-title">Tiến độ tinh thông theo Môn học</div>
+            <div id="subject-mastery-list" class="subject-mastery-list"></div>
+          </div>
+
+          <div id="royal-evaluation-box" class="royal-evaluation-box"></div>
+        </div>
+      </section>
+
+      <!-- Read-Only / Locked View (Default) -->
+      <article id="read-view" class="lesson-view hidden">
+        <div class="lesson-toolbar">
+          <div class="lock-badge" title="Mặc định khóa chỉnh sửa để tránh bấm nhầm khi đang đọc">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Chế độ Chỉ Đọc
+          </div>
+
+          <div class="lesson-actions">
+            <button id="btn-pin-lesson" class="btn btn-secondary btn-sm" type="button" title="Ghim bài học lên đầu danh sách">
+              Ghim
+            </button>
+            <button id="btn-complete-lesson" class="btn btn-secondary btn-sm" type="button" title="Đánh dấu đã ôn / thuộc bài này">
+              Chưa ôn
+            </button>
+            <button id="btn-export-md" class="btn btn-secondary btn-sm" type="button" title="Tải bài học này dưới dạng file Markdown (.md)">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              .md
+            </button>
+            <button id="btn-edit" class="btn btn-secondary btn-sm" type="button">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Mở khóa sửa
+            </button>
+            <button id="btn-delete" class="btn btn-danger-outline btn-sm" type="button" title="Xóa bài học">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Xóa
+            </button>
+          </div>
+        </div>
+
+        <header class="lesson-header">
+          <h1 id="read-title" class="lesson-title"></h1>
+          <div class="lesson-meta-row">
+            <div id="read-tags" class="tag-list"></div>
+            <span id="read-updated" class="lesson-updated"></span>
+          </div>
+          <div id="gemini-ref-bar" class="gemini-ref-bar">
+            <a
+              id="gemini-link"
+              class="btn btn-gemini btn-sm"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Mở đoạn chat trên Gemini
+            </a>
+            <button id="btn-ai-generate-lesson" class="btn btn-primary btn-sm" type="button" title="Dùng Gemini API tự động soạn nội dung & tóm tắt cho bài học này">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+              Tạo nội dung bằng Gemini
+            </button>
+            <div id="read-gemini-anchor-wrap" class="gemini-anchor-pill">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span class="anchor-label">Mốc tra cứu:</span>
+              <span id="read-gemini-anchor" class="anchor-text"></span>
+            </div>
+          </div>
+        </header>
+
+        <section id="read-content" class="markdown-body"></section>
+
+        <section id="study-sections" class="study-sections-card hidden">
+          <div class="section-header-row">
+            <div>
+              <h2>Tiến độ từng phần</h2>
+              <span id="study-sections-progress" class="study-sections-progress"></span>
+            </div>
+            <div class="study-sections-filters">
+              <button type="button" class="btn btn-secondary btn-sm active" data-section-filter="all">Tất cả</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-section-filter="todo">Chưa học</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-section-filter="learned">Đã học</button>
+              <button id="btn-toggle-archived-sections" type="button" class="btn btn-secondary btn-sm">Phần đã gỡ</button>
+            </div>
+          </div>
+          <div id="study-sections-list" class="study-sections-list"></div>
+        </section>
+
+        <!-- Personal Notes -->
+        <section id="notes-section" class="notes-card">
+          <div class="notes-header">
+            <h2>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              Ghi chú cá nhân / Điểm cần nhớ
+            </h2>
+          </div>
+          <div id="read-notes" class="notes-body markdown-body"></div>
+          <div id="notes-hidden-notice" class="notes-hidden-notice hidden">
+            <span>Phần ghi chú đang được ẩn để bạn tự ôn tập.</span>
+            <button id="btn-reveal-notes-inline" class="btn btn-secondary btn-sm" type="button">
+              Hiện lại ghi chú
+            </button>
+          </div>
+        </section>
+
+        <!-- Direct File Attachments -->
+        <section id="attachments-section" class="attachments-card">
+          <div class="section-header-row">
+            <h2>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              Tài liệu &amp; File đính kèm
+            </h2>
+            <div>
+              <input id="attachment-file-input" type="file" multiple class="hidden" />
+              <button id="btn-upload-attachment" class="btn btn-secondary btn-sm" type="button">
+                + Gửi file vào bài học
+              </button>
+            </div>
+          </div>
+          <div id="attachments-list" class="attachments-list"></div>
+        </section>
+
+        <!-- Direct Gemini Chat & File Analysis on Web -->
+        <section id="gemini-chat-section" class="gemini-card">
+          <div class="section-header-row">
+            <div class="gemini-title-group">
+              <h2>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Hỏi Gemini trực tiếp
+              </h2>
+              <span id="gemini-key-hint" class="gemini-key-hint"></span>
+            </div>
+            <div class="gemini-sync-actions">
+              <button id="btn-copy-to-gemini" class="btn btn-secondary btn-sm" type="button" title="Copy nội dung bài học + ghi chú + lịch sử chat để dán sang tab gemini.google.com">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copy sang Gemini
+              </button>
+              <button id="btn-import-from-gemini" class="btn btn-secondary btn-sm" type="button" title="Dán câu trả lời từ tab gemini.google.com về lưu vào bài học">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Nhập từ Gemini
+              </button>
+              <button id="btn-clear-chat" class="btn btn-secondary btn-sm" type="button">
+                Xóa lịch sử
+              </button>
+            </div>
+          </div>
+
+          <div id="gemini-chat-messages" class="gemini-messages">
+            <div class="gemini-empty-msg">
+              Đặt câu hỏi, đính kèm PDF/ảnh/văn bản hoặc hỏi về file đã lưu trong bài học này. Lịch sử sẽ được lưu tự động.
+            </div>
+          </div>
+
+          <form id="gemini-chat-form" class="gemini-form">
+            <div class="gemini-form-options">
+              <div class="gemini-checkbox-group">
+                <label class="checkbox-label">
+                  <input id="gemini-include-context" type="checkbox" checked />
+                  <span>Kèm nội dung bài học làm ngữ cảnh</span>
+                </label>
+                <label class="checkbox-label" title="Mỗi câu trả lời từ Gemini sẽ tự động được nối vào cuối nội dung bài học">
+                  <input id="gemini-auto-append" type="checkbox" checked />
+                  <span>Tự động cập nhật vào bài học</span>
+                </label>
+              </div>
+
+              <div class="gemini-file-picker">
+                <input id="gemini-file-input" type="file" multiple class="hidden" />
+                <button id="btn-gemini-attach" class="btn btn-secondary btn-sm" type="button">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  Đính kèm file gửi Gemini
+                </button>
+              </div>
+            </div>
+
+            <div id="gemini-selected-files" class="selected-files-row hidden"></div>
+
+            <div class="gemini-input-row">
+              <textarea
+                id="gemini-prompt-input"
+                rows="2"
+                placeholder="Nhập câu hỏi cho Gemini (ví dụ: Giải thích đoạn code trong file đính kèm, hoặc tạo thêm bài tập tương tự)..."
+              ></textarea>
+              <button id="btn-gemini-send" class="btn btn-primary" type="submit">
+                Gửi
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
+          </form>
+        </section>
+      </article>
+
+      <!-- Edit / Create View (Unlocked explicitly) -->
+      <section id="edit-view" class="edit-view hidden">
+        <div class="edit-banner">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <span id="edit-mode-label">Đang mở khóa chỉnh sửa — Hãy bấm Lưu khi hoàn tất</span>
+        </div>
+
+        <form id="lesson-form" class="lesson-form">
+          <div class="form-group">
+            <label for="input-title">Tiêu đề bài học <span class="required">*</span></label>
+            <input
+              id="input-title"
+              type="text"
+              required
+              placeholder="Ví dụ: Python OOP - Kế thừa Persona & Dipendente"
+            />
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label>Chọn Môn học (từ danh sách môn đã tạo) <span class="required">*</span></label>
+              <button id="btn-edit-add-subject" class="link-btn" type="button">+ Tạo môn mới</button>
+            </div>
+            <div id="edit-subject-selector" class="subject-selector-grid"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <div class="label-row">
+                <label for="input-gemini-url">Link đoạn chat Gemini (tùy chọn)</label>
+                <button id="btn-use-default-gemini-url" class="link-btn" type="button">Dùng link mặc định</button>
+              </div>
+              <input
+                id="input-gemini-url"
+                type="url"
+                placeholder="https://gemini.google.com/app/..."
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="input-gemini-anchor">Mốc tra cứu / Ghi chú vị trí trong đoạn chat</label>
+              <input
+                id="input-gemini-anchor"
+                type="text"
+                placeholder="Ví dụ: Hỏi cách học file classBase.py - phần giải thích kế thừa"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="input-content">
+              Nội dung bài học (Hỗ trợ Markdown, Công thức <code>$...$</code> &amp; Code Block <code>```python</code>)
+            </label>
+            <textarea
+              id="input-content"
+              rows="14"
+              placeholder="Nhập nội dung bài học bằng Markdown..."
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="input-notes">Ghi chú cá nhân / Điểm cần nhớ</label>
+            <textarea
+              id="input-notes"
+              rows="5"
+              placeholder="Tóm tắt lại ý hiểu của bạn, bẫy cần tránh, hoặc câu ví dụ..."
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button id="btn-cancel" class="btn btn-secondary" type="button">Hủy (Cancel)</button>
+            <button id="btn-save" class="btn btn-primary" type="submit">Lưu bài học (Ctrl+S)</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- 2-Step Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card">
+      <div class="modal-step-badge" id="delete-step-badge">Bước 1 / 2</div>
+      <h3 id="delete-modal-title">Xác nhận xóa bài học</h3>
+      <p id="delete-modal-message"></p>
+      <div class="modal-actions">
+        <button id="btn-delete-cancel" class="btn btn-secondary" type="button">Hủy</button>
+        <button id="btn-delete-next" class="btn btn-danger" type="button">Tiếp tục xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Subject Modal -->
+  <div id="subject-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
+    <div class="modal-card">
+      <h3 id="subject-modal-title">Thêm môn học mới</h3>
+      <p>Tạo môn học trước để phân loại và gắn cho các bài học của bạn.</p>
+      <form id="subject-form">
+        <div class="form-group">
+          <label for="input-new-subject">Tên môn học</label>
+          <input id="input-new-subject" type="text" required placeholder="Ví dụ: Machine Learning, SQL, Tiếng Anh..." />
+        </div>
+        <div class="modal-actions" style="margin-top: 16px;">
+          <button id="btn-subject-cancel" class="btn btn-secondary" type="button">Hủy</button>
+          <button class="btn btn-primary" type="submit">Thêm môn học</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Gemini Settings Modal (Default Link & API Key) -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card modal-card-wide">
+      <h3 id="settings-modal-title">Cài đặt Link Gemini mặc định &amp; API</h3>
+      <p>
+        Lưu <strong>1 đường link đoạn chat Gemini chính</strong> để tự động điền sẵn khi tạo bài học mới.
+        (Ngoài ra bạn có thể nhập Gemini API Key từ
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
+        để hỏi trực tiếp trên web.)
+      </p>
+      <form id="settings-form">
+        <div class="form-group">
+          <label for="input-default-gemini-url">Link đoạn chat Gemini mặc định (Global Default Link)</label>
+          <input id="input-default-gemini-url" type="url" placeholder="https://gemini.google.com/app/..." />
+        </div>
+        <div class="form-group" style="margin-top: 12px;">
+          <label for="input-api-key">Gemini API Key (tùy chọn)</label>
+          <input id="input-api-key" type="password" placeholder="AIzaSy... (để trống nếu giữ nguyên)" />
+        </div>
+        <div class="form-group" style="margin-top: 12px;">
+          <label for="input-gemini-model">Model</label>
+          <select id="input-gemini-model" class="select-input">
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất, khuyên dùng)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+        </div>
+        <div class="modal-actions" style="margin-top: 18px;">
+          <button id="btn-settings-cancel" class="btn btn-secondary" type="button">Đóng</button>
+          <button class="btn btn-primary" type="submit">Lưu cấu hình</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import from Gemini Modal -->
+  <div id="import-gemini-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-gemini-title">
+    <div class="modal-card modal-card-wide">
+      <h3 id="import-gemini-title">Đồng bộ nội dung từ Gemini về Web</h3>
+      <p>Dán câu trả lời hoặc đoạn hội thoại bạn vừa copy từ tab <code>gemini.google.com</code> vào đây để lưu vào bài học:</p>
+      <form id="import-gemini-form">
+        <div class="form-group">
+          <label for="input-import-target">Lưu vào mục:</label>
+          <select id="input-import-target" class="select-input">
+            <option value="chat">Lịch sử chat của bài học</option>
+            <option value="content">Nội dung bài học</option>
+            <option value="notes">Ghi chú cá nhân / Điểm cần nhớ</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-top: 12px;">
+          <label for="input-import-text">Nội dung từ Gemini</label>
+          <textarea id="input-import-text" rows="8" required placeholder="Dán (Ctrl+V) nội dung từ Gemini vào đây..."></textarea>
+        </div>
+        <div class="modal-actions" style="margin-top: 16px;">
+          <button id="btn-import-cancel" class="btn btn-secondary" type="button">Hủy</button>
+          <button class="btn btn-primary" type="submit">Lưu đồng bộ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Countdown Timer Modal -->
+  <div id="timer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timer-modal-title">
+    <div class="modal-card">
+      <h3 id="timer-modal-title">Cài đặt Thời gian Tập trung</h3>
+      <p>Chọn nhanh mốc thời gian hoặc nhập số phút đếm ngược theo ý muốn (1 – 240 phút):</p>
+      <div class="timer-presets">
+        <button type="button" class="btn btn-secondary btn-sm timer-preset-btn" data-minutes="15">15 phút</button>
+        <button type="button" class="btn btn-secondary btn-sm timer-preset-btn" data-minutes="25">25 phút</button>
+        <button type="button" class="btn btn-secondary btn-sm timer-preset-btn" data-minutes="45">45 phút</button>
+        <button type="button" class="btn btn-secondary btn-sm timer-preset-btn" data-minutes="60">60 phút</button>
+        <button type="button" class="btn btn-secondary btn-sm timer-preset-btn" data-minutes="90">90 phút</button>
+      </div>
+      <form id="timer-form" style="margin-top: 14px;">
+        <div class="form-group">
+          <label for="input-timer-minutes">Số phút tùy chỉnh</label>
+          <input id="input-timer-minutes" type="number" min="1" max="240" required value="25" />
+        </div>
+        <div class="modal-actions" style="margin-top: 16px;">
+          <button id="btn-timer-cancel" class="btn btn-secondary" type="button">Hủy</button>
+          <button class="btn btn-primary" type="submit">Áp dụng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="attachment-viewer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="attachment-viewer-title">
+    <div class="modal-card modal-card-wide attachment-viewer-card">
+      <div class="section-header-row">
+        <h3 id="attachment-viewer-title">Xem tài liệu</h3>
+        <button id="btn-close-attachment-viewer" class="btn btn-secondary btn-sm" type="button">Đóng</button>
+      </div>
+      <iframe id="attachment-viewer-frame" class="attachment-viewer-frame hidden" title="Trình đọc file"></iframe>
+      <pre id="attachment-viewer-text" class="attachment-viewer-text hidden"></pre>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

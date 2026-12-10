@@ -1,0 +1,32 @@
+# Local secrets and configuration
+/config.json
+.env
+.env.*
+!.env.example
+
+# Personal study data and uploaded files
+/data/
+/uploads/
+/study_notes.json
+/study_notes.json.tmp
+
+# Python environments, bytecode, and test/tool caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# Build output and logs
+build/
+dist/
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
