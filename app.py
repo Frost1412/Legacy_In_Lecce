@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import threading
+import time
 import urllib.error
 import urllib.request
 import unicodedata
@@ -26,7 +27,20 @@ CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
 LEGACY_DATA_FILE = os.path.join(BASE_DIR, "study_notes.json")
 LEGACY_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+PAINTING_DIR = os.path.join(BASE_DIR, "static", "paintings")
+ROMANTIC_PHOTO_PATH = os.path.join(BASE_DIR, "static", "romantic_frame.jpg")
+SEED_ROMANTIC_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796895836491_9a443f2f.jpg"
+ORNATE_FRAME_PATH = os.path.join(BASE_DIR, "static", "ornate_gold_frame.jpg")
+SEED_ORNATE_FRAME_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796896108619_381879a8.jpg"
 _file_lock = threading.Lock()
+
+PAINTING_WIKI_PAGES = {
+    "school-of-athens": "The_School_of_Athens",
+    "birth-of-venus": "The_Birth_of_Venus",
+    "creation-of-adam": "The_Creation_of_Adam",
+    "last-supper": "The_Last_Supper_(Leonardo)",
+    "primavera": "Primavera_(Botticelli)",
+}
 
 TEXT_EXTENSIONS = {
     ".py", ".js", ".ts", ".jsx", ".tsx", ".html", ".css", ".scss",
@@ -936,13 +950,14 @@ def delete_attachment(lesson_id: str, att_id: str):
     return jsonify({"deleted": True, "lesson": target_lesson}), 200
 
 
-def _pick_available_model(api_key: str) -> str:
+def _pick_available_models(api_key: str) -> list[str]:
+    defaults = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash"]
     try:
         req = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}",
             method="GET",
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         models = data.get("models", [])
         usable = [
@@ -951,17 +966,18 @@ def _pick_available_model(api_key: str) -> str:
             if "generateContent" in m.get("supportedGenerationMethods", [])
             and "gemini" in m.get("name", "").lower()
         ]
-        for pref in ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"]:
-            if pref in usable:
-                return pref
+        ordered = [p for p in defaults if p in usable]
         for name in usable:
-            if "flash" in name:
-                return name
-        if usable:
-            return usable[0]
+            if "flash" in name and name not in ordered:
+                ordered.append(name)
+        for name in usable:
+            if name not in ordered:
+                ordered.append(name)
+        if ordered:
+            return ordered
     except Exception:
         pass
-    return "gemini-3.8-flash"
+    return defaults
 
 
 def _call_gemini(api_key: str, model: str, parts: list[dict]) -> str:
@@ -975,24 +991,46 @@ def _call_gemini(api_key: str, model: str, parts: list[dict]) -> str:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=35) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    try:
-        result = _do_post(model)
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            fallback_model = _pick_available_model(api_key)
-            if fallback_model != model:
-                result = _do_post(fallback_model)
+    candidates_to_try = [model]
+    for fb in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash"]:
+        if fb not in candidates_to_try:
+            candidates_to_try.append(fb)
+
+    last_err = None
+    result = None
+    discovered = False
+
+    idx = 0
+    while idx < len(candidates_to_try):
+        m_name = candidates_to_try[idx]
+        idx += 1
+        try:
+            result = _do_post(m_name)
+            if m_name != model:
                 with _file_lock:
                     cfg = _read_config()
-                    cfg["gemini_model"] = fallback_model
+                    cfg["gemini_model"] = m_name
                     _write_config(cfg)
-            else:
-                raise
-        else:
+            break
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if e.code in (404, 429, 500, 503):
+                if not discovered:
+                    discovered = True
+                    for avail in _pick_available_models(api_key):
+                        if avail not in candidates_to_try:
+                            candidates_to_try.append(avail)
+                time.sleep(0.5)
+                continue
             raise
+
+    if result is None:
+        if last_err is not None:
+            raise last_err
+        return ""
 
     candidates = result.get("candidates", [])
     if not candidates:
@@ -1340,6 +1378,73 @@ def save_study_bookmark():
         cfg["last_scroll"] = scroll_pos
         _write_config(cfg)
     return jsonify({"saved": True, "last_lesson_id": lesson_id, "last_scroll": scroll_pos}), 200
+
+
+@app.route("/api/romantic-photo", methods=["GET", "POST"])
+def romantic_photo():
+    os.makedirs(os.path.dirname(ROMANTIC_PHOTO_PATH), exist_ok=True)
+    if request.method == "POST":
+        if "file" not in request.files:
+            return jsonify({"error": "Không có ảnh được chọn."}), 400
+        f = request.files["file"]
+        if not f or not f.filename:
+            return jsonify({"error": "Tên file không hợp lệ."}), 400
+        f.save(ROMANTIC_PHOTO_PATH)
+        return jsonify({"saved": True, "url": f"/api/romantic-photo?t={uuid.uuid4().hex[:6]}"}), 200
+
+    if not os.path.exists(ROMANTIC_PHOTO_PATH) and os.path.exists(SEED_ROMANTIC_SOURCE):
+        try:
+            shutil.copy2(SEED_ROMANTIC_SOURCE, ROMANTIC_PHOTO_PATH)
+        except OSError:
+            pass
+    if os.path.exists(ROMANTIC_PHOTO_PATH):
+        return send_from_directory(os.path.dirname(ROMANTIC_PHOTO_PATH), os.path.basename(ROMANTIC_PHOTO_PATH))
+    return jsonify({"error": "Chưa có ảnh"}), 404
+
+
+@app.route("/api/romantic-frame-border", methods=["GET"])
+def romantic_frame_border():
+    os.makedirs(os.path.dirname(ORNATE_FRAME_PATH), exist_ok=True)
+    if not os.path.exists(ORNATE_FRAME_PATH) and os.path.exists(SEED_ORNATE_FRAME_SOURCE):
+        try:
+            shutil.copy2(SEED_ORNATE_FRAME_SOURCE, ORNATE_FRAME_PATH)
+        except OSError:
+            pass
+    if os.path.exists(ORNATE_FRAME_PATH):
+        return send_from_directory(os.path.dirname(ORNATE_FRAME_PATH), os.path.basename(ORNATE_FRAME_PATH))
+    return jsonify({"error": "Chưa có khung ảnh"}), 404
+
+
+@app.route("/api/painting/<slug>", methods=["GET"])
+def get_renaissance_painting(slug: str):
+    if slug not in PAINTING_WIKI_PAGES:
+        return jsonify({"error": "Unknown painting"}), 404
+
+    os.makedirs(PAINTING_DIR, exist_ok=True)
+    cached_path = os.path.join(PAINTING_DIR, f"{slug}.jpg")
+    if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
+        return send_from_directory(PAINTING_DIR, f"{slug}.jpg")
+
+    wiki_title = PAINTING_WIKI_PAGES[slug]
+    summary_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{wiki_title}"
+    headers = {"User-Agent": "CodexRegiaStudiolo/1.0 (local-study-app)"}
+
+    try:
+        req = urllib.request.Request(summary_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            meta = json.loads(resp.read().decode("utf-8"))
+        img_url = (meta.get("originalimage") or {}).get("source") or (meta.get("thumbnail") or {}).get("source")
+        if not img_url:
+            return jsonify({"error": "No painting found"}), 404
+
+        img_req = urllib.request.Request(img_url, headers=headers)
+        with urllib.request.urlopen(img_req, timeout=15) as img_resp:
+            img_bytes = img_resp.read()
+        with open(cached_path, "wb") as f:
+            f.write(img_bytes)
+        return send_from_directory(PAINTING_DIR, f"{slug}.jpg")
+    except Exception:
+        return jsonify({"error": "Painting unavailable"}), 404
 
 
 if __name__ == "__main__":
