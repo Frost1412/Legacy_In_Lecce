@@ -293,6 +293,8 @@
     fileStudyScoreDetail: document.getElementById("file-study-score-detail"),
     fileStudyFeedback: document.getElementById("file-study-feedback"),
     fileStudyRetryButton: document.getElementById("btn-file-study-retry"),
+    fileStudyUnderstoodButton: document.getElementById("btn-file-study-understood"),
+    fileStudyCompletionStatus: document.getElementById("file-study-completion-status"),
     studySections: document.getElementById("study-sections"),
     studySectionsProgress: document.getElementById("study-sections-progress"),
     studySectionsList: document.getElementById("study-sections-list"),
@@ -1956,6 +1958,12 @@
     el.fileStudyStartWrap.classList.toggle("hidden", showQuiz || showResults);
     el.fileStudyQuiz.classList.toggle("hidden", !showQuiz);
     el.fileStudyResults.classList.toggle("hidden", !showResults);
+    el.fileStudyCompletionStatus.textContent = lesson.completed
+      ? "Bài học này đã được xác nhận là đã ôn."
+      : "Kết quả đã lưu, nhưng bài học chưa được đánh dấu là đã ôn.";
+    el.fileStudyUnderstoodButton.textContent = lesson.completed
+      ? "Đã hiểu — chuyển sang bài tiếp theo"
+      : "Đã hiểu — hoàn tất & học bài tiếp";
     if (showQuiz) renderFileStudyQuiz(study);
     if (showResults) renderFileStudyResults(study);
   }
@@ -2177,6 +2185,75 @@
       el.fileStudySubmitButton.disabled = false;
     } finally {
       el.fileStudySubmitButton.textContent = "Nộp bài & chấm điểm";
+    }
+  }
+
+  async function completeFileStudyAndContinue() {
+    const lesson = getSelectedLesson();
+    if (!lesson || !lesson.file_study || !lesson.file_study.result) return;
+
+    el.fileStudyUnderstoodButton.disabled = true;
+    el.fileStudyUnderstoodButton.textContent = "Đang lưu tiến độ...";
+    try {
+      const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ completed: true }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Không thể lưu trạng thái đã ôn.");
+
+      await loadLessons(lesson.id);
+      const currentLesson = getSelectedLesson();
+      const nextBySubject = state.activeTag === "ALL"
+        ? []
+        : state.lessons.filter((item) =>
+          item.id !== lesson.id
+          && !item.completed
+          && (item.tags || []).some((tag) => tag.toLowerCase() === state.activeTag.toLowerCase())
+        );
+      let nextLesson = nextBySubject[0] || state.lessons.find(
+        (item) => item.id !== lesson.id && !item.completed
+      );
+
+      if (nextLesson) {
+        if (state.activeTag !== "ALL"
+          && !(nextLesson.tags || []).some((tag) => tag.toLowerCase() === state.activeTag.toLowerCase())) {
+          state.activeTag = nextLesson.tags && nextLesson.tags[0] || "ALL";
+        }
+        if (state.statusFilter === "pinned" && !nextLesson.pinned) state.statusFilter = "all";
+        if (!getFilteredLessons().some((item) => item.id === nextLesson.id)) {
+          state.searchQuery = "";
+          el.searchInput.value = "";
+          state.statusFilter = "all";
+        }
+        state.selectedId = nextLesson.id;
+        state.lastLessonId = nextLesson.id;
+        state.lastScroll = 0;
+        localStorage.setItem("lm_last_lesson_id", nextLesson.id);
+        localStorage.setItem("lm_last_scroll", "0");
+        fetch("/api/stats/bookmark", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lesson_id: nextLesson.id, scroll: 0 }),
+        }).catch(() => {});
+        renderTagFilters();
+        renderLessonList();
+        renderMainPane();
+        el.readerPane.scrollTop = 0;
+        showToast(`Đã xác nhận hoàn thành và chuyển sang bài tiếp theo: ${nextLesson.title}`);
+      } else if (currentLesson) {
+        renderMainPane();
+        showToast("Đã xác nhận bạn đã ôn xong bài học. Không còn bài chưa ôn khác.");
+      }
+    } catch (error) {
+      showToast(error.message || "Không thể xác nhận hoàn thành bài học.");
+    } finally {
+      el.fileStudyUnderstoodButton.disabled = false;
+      const selectedLesson = getSelectedLesson();
+      el.fileStudyUnderstoodButton.textContent = selectedLesson && selectedLesson.completed
+        ? "Đã hiểu — chuyển sang bài tiếp theo"
+        : "Đã hiểu — hoàn tất & học bài tiếp";
     }
   }
 
@@ -3365,6 +3442,7 @@
     el.fileStudyStartButton.addEventListener("click", startFileStudyQuiz);
     el.fileStudyQuizForm.addEventListener("submit", submitFileStudyQuiz);
     el.fileStudyRetryButton.addEventListener("click", startFileStudyQuiz);
+    el.fileStudyUnderstoodButton.addEventListener("click", completeFileStudyAndContinue);
     document.querySelectorAll("[data-study-step]").forEach((stepButton) => {
       stepButton.addEventListener("click", () => navigateFileStudyStep(stepButton.dataset.studyStep));
     });

@@ -992,8 +992,25 @@ def _pick_available_models(api_key: str) -> list[str]:
     return [name for name in defaults if not _is_tts_model(name)]
 
 
-def _call_gemini(api_key: str, model: str, parts: list[dict]) -> str:
-    body = json.dumps({"contents": [{"parts": parts}]}).encode("utf-8")
+def _call_gemini(
+    api_key: str,
+    model: str,
+    parts: list[dict],
+    response_mime_type: str | None = None,
+    response_json_schema: dict | None = None,
+    max_output_tokens: int | None = None,
+) -> str:
+    request_body: dict[str, object] = {"contents": [{"parts": parts}]}
+    generation_config: dict[str, object] = {}
+    if response_mime_type:
+        generation_config["responseMimeType"] = response_mime_type
+    if response_json_schema:
+        generation_config["responseJsonSchema"] = response_json_schema
+    if max_output_tokens:
+        generation_config["maxOutputTokens"] = max_output_tokens
+    if generation_config:
+        request_body["generationConfig"] = generation_config
+    body = json.dumps(request_body).encode("utf-8")
 
     def _do_post(m_name: str) -> dict:
         endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{m_name}:generateContent?key={api_key}"
@@ -1047,6 +1064,8 @@ def _call_gemini(api_key: str, model: str, parts: list[dict]) -> str:
     candidates = result.get("candidates", [])
     if not candidates:
         return ""
+    if response_json_schema and candidates[0].get("finishReason") == "MAX_TOKENS":
+        raise ValueError("Gemini đã chạm giới hạn độ dài phản hồi. Hãy thử tạo lại bài ôn tập.")
     reply_parts = candidates[0].get("content", {}).get("parts", [])
     return "\n".join(p.get("text", "") for p in reply_parts if "text" in p).strip()
 
@@ -1063,7 +1082,10 @@ def _parse_gemini_json(text: str) -> dict:
     try:
         parsed = json.loads(candidate[start:end + 1])
     except json.JSONDecodeError as exc:
-        raise ValueError("Không đọc được cấu trúc bài ôn tập do AI tạo.") from exc
+        raise ValueError(
+            "Gemini trả về JSON không hợp lệ "
+            f"(dòng {exc.lineno}, cột {exc.colno}); phản hồi có thể chưa hoàn tất. Hãy thử lại."
+        ) from exc
     if not isinstance(parsed, dict):
         raise ValueError("AI trả về cấu trúc bài ôn tập không hợp lệ.")
     return parsed
@@ -1113,13 +1135,13 @@ def _build_file_study_prompt(
         "Nhận diện chủ đề và bản chất tài liệu dựa trên nội dung thật, không dựa vào tên file. "
         "Danh mục lĩnh vực/môn học người học đã tạo (có thể rỗng): "
         f"{category_list}. Chọn category là tên chính xác của một mục trong danh mục nếu nội dung thực sự phù hợp; "
-        "nếu không mục nào phù hợp, trả category là null. Không tự tạo tên lĩnh vực mới. "
+        'nếu không mục nào phù hợp, trả category là chuỗi rỗng "". Không tự tạo tên lĩnh vực mới. '
         "subject là tên môn/chuyên ngành cụ thể do bạn nhận diện, độc lập với category.\n"
         "Trả về duy nhất một JSON hợp lệ, không dùng Markdown fence, đúng schema:\n"
         "{"
         '"title":"tiêu đề bài học chính xác",'
         '"subject":"môn học/chuyên ngành nhận diện từ nội dung",'
-        '"category":null,'
+        '"category":"",'
         '"document_type":"theory|exercise|mixed|unknown",'
         '"topic":"chủ đề chính xác",'
         '"summary":"nhận diện nội dung, phạm vi và căn cứ nhận diện",'
@@ -1160,6 +1182,58 @@ def _build_file_study_prompt(
         "Câu hỏi phải kiểm tra hiểu biết từ tài liệu, không kiểm tra thông tin không có trong file. "
         "Đáp án/giải thích chỉ dùng để chấm sau khi người học nộp bài."
     )
+
+
+def _file_study_response_schema(available_categories: list[str]) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "title": {"type": "string"},
+            "subject": {"type": "string"},
+            "category": {
+                "type": "string",
+                "enum": [*available_categories, ""],
+            },
+            "document_type": {
+                "type": "string",
+                "enum": ["theory", "exercise", "mixed", "unknown"],
+            },
+            "topic": {"type": "string"},
+            "summary": {"type": "string"},
+            "theory_markdown": {"type": "string"},
+            "questions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "question": {"type": "string"},
+                        "options": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                        },
+                        "correct_index": {"type": "integer"},
+                        "explanation": {"type": "string"},
+                    },
+                    "required": [
+                        "question",
+                        "options",
+                        "correct_index",
+                        "explanation",
+                    ],
+                },
+            },
+        },
+        "required": [
+            "title",
+            "subject",
+            "category",
+            "document_type",
+            "topic",
+            "summary",
+            "theory_markdown",
+            "questions",
+        ],
+    }
 
 
 @app.route("/api/lessons/<lesson_id>/file-study", methods=["POST"])
@@ -1223,6 +1297,9 @@ def create_file_study(lesson_id: str):
             api_key,
             cfg.get("gemini_model", "gemini-3.8-flash"),
             [file_part, {"text": instruction}],
+            response_mime_type="application/json",
+            response_json_schema=_file_study_response_schema(available_categories),
+            max_output_tokens=8192,
         )
         if not response_text:
             return jsonify({"error": "Gemini không trả về nội dung ôn tập."}), 502

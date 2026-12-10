@@ -55,6 +55,59 @@ class StudySectionTests(unittest.TestCase):
         self.assertEqual(config["gemini_model"], "gemini-2.5-flash")
         write_config.assert_called_once_with(config)
 
+    def test_gemini_json_mode_requests_structured_json_output(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({
+            "candidates": [{"content": {"parts": [{"text": '{"topic":"Toán"}'}]}}],
+        }).encode("utf-8")
+
+        with mock.patch.object(learning_app.urllib.request, "urlopen", return_value=response) as urlopen:
+            result = learning_app._call_gemini(
+                "test-key",
+                "gemini-2.5-flash",
+                [{"text": "Trả về JSON"}],
+                response_mime_type="application/json",
+                response_json_schema={
+                    "type": "object",
+                    "properties": {"topic": {"type": "string"}},
+                    "required": ["topic"],
+                },
+                max_output_tokens=4096,
+            )
+
+        request = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(result, '{"topic":"Toán"}')
+        self.assertEqual(
+            request["generationConfig"]["responseMimeType"],
+            "application/json",
+        )
+        self.assertEqual(
+            request["generationConfig"]["responseJsonSchema"]["required"],
+            ["topic"],
+        )
+        self.assertEqual(request["generationConfig"]["maxOutputTokens"], 4096)
+
+    def test_gemini_json_mode_reports_truncated_responses(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({
+            "candidates": [{
+                "finishReason": "MAX_TOKENS",
+                "content": {"parts": [{"text": '{"topic":'}]},
+            }],
+        }).encode("utf-8")
+
+        with mock.patch.object(learning_app.urllib.request, "urlopen", return_value=response):
+            with self.assertRaisesRegex(ValueError, "chạm giới hạn độ dài"):
+                learning_app._call_gemini(
+                    "test-key",
+                    "gemini-2.5-flash",
+                    [{"text": "Trả về JSON"}],
+                    response_mime_type="application/json",
+                    response_json_schema={"type": "object"},
+                )
+
     def test_merge_preserves_learned_status_and_adds_new_sections(self):
         existing = [{
             "id": "learned-1",
@@ -487,6 +540,14 @@ class StudySectionTests(unittest.TestCase):
                     self.assertIn("không dựa vào tên file", prompt)
                     self.assertIn("Không viết kiểu tóm tắt vài gạch đầu dòng", prompt)
                     self.assertIn("định nghĩa mọi ký hiệu", prompt)
+                    self.assertEqual(
+                        gemini_call.call_args.kwargs["response_mime_type"],
+                        "application/json",
+                    )
+                    response_schema = gemini_call.call_args.kwargs["response_json_schema"]
+                    self.assertIn("Multidimensional", response_schema["properties"]["category"]["enum"])
+                    self.assertIn("", response_schema["properties"]["category"]["enum"])
+                    self.assertEqual(gemini_call.call_args.kwargs["max_output_tokens"], 8192)
                     stored_after_generation = learning_app._read_lessons()[0]
                     self.assertEqual(stored_after_generation["title"], generated["title"])
                     self.assertEqual(stored_after_generation["tags"], ["Multidimensional"])
