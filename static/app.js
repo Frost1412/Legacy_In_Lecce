@@ -494,21 +494,25 @@
 
   function formatInline(escapedLine) {
     const codeTokens = [];
+    const mathTokens = [];
+
     let text = escapedLine.replace(/`([^`]+)`/g, (_, code) => {
       const idx = codeTokens.length;
       codeTokens.push(`<code>${code}</code>`);
       return `\u0000CODE${idx}\u0000`;
     });
-    el.sectionFilterButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        state.sectionFilter = button.dataset.sectionFilter;
-        el.sectionFilterButtons.forEach((item) => item.classList.toggle("active", item === button));
-        renderStudySections(getSelectedLesson() || { study_sections: [] });
-      });
+
+    // Protect LaTeX inline math \(...\) and $...$ from Markdown bold/italic/link rules
+    text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_, expr) => {
+      const idx = mathTokens.length;
+      mathTokens.push(`<span class="formula-inline">\\(${expr}\\)</span>`);
+      return `\u0000MATH${idx}\u0000`;
     });
-    el.btnToggleArchivedSections.addEventListener("click", () => {
-      state.showArchivedSections = !state.showArchivedSections;
-      renderStudySections(getSelectedLesson() || { study_sections: [] });
+
+    text = text.replace(/\$([^\s$][^$]*?[^\s$]|[^\s$])\$/g, (_, expr) => {
+      const idx = mathTokens.length;
+      mathTokens.push(`<span class="formula-inline">\\(${expr}\\)</span>`);
+      return `\u0000MATH${idx}\u0000`;
     });
 
     text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
@@ -519,11 +523,9 @@
       return label;
     });
 
-    // Inline math $...$ (avoid $$ or spaces right inside $)
-    text = text.replace(/\$([^\s$][^$]*?[^\s$]|[^\s$])\$/g, '<span class="formula-inline">\\($1\\)</span>');
-
     text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    text = text.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)]);
     text = text.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]);
     return text;
   }
@@ -535,7 +537,9 @@
 
     const codeBlocks = [];
     const formulaBlocks = [];
-    const normalized = rawMarkdown.replace(/\r\n/g, "\n");
+    const normalized = rawMarkdown
+      .replace(/\r\n/g, "\n")
+      .replace(/\$\s*\n+ightarrow\$/g, "$\\rightarrow$");
 
     let withoutBlocks = normalized.replace(/```([a-zA-Z0-9_+-]*)[ \t]*\n([\s\S]*?)```/g, (_, lang, code) => {
       const idx = codeBlocks.length;
@@ -558,6 +562,12 @@
     });
 
     withoutBlocks = withoutBlocks.replace(/\$\$([\s\S]*?)\$\$/g, (_, expr) => {
+      const idx = formulaBlocks.length;
+      formulaBlocks.push(`<div class="formula-block">\\[${escapeHtml(expr.trim())}\\]</div>`);
+      return `\n\u0000FORMULA${idx}\u0000\n`;
+    });
+
+    withoutBlocks = withoutBlocks.replace(/\\\[([\s\S]*?)\\\]/g, (_, expr) => {
       const idx = formulaBlocks.length;
       formulaBlocks.push(`<div class="formula-block">\\[${escapeHtml(expr.trim())}\\]</div>`);
       return `\n\u0000FORMULA${idx}\u0000\n`;
@@ -2168,8 +2178,15 @@
       mixed: "Lý thuyết + bài tập",
       unknown: "Nội dung chưa phân loại",
     }[study.document_type] || "Tài liệu học tập";
-    el.fileStudySubject.textContent = study.subject || "Chưa xác định môn học";
-    el.fileStudyCategory.textContent = study.category || "Chưa ghép lĩnh vực";
+    const subjText = study.subject || "Chưa xác định môn học";
+    const catText = study.category || "";
+    el.fileStudySubject.textContent = subjText;
+    if (catText && catText.toLowerCase() !== subjText.toLowerCase()) {
+      el.fileStudyCategory.textContent = catText;
+      el.fileStudyCategory.classList.remove("hidden");
+    } else {
+      el.fileStudyCategory.classList.add("hidden");
+    }
     el.fileStudySourceName.textContent = study.source_filename || "";
     renderMarkdownInto(el.fileStudyTheory, normalizeFileStudyMarkdown(study.theory_markdown));
 
@@ -3649,6 +3666,18 @@
         el.statusTabs.forEach((t) => t.classList.toggle("active", t === tab));
         renderLessonList();
       });
+    });
+
+    el.sectionFilterButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        state.sectionFilter = button.dataset.sectionFilter;
+        el.sectionFilterButtons.forEach((item) => item.classList.toggle("active", item === button));
+        renderStudySections(getSelectedLesson() || { study_sections: [] });
+      });
+    });
+    el.btnToggleArchivedSections.addEventListener("click", () => {
+      state.showArchivedSections = !state.showArchivedSections;
+      renderStudySections(getSelectedLesson() || { study_sections: [] });
     });
 
     el.btnTimerSetup.addEventListener("click", openTimerModal);

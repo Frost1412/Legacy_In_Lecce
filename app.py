@@ -1430,12 +1430,11 @@ def _file_study_response_schema(available_categories: list[str]) -> dict:
 def _normalize_file_study_markdown(markdown: str) -> str:
     parts = re.split(r"(```[\s\S]*?```)", markdown)
     for index in range(0, len(parts), 2):
-        parts[index] = (
-            parts[index]
-            .replace("\\r\\n", "\n")
-            .replace("\\n", "\n")
-            .replace("\\r", "\n")
-        )
+        text = parts[index]
+        text = text.replace("\\r\\n", "\n")
+        # Only unescape literal \n when it is NOT a LaTeX command like \neq, \nu, \nabla
+        text = re.sub(r"\\n(?![a-zA-Z])", "\n", text)
+        parts[index] = text
     return "".join(parts)
 
 
