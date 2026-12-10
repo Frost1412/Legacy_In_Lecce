@@ -10,6 +10,14 @@ import app as learning_app
 
 
 class StudySectionTests(unittest.TestCase):
+    def test_file_study_markdown_normalizes_escaped_line_breaks_outside_code(self):
+        markdown = "## Quy tắc\\nGiải thích\\n```python\\nprint('x')\\n```"
+
+        self.assertEqual(
+            learning_app._normalize_file_study_markdown(markdown),
+            "## Quy tắc\nGiải thích\n```python\\nprint('x')\\n```",
+        )
+
     def test_available_models_exclude_text_to_speech_variants(self):
         response = mock.MagicMock()
         response.__enter__.return_value = response
@@ -467,7 +475,7 @@ class StudySectionTests(unittest.TestCase):
             "document_type": "theory",
             "topic": "Chia động từ bất quy tắc ở thì hiện tại",
             "summary": "Tài liệu trình bày cách chia một số động từ bất quy tắc.",
-            "theory_markdown": "## Quy tắc\nGiải thích chi tiết và ví dụ.",
+            "theory_markdown": "## Quy tắc\\nGiải thích chi tiết và ví dụ.",
             "questions": questions,
         }
 
@@ -531,6 +539,10 @@ class StudySectionTests(unittest.TestCase):
                     self.assertEqual(response.status_code, 200)
                     study = response.get_json()["study"]
                     self.assertEqual(study["topic"], generated["topic"])
+                    self.assertEqual(
+                        study["theory_markdown"],
+                        "## Quy tắc\nGiải thích chi tiết và ví dụ.",
+                    )
                     self.assertEqual(study["document_type"], "theory")
                     self.assertEqual(study["category"], "Multidimensional")
                     self.assertNotIn("correct_index", study["questions"][0])
@@ -548,6 +560,10 @@ class StudySectionTests(unittest.TestCase):
                     self.assertIn("Multidimensional", response_schema["properties"]["category"]["enum"])
                     self.assertIn("", response_schema["properties"]["category"]["enum"])
                     self.assertEqual(gemini_call.call_args.kwargs["max_output_tokens"], 8192)
+                    self.assertEqual(
+                        gemini_call.call_args.kwargs["timeout_seconds"],
+                        learning_app.FILE_STUDY_GEMINI_TIMEOUT_SECONDS,
+                    )
                     stored_after_generation = learning_app._read_lessons()[0]
                     self.assertEqual(stored_after_generation["title"], generated["title"])
                     self.assertEqual(stored_after_generation["tags"], ["Multidimensional"])
