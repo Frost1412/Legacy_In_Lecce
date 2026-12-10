@@ -75,6 +75,15 @@ except ModuleNotFoundError as exc:
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB
 
+MAX_OFFICE_ARCHIVE_ENTRIES = 1000
+MAX_OFFICE_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
+MAX_OFFICE_XML_BYTES = 16 * 1024 * 1024
+
+
+class OfficeArchiveLimitError(ValueError):
+    pass
+
+
 DATA_DIR = os.path.join(BASE_DIR, "data")
 DATA_FILE = os.path.join(DATA_DIR, "study_notes.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
@@ -112,7 +121,7 @@ GEMINI_BINARY_MIMES = {
     "image/webp",
     "image/gif",
 }
-FILE_STUDY_GEMINI_TIMEOUT_SECONDS = 120
+FILE_STUDY_GEMINI_TIMEOUT_SECONDS = 300
 
 
 def _now_iso() -> str:
@@ -284,6 +293,7 @@ def _read_config() -> dict:
         "pomodoro_sessions": 0,
         "last_lesson_id": "",
         "last_scroll": 0,
+        "lesson_bookmarks": {},
     }
     if not os.path.exists(CONFIG_FILE):
         return default_cfg
@@ -292,14 +302,27 @@ def _read_config() -> dict:
             data = json.load(f)
         if not isinstance(data, dict):
             return default_cfg
+        raw_bookmarks = data.get("lesson_bookmarks", {})
+        lesson_bookmarks = {}
+        if isinstance(raw_bookmarks, dict):
+            lesson_bookmarks = {
+                str(lesson_id): max(0, scroll)
+                for lesson_id, scroll in raw_bookmarks.items()
+                if isinstance(scroll, int) and not isinstance(scroll, bool)
+            }
+        last_lesson_id = str(data.get("last_lesson_id", "") or "")
+        last_scroll = max(0, int(data.get("last_scroll", 0) or 0))
+        if last_lesson_id and last_lesson_id not in lesson_bookmarks:
+            lesson_bookmarks[last_lesson_id] = last_scroll
         return {
             "gemini_api_key": data.get("gemini_api_key") or default_cfg["gemini_api_key"],
             "gemini_model": data.get("gemini_model") or default_cfg["gemini_model"],
             "default_gemini_url": data.get("default_gemini_url") if "default_gemini_url" in data else default_cfg["default_gemini_url"],
             "subjects": data.get("subjects") if isinstance(data.get("subjects"), list) else default_cfg["subjects"],
             "pomodoro_sessions": int(data.get("pomodoro_sessions", 0) or 0),
-            "last_lesson_id": str(data.get("last_lesson_id", "") or ""),
-            "last_scroll": int(data.get("last_scroll", 0) or 0),
+            "last_lesson_id": last_lesson_id,
+            "last_scroll": last_scroll,
+            "lesson_bookmarks": lesson_bookmarks,
         }
     except (OSError, ValueError, TypeError):
         return default_cfg
@@ -372,6 +395,12 @@ def _extract_office_text(filename: str, raw_bytes: bytes) -> str:
     text_parts = []
     try:
         with zipfile.ZipFile(io.BytesIO(raw_bytes)) as archive:
+            entries = archive.infolist()
+            if len(entries) > MAX_OFFICE_ARCHIVE_ENTRIES:
+                raise OfficeArchiveLimitError("Tệp Office chứa quá nhiều thành phần.")
+            if sum(entry.file_size for entry in entries) > MAX_OFFICE_UNCOMPRESSED_BYTES:
+                raise OfficeArchiveLimitError("Tệp Office vượt giới hạn dung lượng sau giải nén.")
+
             if ext == ".docx":
                 xml_files = ["word/document.xml"]
             elif ext == ".pptx":
@@ -387,6 +416,9 @@ def _extract_office_text(filename: str, raw_bytes: bytes) -> str:
 
             shared_strings = []
             if ext == ".xlsx" and "xl/sharedStrings.xml" in archive.namelist():
+                shared_strings_info = archive.getinfo("xl/sharedStrings.xml")
+                if shared_strings_info.file_size > MAX_OFFICE_XML_BYTES:
+                    raise OfficeArchiveLimitError("Bảng chuỗi XLSX vượt giới hạn kích thước.")
                 root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
                 shared_strings = [
                     "".join(node.itertext())
@@ -396,6 +428,8 @@ def _extract_office_text(filename: str, raw_bytes: bytes) -> str:
             for xml_file in xml_files:
                 if xml_file == "xl/sharedStrings.xml" or xml_file not in archive.namelist():
                     continue
+                if archive.getinfo(xml_file).file_size > MAX_OFFICE_XML_BYTES:
+                    raise OfficeArchiveLimitError(f"Thành phần {xml_file} vượt giới hạn kích thước.")
                 root = ET.fromstring(archive.read(xml_file))
                 if ext in {".docx", ".pptx"}:
                     text_parts.extend(
@@ -417,6 +451,8 @@ def _extract_office_text(filename: str, raw_bytes: bytes) -> str:
                                 values.append(value.text if value is not None else "")
                         if any(values):
                             text_parts.append(" | ".join(values))
+    except OfficeArchiveLimitError:
+        raise
     except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError) as exc:
         raise ValueError(f"Không thể đọc nội dung {ext}: tệp có thể bị lỗi hoặc không hợp lệ.") from exc
 
@@ -681,6 +717,7 @@ def get_lessons():
         "pomodoro_sessions": cfg.get("pomodoro_sessions", 0),
         "last_lesson_id": cfg.get("last_lesson_id", ""),
         "last_scroll": cfg.get("last_scroll", 0),
+        "lesson_bookmarks": cfg.get("lesson_bookmarks", {}),
     })
 
 
@@ -1314,32 +1351,19 @@ def _build_file_study_prompt(
         '"correct_index":0,'
         '"explanation":"giải thích đáp án dựa trên tài liệu"}]'
         "}\n"
-        "YÊU CẦU BẮT BUỘC CHO theory_markdown:\n"
-        "1. Không viết kiểu tóm tắt vài gạch đầu dòng. Hãy biến tài liệu thành bài giảng tự học có thể hiểu được "
-        "mà không cần mở tài liệu gốc; độ dài và chiều sâu phải tương xứng với số lượng/độ khó kiến thức trong file.\n"
-        "2. Mở đầu bằng bức tranh tổng quan, mục tiêu học tập và kiến thức tiên quyết; sau đó đi theo đúng trình tự "
-        "logic của tài liệu, giải thích lần lượt từng khái niệm và mối liên hệ giữa chúng.\n"
-        "3. Giải nghĩa thuật ngữ chuyên môn khi xuất hiện lần đầu. Với mỗi khái niệm/thuật toán/phương pháp quan trọng, "
-        "nêu: nó là gì, giải quyết vấn đề nào, cách hoạt động theo từng bước, khi nào dùng, giả định/giới hạn và "
-        "điểm khác với phương pháp gần giống. Không gom nhiều khái niệm vào một câu ngắn.\n"
-        "4. Với công thức, định nghĩa mọi ký hiệu, đơn vị và điều kiện áp dụng; diễn giải trực giác; trình bày phép "
-        "tính từng bước bằng ví dụ số khi tài liệu cung cấp đủ dữ kiện. Không tự bịa con số hoặc kết quả.\n"
-        "5. Với mã nguồn/đoạn code, giải thích mục đích, đầu vào/đầu ra và các đoạn quan trọng; với bài tập, dạy "
-        "phương pháp trước rồi giải ít nhất một ví dụ tiêu biểu từng bước nếu có thể, kiểm tra kết quả và nêu lỗi "
-        "người học dễ mắc. Không tiết lộ đáp án của bộ câu hỏi trắc nghiệm trong phần lý thuyết.\n"
-        "6. Với thuật toán, trình bày mục tiêu, đầu vào/đầu ra, hàm mục tiêu nếu có, các bước lặp, điều kiện dừng, "
-        "ảnh hưởng của tham số và giới hạn; chỉ nêu độ phức tạp khi có căn cứ đáng tin cậy. Khi file giới thiệu "
-        "nhiều phương pháp, lập bảng so sánh tiêu chí, ưu/nhược và trường hợp lựa chọn.\n"
-        "7. Dùng thứ bậc tiêu đề rõ ràng, ưu tiên cấu trúc phù hợp sau (bỏ mục không liên quan, không lặp ý): "
-        "Bản đồ kiến thức & mục tiêu; Kiến thức nền; Giải thích từng khái niệm; Quy trình/công thức; Ví dụ từng bước; "
-        "So sánh và ứng dụng; Lỗi thường gặp/giới hạn; Tổng kết và câu tự kiểm tra không kèm đáp án. "
-        "Đoạn văn phải giải thích đủ ý; không thay bài giảng bằng danh sách từ khóa.\n"
-        "8. Viết công thức toán bằng LaTeX delimiters: \\(...\\) nội dòng và \\[...\\] riêng dòng; kiểm tra tính "
-        "nhất quán giữa ký hiệu, công thức và ví dụ.\n"
-        "9. Bám sát file; phân biệt rõ dữ kiện nguồn với suy luận sư phạm. Nếu trang/bố cục nhận diện được, dẫn nhãn "
-        "trang hoặc mục có thật; không bịa số trang. Báo rõ chỗ mờ, thiếu hoặc mâu thuẫn và không đoán phần đó.\n"
-        "Nếu file là bài tập, nhận diện dạng bài và kiến thức cần có rồi giảng nền tảng trước; không chỉ đưa đáp số. "
-        "Nếu file hỗn hợp, nối từng phần lý thuyết với ví dụ/bài tập tương ứng. "
+        "YÊU CẦU CHO theory_markdown:\n"
+        "Viết bài giảng tự học rõ ràng, không viết kiểu tóm tắt vài gạch đầu dòng. Ưu tiên kiến thức cốt lõi "
+        "và nội dung xuất hiện trong file; độ dài mục tiêu 700–1.300 từ, tối đa khoảng 1.600 từ. Với tài liệu "
+        "dài, tổng hợp các ý chính thay vì diễn giải mọi dòng. Dùng tiêu đề ngắn gọn theo trình tự nguồn, giải "
+        "nghĩa thuật ngữ lần đầu, nêu mục tiêu/cách dùng/giới hạn của khái niệm quan trọng. Với công thức, "
+        "định nghĩa mọi ký hiệu và điều kiện áp dụng, giải thích trực giác, thêm tối đa một ví dụ từng bước "
+        "khi file đủ dữ kiện; không tự bịa dữ liệu. Với code/thuật toán, giải thích mục đích và các bước chính. "
+        "Với bài tập, dạy phương pháp và một ví dụ đại diện nếu có; không tiết lộ đáp án trắc nghiệm. "
+        "So sánh phương pháp chỉ khi tài liệu có nêu. Kết thúc bằng các điểm cần nhớ hoặc câu tự kiểm tra "
+        "không kèm đáp án. Không lặp ý hoặc mở rộng kiến thức ngoài phạm vi nguồn.\n"
+        "Dùng LaTeX delimiters \\(...\\) và \\[...\\]. Phân biệt dữ kiện trong file với diễn giải; không bịa "
+        "số trang. Báo rõ chỗ mờ, thiếu hoặc mâu thuẫn. Nếu file là bài tập, giảng kiến thức nền trước; "
+        "nếu hỗn hợp, nối lý thuyết với dạng bài tương ứng. "
         f"Tạo đúng {question_count} câu trắc nghiệm tương tác, mỗi câu có đúng 4 lựa chọn và đúng một đáp án. "
         f"Dạng câu hỏi: {kind_instructions[kind]} Mức độ: {difficulty_instructions[difficulty]} "
         "Câu hỏi phải kiểm tra hiểu biết từ tài liệu, không kiểm tra thông tin không có trong file. "
@@ -1424,7 +1448,7 @@ def create_file_study(lesson_id: str):
         return jsonify({"error": "Chưa chọn file nguồn để tạo bài ôn tập."}), 400
 
     try:
-        question_count = int(payload.get("question_count", 10))
+        question_count = int(payload.get("question_count", 5))
     except (TypeError, ValueError):
         return jsonify({"error": "Số câu hỏi phải là một số nguyên từ 3 đến 20."}), 400
     if question_count < 3 or question_count > 20:
@@ -1590,7 +1614,12 @@ def create_file_study(lesson_id: str):
             _write_lessons(latest_lessons)
         return jsonify({"study": study}), 200
     except TimeoutError:
-        return jsonify({"error": "Gemini phản hồi quá lâu. File vẫn được giữ nguyên; hãy thử lại."}), 504
+        return jsonify({
+            "error": (
+                "Gemini chưa phản hồi trong 5 phút. File và bài học vẫn được giữ nguyên. "
+                "Hãy thử lại; nếu tài liệu dài, hãy chọn ít câu hỏi hơn hoặc chia tài liệu thành các phần nhỏ."
+            )
+        }), 504
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 502
     except urllib.error.HTTPError as exc:
@@ -2218,13 +2247,124 @@ def record_pomodoro_session():
 def save_study_bookmark():
     payload = request.get_json(silent=True) or {}
     lesson_id = str(payload.get("lesson_id", "")).strip()
-    scroll_pos = max(0, int(payload.get("scroll", 0) or 0))
+    if not lesson_id:
+        return jsonify({"error": "Thiếu mã bài học."}), 400
+    try:
+        scroll_pos = max(0, int(payload.get("scroll", 0) or 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Vị trí đọc không hợp lệ."}), 400
     with _file_lock:
+        _ensure_data_file()
+        with open(DATA_FILE, "r", encoding="utf-8") as file:
+            lessons = json.load(file)
+        if not any(lesson.get("id") == lesson_id for lesson in lessons):
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
         cfg = _read_config()
         cfg["last_lesson_id"] = lesson_id
         cfg["last_scroll"] = scroll_pos
+        bookmarks = cfg.get("lesson_bookmarks", {})
+        if not isinstance(bookmarks, dict):
+            bookmarks = {}
+        bookmarks[lesson_id] = scroll_pos
+        cfg["lesson_bookmarks"] = bookmarks
         _write_config(cfg)
-    return jsonify({"saved": True, "last_lesson_id": lesson_id, "last_scroll": scroll_pos}), 200
+    return jsonify({
+        "saved": True,
+        "last_lesson_id": lesson_id,
+        "last_scroll": scroll_pos,
+        "lesson_bookmark": scroll_pos,
+    }), 200
+
+
+@app.route("/api/system-media", methods=["GET"])
+def get_system_media():
+    if os.name != "nt":
+        return jsonify({"available": False, "message": "Chỉ hỗ trợ đọc media trên Windows."})
+
+    try:
+        media = _read_windows_media_session()
+        if media is None:
+            return jsonify({"available": True, "has_session": False})
+        return jsonify({"available": True, "has_session": True, **media})
+    except ImportError:
+        app.logger.warning("Windows media integration is unavailable; install its dependencies.")
+        return jsonify({
+            "available": False,
+            "message": "Thiếu thư viện đọc media của Windows. Chạy start_learning_master.bat để cài dependencies, rồi khởi động lại ứng dụng.",
+        })
+    except Exception:
+        app.logger.exception("Không thể đọc Windows media session")
+        return jsonify({
+            "available": False,
+            "message": "Không thể truy cập thông tin media trên máy này.",
+        })
+
+
+def _read_windows_media_session() -> dict | None:
+    import asyncio
+    try:
+        from winrt.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager,
+        )
+    except ImportError:
+        from winsdk.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager,
+        )
+
+    async def read_current_session():
+        manager = await GlobalSystemMediaTransportControlsSessionManager.request_async()
+        current_session = manager.get_current_session()
+        current_id = (
+            current_session.source_app_user_model_id
+            if current_session is not None
+            else ""
+        )
+        sessions = list(manager.get_sessions() or [])
+        if current_session is not None and all(
+            session.source_app_user_model_id != current_id for session in sessions
+        ):
+            sessions.append(current_session)
+
+        sessions_with_status = []
+        for session in sessions:
+            playback_info = session.get_playback_info()
+            status = (
+                playback_info.playback_status.name.lower()
+                if playback_info and playback_info.playback_status
+                else "unknown"
+            )
+            sessions_with_status.append((session, status))
+
+        sessions_with_status.sort(
+            key=lambda item: (
+                item[1] == "playing",
+                item[0].source_app_user_model_id == current_id,
+            ),
+            reverse=True,
+        )
+        for session, status in sessions_with_status:
+            properties = await session.try_get_media_properties_async()
+            if properties is None or not properties.title:
+                continue
+
+            source_id = session.source_app_user_model_id.split("!", 1)[0]
+            source_id = source_id.split("_", 1)[0]
+            if "spotify" in source_id.lower():
+                source = "Spotify"
+            elif source_id.lower().endswith(".exe"):
+                source = source_id[:-4]
+            else:
+                source = source_id.rsplit(".", 1)[-1]
+
+            return {
+                "title": properties.title,
+                "artist": properties.artist or properties.album_artist or "",
+                "source": source,
+                "status": status,
+            }
+        return None
+
+    return asyncio.run(read_current_session())
 
 
 @app.route("/api/romantic-photo", methods=["GET", "POST"])
@@ -2296,4 +2436,5 @@ def get_renaissance_painting(slug: str):
 
 if __name__ == "__main__":
     _ensure_data_file()
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    debug = os.environ.get("LEARNING_MASTER_DEBUG", "").strip().lower() in {"1", "true", "yes"}
+    app.run(host="127.0.0.1", port=5000, debug=debug, use_reloader=debug)

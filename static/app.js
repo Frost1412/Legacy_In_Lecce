@@ -157,10 +157,15 @@
     timerSeconds: 25 * 60,
     timerRunning: false,
     timerInterval: null,
+    mediaInterval: null,
+    mediaPollBusy: false,
     pomodoroSessions: 0,
     lastLessonId: "",
     lastScroll: 0,
+    lessonBookmarks: {},
     lessonUpdatePromptResolver: null,
+    readingProgressTargets: [],
+    readingProgressResizeObserver: null,
     questionAttachment: null,
     materialLibraryCategory: "all",
     materialLibraryType: "all",
@@ -179,6 +184,7 @@
 
   document.addEventListener("mathjax-ready", () => {
     document.querySelectorAll(".markdown-body").forEach(typesetMath);
+    requestAnimationFrame(updateLessonReadingProgress);
   });
 
   // DOM Elements
@@ -263,6 +269,15 @@
     readTitle: document.getElementById("read-title"),
     readTags: document.getElementById("read-tags"),
     readUpdated: document.getElementById("read-updated"),
+    lessonReadingProgress: document.getElementById("lesson-reading-progress"),
+    lessonReadingProgressCurrent: document.getElementById("lesson-reading-progress-current"),
+    lessonReadingProgressValue: document.getElementById("lesson-reading-progress-value"),
+    lessonReadingProgressStep: document.getElementById("lesson-reading-progress-step"),
+    lessonReadingProgressActiveLabel: document.getElementById("lesson-reading-progress-active-label"),
+    lessonReadingProgressNextLabel: document.getElementById("lesson-reading-progress-next-label"),
+    lessonReadingProgressTrack: document.getElementById("lesson-reading-progress-track"),
+    lessonReadingProgressFill: document.getElementById("lesson-reading-progress-fill"),
+    lessonReadingProgressMilestones: document.getElementById("lesson-reading-progress-milestones"),
     readContent: document.getElementById("read-content"),
     fileStudyPanel: document.getElementById("file-study-panel"),
     fileStudyHeaderNav: document.querySelector(".file-study-steps-header"),
@@ -354,6 +369,8 @@
     btnTimerToggle: document.getElementById("btn-timer-toggle"),
     timerPlayIcon: document.getElementById("timer-play-icon"),
     btnTimerReset: document.getElementById("btn-timer-reset"),
+    systemMediaTitle: document.getElementById("system-media-title"),
+    systemMediaDetails: document.getElementById("system-media-details"),
     fontButtons: document.querySelectorAll(".seg-btn[data-font]"),
     btnToggleNotes: document.getElementById("btn-toggle-notes"),
     toggleNotesIcon: document.getElementById("toggle-notes-icon"),
@@ -938,18 +955,18 @@
         state.mode = "read";
         state.isDirty = false;
         state.lastLessonId = lesson.id;
-        state.lastScroll = 0;
+        state.lastScroll = Number(state.lessonBookmarks[lesson.id] || 0);
         localStorage.setItem("lm_last_lesson_id", lesson.id);
-        localStorage.setItem("lm_last_scroll", "0");
+        localStorage.setItem("lm_last_scroll", String(state.lastScroll));
         fetch("/api/stats/bookmark", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lesson_id: lesson.id, scroll: 0 }),
+          body: JSON.stringify({ lesson_id: lesson.id, scroll: state.lastScroll }),
         }).catch(() => {});
         el.sidebar.classList.remove("open");
         renderLessonList();
         renderMainPane();
-        el.readerPane.scrollTop = 0;
+        el.readerPane.scrollTop = state.lastScroll;
       });
 
       el.lessonList.appendChild(item);
@@ -1442,7 +1459,7 @@
   function openQuestionSetModal(lesson, attachment) {
     state.questionAttachment = { lessonId: lesson.id, attachmentId: attachment.id };
     el.questionSetKind.value = "adaptive";
-    el.questionSetCount.value = "10";
+    el.questionSetCount.value = "5";
     el.questionSetDifficulty.value = "adaptive";
     el.questionSetModal.classList.remove("hidden");
     el.questionSetKind.focus();
@@ -1472,7 +1489,7 @@
 
     closeQuestionSetModal();
     generateFileStudy(lesson, attachment, {
-      questionCount: Number(el.questionSetCount.value) || 10,
+      questionCount: Number(el.questionSetCount.value) || 5,
       kind: el.questionSetKind.value,
       difficulty: el.questionSetDifficulty.value,
     });
@@ -1915,6 +1932,198 @@
     renderGeminiSelectedFiles();
     renderImportedGeminiTranscript(lesson);
     renderApiStatus();
+    renderLessonReadingProgress(lesson);
+  }
+
+  function renderLessonReadingProgress(lesson) {
+    const nav = el.lessonReadingProgress;
+    const milestones = [];
+    const addMilestone = (target, label, action = null) => {
+      if (!target || (!action && (target.classList.contains("hidden") || target.getClientRects().length === 0))) return;
+      if (milestones.some((item) => item.target === target)) return;
+      milestones.push({ target, label, action });
+    };
+
+    addMilestone(el.readView.querySelector(".lesson-header"), "Bắt đầu");
+
+    if (!el.fileStudyPanel.classList.contains("hidden")) {
+      if (state.fileStudyBusyLessonId === lesson.id) {
+        addMilestone(el.fileStudyLoading, "Đang đọc file");
+      } else if (state.fileStudyErrorLessonId === lesson.id && state.fileStudyError) {
+        addMilestone(el.fileStudyError, "Thông báo");
+      } else if (!lesson.file_study) {
+        addMilestone(el.fileStudyEmpty, "Chuẩn bị bài học");
+      } else {
+        addMilestone(
+          el.fileStudyTopic.closest(".file-study-identification"),
+          "Nhận diện"
+        );
+        addMilestone(
+          el.fileStudyTheory.closest(".file-study-theory"),
+          "Lý thuyết"
+        );
+        if (lesson.file_study.questions && lesson.file_study.questions.length) {
+          const quizAnchor = !el.fileStudyQuiz.classList.contains("hidden")
+            ? el.fileStudyQuiz
+            : !el.fileStudyStartWrap.classList.contains("hidden")
+              ? el.fileStudyStartWrap
+              : el.fileStudyResults;
+          addMilestone(
+            quizAnchor,
+            "Luyện tập",
+            () => navigateFileStudyStep("quiz")
+          );
+        }
+        if (lesson.file_study.result) {
+          const resultsAnchor = !el.fileStudyResults.classList.contains("hidden")
+            ? el.fileStudyResults
+            : !el.fileStudyQuiz.classList.contains("hidden")
+              ? el.fileStudyQuiz
+              : el.fileStudyTheory.closest(".file-study-theory");
+          addMilestone(
+            resultsAnchor,
+            "Kết quả",
+            () => navigateFileStudyStep("results")
+          );
+        }
+      }
+    }
+
+    if (!el.readContent.classList.contains("hidden") && (lesson.content || "").trim()) {
+      const headings = Array.from(el.readContent.querySelectorAll("h2"));
+      if (headings.length) {
+        const selectedHeadings = headings.length > 5
+          ? [0, Math.round((headings.length - 1) / 4), Math.round((headings.length - 1) / 2),
+            Math.round(3 * (headings.length - 1) / 4), headings.length - 1]
+            .filter((index, position, indices) => indices.indexOf(index) === position)
+            .map((index) => headings[index])
+          : headings;
+        selectedHeadings.forEach((heading) => {
+          addMilestone(heading, (heading.textContent.trim() || "Phần học").slice(0, 32));
+        });
+      } else {
+        addMilestone(el.readContent, "Nội dung");
+      }
+    }
+
+    if (!el.studySections.classList.contains("hidden")) {
+      addMilestone(el.studySections, "Tiến độ học");
+    }
+    if (!el.notesSection.classList.contains("hidden")) {
+      addMilestone(el.notesSection, "Ghi chú");
+    }
+    if ((lesson.attachments || []).length) {
+      addMilestone(document.getElementById("attachments-section"), "Tài liệu");
+    }
+    addMilestone(document.getElementById("gemini-chat-section"), "Trao đổi AI");
+
+    nav.classList.toggle("hidden", state.mode !== "read" || milestones.length < 2);
+    if (nav.classList.contains("hidden")) {
+      state.readingProgressTargets = [];
+      return;
+    }
+
+    state.readingProgressTargets = milestones;
+    el.lessonReadingProgressMilestones.replaceChildren();
+    milestones.forEach((milestone) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lesson-reading-progress-milestone";
+      const label = document.createElement("span");
+      label.textContent = milestone.label;
+      button.append(label);
+      button.title = `Đến phần: ${milestone.label}`;
+      button.setAttribute("aria-label", `Đến phần ${milestone.label}`);
+      button.addEventListener("click", () => {
+        if (milestone.action) {
+          milestone.action();
+        } else {
+          milestone.target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      el.lessonReadingProgressMilestones.appendChild(button);
+    });
+
+    updateLessonReadingProgress();
+    if (!state.readingProgressResizeObserver && "ResizeObserver" in window) {
+      state.readingProgressResizeObserver = new ResizeObserver(updateLessonReadingProgress);
+      state.readingProgressResizeObserver.observe(el.readView);
+      state.readingProgressResizeObserver.observe(el.readerPane);
+      state.readingProgressResizeObserver.observe(el.sidebar);
+    }
+  }
+
+  function updateLessonReadingProgress() {
+    const nav = el.lessonReadingProgress;
+    if (!nav || nav.classList.contains("hidden") || state.mode !== "read") return;
+
+    const pane = el.readerPane;
+    const article = el.readView;
+    const paneRect = pane.getBoundingClientRect();
+    const articleRect = article.getBoundingClientRect();
+    const start = articleRect.top - paneRect.top + pane.scrollTop;
+    const end = articleRect.bottom - paneRect.top + pane.scrollTop - pane.clientHeight;
+    const range = Math.max(1, end - start);
+    const progress = Math.round(Math.max(0, Math.min(1, (pane.scrollTop - start) / range)) * 100);
+    const leftSpace = articleRect.left - paneRect.left;
+    const useVertical = leftSpace >= 220 && window.innerWidth > 1100;
+
+    nav.classList.toggle("is-vertical", useVertical);
+    if (useVertical) {
+      const top = Math.max(paneRect.top + 16, 76);
+      const height = Math.max(240, Math.min(520, paneRect.bottom - top - 24));
+      const navWidth = nav.getBoundingClientRect().width;
+      const centeredLeft = paneRect.left + (leftSpace - navWidth) / 2;
+      nav.style.left = `${Math.max(paneRect.left + 8, centeredLeft)}px`;
+      nav.style.top = `${top}px`;
+      nav.style.height = `${height}px`;
+      nav.classList.toggle(
+        "progress-outside-article",
+        articleRect.bottom <= paneRect.top || articleRect.top >= paneRect.bottom
+      );
+    } else {
+      nav.style.removeProperty("left");
+      nav.style.removeProperty("top");
+      nav.style.removeProperty("height");
+      nav.classList.remove("progress-outside-article");
+    }
+
+    nav.style.setProperty("--reading-progress", `${progress}%`);
+    el.lessonReadingProgressTrack.setAttribute("aria-valuenow", String(progress));
+    el.lessonReadingProgressTrack.setAttribute("aria-orientation", useVertical ? "vertical" : "horizontal");
+    el.lessonReadingProgressValue.textContent = `${progress}%`;
+    const buttons = el.lessonReadingProgressMilestones.querySelectorAll("button");
+    let currentLabel = "Bắt đầu";
+    let activeMilestoneIndex = 0;
+    const readingCursor = pane.scrollTop + Math.min(120, pane.clientHeight * 0.2);
+    state.readingProgressTargets.forEach((milestone, index) => {
+      const targetTop = milestone.target.getBoundingClientRect().top - paneRect.top + pane.scrollTop;
+      const button = buttons[index];
+      if (!button) return;
+      const position = Math.max(
+        0,
+        Math.min(100, ((targetTop - start) / range) * 100)
+      );
+      button.style.setProperty("--milestone-progress", `${position}%`);
+      const isPassed = targetTop <= readingCursor;
+      button.classList.toggle("passed", isPassed);
+      if (isPassed) {
+        activeMilestoneIndex = index;
+        currentLabel = milestone.label;
+      }
+    });
+    buttons.forEach((button, index) => {
+      const isCurrent = index === activeMilestoneIndex;
+      button.classList.toggle("current", isCurrent);
+      if (isCurrent) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    el.lessonReadingProgressCurrent.textContent = currentLabel;
+    el.lessonReadingProgressActiveLabel.textContent = currentLabel;
+    el.lessonReadingProgressStep.textContent = `${String(activeMilestoneIndex + 1).padStart(2, "0")} / ${String(state.readingProgressTargets.length).padStart(2, "0")}`;
+    el.lessonReadingProgressNextLabel.textContent = state.readingProgressTargets[activeMilestoneIndex + 1]
+      ? state.readingProgressTargets[activeMilestoneIndex + 1].label
+      : "Hoàn thành bài học";
   }
 
   function renderFileStudy(lesson) {
@@ -2117,6 +2326,7 @@
       state.fileStudyErrorLessonId = lesson.id;
       state.fileStudyAttachmentId = attachment.id;
       renderFileStudy(lesson);
+      renderLessonReadingProgress(lesson);
       showToast(state.fileStudyError);
       return;
     }
@@ -2127,6 +2337,7 @@
     state.fileStudyErrorLessonId = lesson.id;
     state.fileStudyAttachmentId = attachment.id;
     renderFileStudy(lesson);
+    renderLessonReadingProgress(lesson);
     el.fileStudyPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 
     try {
@@ -2135,7 +2346,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           attachment_id: attachment.id,
-          question_count: options.questionCount || 10,
+          question_count: options.questionCount || 5,
           kind: options.kind || "adaptive",
           difficulty: options.difficulty || "adaptive",
         }),
@@ -2152,7 +2363,9 @@
       state.fileStudyBusyLessonId = "";
       state.fileStudyError = error.message || "Không thể tạo bài ôn tập từ file.";
       state.fileStudyErrorLessonId = lesson.id;
-      renderFileStudy(getSelectedLesson() || lesson);
+      const currentLesson = getSelectedLesson() || lesson;
+      renderFileStudy(currentLesson);
+      renderLessonReadingProgress(currentLesson);
       showToast(state.fileStudyError);
     }
   }
@@ -2162,7 +2375,10 @@
     state.fileStudyQuizSessionId = lesson && lesson.file_study
       ? lesson.file_study.session_id
       : "";
-    if (lesson) renderFileStudy(lesson);
+    if (lesson) {
+      renderFileStudy(lesson);
+      renderLessonReadingProgress(lesson);
+    }
     el.fileStudyQuiz.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -2242,18 +2458,18 @@
         }
         state.selectedId = nextLesson.id;
         state.lastLessonId = nextLesson.id;
-        state.lastScroll = 0;
+        state.lastScroll = Number(state.lessonBookmarks[nextLesson.id] || 0);
         localStorage.setItem("lm_last_lesson_id", nextLesson.id);
-        localStorage.setItem("lm_last_scroll", "0");
+        localStorage.setItem("lm_last_scroll", String(state.lastScroll));
         fetch("/api/stats/bookmark", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lesson_id: nextLesson.id, scroll: 0 }),
+          body: JSON.stringify({ lesson_id: nextLesson.id, scroll: state.lastScroll }),
         }).catch(() => {});
         renderTagFilters();
         renderLessonList();
         renderMainPane();
-        el.readerPane.scrollTop = 0;
+        el.readerPane.scrollTop = state.lastScroll;
         showToast(`Đã xác nhận hoàn thành và chuyển sang bài tiếp theo: ${nextLesson.title}`);
       } else if (currentLesson) {
         renderMainPane();
@@ -2456,7 +2672,12 @@
       state.defaultGeminiUrl = data.default_gemini_url || "";
       state.pomodoroSessions = Number(data.pomodoro_sessions || 0);
       state.lastLessonId = data.last_lesson_id || localStorage.getItem("lm_last_lesson_id") || "";
-      state.lastScroll = Number(data.last_scroll || localStorage.getItem("lm_last_scroll") || 0);
+      state.lessonBookmarks = data.lesson_bookmarks || {};
+      state.lastScroll = Number(
+        Object.prototype.hasOwnProperty.call(state.lessonBookmarks, state.lastLessonId)
+          ? state.lessonBookmarks[state.lastLessonId]
+          : data.last_scroll || localStorage.getItem("lm_last_scroll") || 0
+      );
 
       if (keepWelcome) {
         state.selectedId = null;
@@ -3055,6 +3276,45 @@
     }
   }
 
+  async function pollSystemMedia() {
+    if (state.mediaPollBusy) return;
+    state.mediaPollBusy = true;
+    try {
+      const response = await fetch("/api/system-media", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Media status request failed (${response.status})`);
+      const media = await response.json();
+      if (!media.available) {
+        el.systemMediaTitle.textContent = "Media không khả dụng";
+        el.systemMediaDetails.textContent = media.message || "Không thể đọc phiên phát trên máy.";
+        return;
+      }
+      if (!media.has_session) {
+        el.systemMediaTitle.textContent = "Không có nhạc đang phát";
+        el.systemMediaDetails.textContent = "Windows Media";
+        return;
+      }
+      const statuses = {
+        playing: "Đang phát",
+        paused: "Tạm dừng",
+        stopped: "Đã dừng",
+        opened: "Đã mở",
+        changing: "Đang chuyển",
+      };
+      el.systemMediaTitle.textContent = media.title || "Không rõ tên bài";
+      el.systemMediaDetails.textContent = [
+        media.artist,
+        media.source,
+        statuses[media.status] || "",
+      ].filter(Boolean).join(" · ") || "Windows Media";
+    } catch (error) {
+      console.error("Không thể cập nhật thông tin media:", error);
+      el.systemMediaTitle.textContent = "Không thể đọc media";
+      el.systemMediaDetails.textContent = "Kiểm tra ứng dụng và kết nối cục bộ.";
+    } finally {
+      state.mediaPollBusy = false;
+    }
+  }
+
   // Focus Timer (25:00 Pomodoro)
   function renderTimer() {
     const mins = String(Math.floor(state.timerSeconds / 60)).padStart(2, "0");
@@ -3236,9 +3496,14 @@
         state.mode = "read";
         renderLessonList();
         renderMainPane();
-        if (resumeLesson && state.lastScroll > 0) {
+        const resumeScroll = Number(
+          Object.prototype.hasOwnProperty.call(state.lessonBookmarks, targetLesson.id)
+            ? state.lessonBookmarks[targetLesson.id]
+            : resumeLesson ? state.lastScroll : 0
+        );
+        if (resumeLesson && resumeScroll > 0) {
           requestAnimationFrame(() => {
-            el.readerPane.scrollTop = state.lastScroll;
+            el.readerPane.scrollTop = resumeScroll;
           });
           showToast(`Đã khôi phục vị trí học dở: "${targetLesson.title}"`);
         }
@@ -3252,6 +3517,7 @@
       if (!lessonId) return;
       state.lastLessonId = lessonId;
       state.lastScroll = Math.max(0, Math.round(scrollPos || 0));
+      state.lessonBookmarks[lessonId] = state.lastScroll;
       localStorage.setItem("lm_last_lesson_id", state.lastLessonId);
       localStorage.setItem("lm_last_scroll", String(state.lastScroll));
       fetch("/api/stats/bookmark", {
@@ -3262,13 +3528,23 @@
     };
 
     el.readerPane.addEventListener("scroll", () => {
+      updateLessonReadingProgress();
       if (state.selectedId && state.mode === "read") {
+        const lessonId = state.selectedId;
         clearTimeout(bookmarkScrollTimer);
         bookmarkScrollTimer = setTimeout(() => {
-          persistBookmark(state.selectedId, el.readerPane.scrollTop);
+          if (state.selectedId === lessonId) {
+            persistBookmark(lessonId, el.readerPane.scrollTop);
+          }
         }, 450);
       }
     });
+    el.sidebar.addEventListener("transitionend", (event) => {
+      if (["width", "min-width", "flex-basis"].includes(event.propertyName)) {
+        updateLessonReadingProgress();
+      }
+    });
+    window.addEventListener("resize", updateLessonReadingProgress);
 
     window.addEventListener("beforeunload", () => {
       if (state.selectedId && state.mode === "read") {
@@ -3298,6 +3574,7 @@
       } else {
         document.body.classList.toggle("sidebar-collapsed");
       }
+      requestAnimationFrame(updateLessonReadingProgress);
     });
 
     el.searchInput.addEventListener("input", (e) => {
@@ -3574,75 +3851,6 @@
       }
     });
 
-    // Focus Timer (25:00 Pomodoro)
-  function renderTimer() {
-    const mins = String(Math.floor(state.timerSeconds / 60)).padStart(2, "0");
-    const secs = String(state.timerSeconds % 60).padStart(2, "0");
-    el.focusTimerDisplay.textContent = `${mins}:${secs}`;
-    el.timerPlayIcon.innerHTML = state.timerRunning ? ICONS.pause : ICONS.play;
-    el.focusTimerBox.classList.toggle("running", state.timerRunning);
-  }
-
-  function toggleTimer() {
-    if (state.timerRunning) {
-      clearInterval(state.timerInterval);
-      state.timerRunning = false;
-      renderTimer();
-      return;
-    }
-    state.timerRunning = true;
-    renderTimer();
-    state.timerInterval = setInterval(() => {
-      if (state.timerSeconds > 0) {
-        state.timerSeconds -= 1;
-        renderTimer();
-      } else {
-        clearInterval(state.timerInterval);
-        state.timerRunning = false;
-        state.timerSeconds = state.timerMinutes * 60;
-        renderTimer();
-        fetch("/api/stats/pomodoro", { method: "POST" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data) => {
-            if (data && typeof data.pomodoro_sessions === "number") {
-              state.pomodoroSessions = data.pomodoro_sessions;
-              if (!getSelectedLesson()) {
-                renderRoyalProgressReport();
-              }
-            }
-          })
-          .catch(() => {});
-        showToast(`Hoàn thành phiên tập trung ${state.timerMinutes} phút (+25 EXP)!`);
-      }
-    }, 1000);
-  }
-
-  function resetTimer() {
-    clearInterval(state.timerInterval);
-    state.timerRunning = false;
-    state.timerSeconds = state.timerMinutes * 60;
-    renderTimer();
-  }
-
-  function openTimerModal() {
-    el.inputTimerMinutes.value = String(state.timerMinutes);
-    el.timerModal.classList.remove("hidden");
-    el.inputTimerMinutes.focus();
-  }
-
-  function closeTimerModal() {
-    el.timerModal.classList.add("hidden");
-  }
-
-  function applyCustomTimerMinutes(minutes) {
-    const val = Math.max(1, Math.min(240, Number(minutes) || 25));
-    state.timerMinutes = val;
-    localStorage.setItem(STORAGE_KEYS.timerMinutes, String(val));
-    resetTimer();
-    closeTimerModal();
-    showToast(`Đã đặt đồng hồ tập trung: ${val} phút.`);
-  }
-
   // Preferences
     el.btnToggleTheme.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
@@ -3667,5 +3875,7 @@
   renderRandomQuote(false);
   resetQuoteAutoRotate();
   bindEvents();
+  pollSystemMedia();
+  state.mediaInterval = setInterval(pollSystemMedia, 12000);
   loadLessons(null, true);
 })();

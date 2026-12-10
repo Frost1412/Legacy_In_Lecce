@@ -11,13 +11,15 @@
 - Theo dõi từng phần học với trạng thái **Đã học / Chưa học**; có thể gỡ phần đã học khỏi nội dung mà vẫn giữ tiến độ, rồi khôi phục khi cần.
 - Tạo bài học riêng từ file, xem PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản ngay trên trang; phân tích từng file, tạo bài học chỉ từ file được chọn, hoặc tạo bộ câu hỏi theo dạng lý thuyết/bài tập/kết hợp với số lượng và độ khó tùy chọn.
 - Tạo lộ trình học trực tiếp từ file: AI nhận diện chủ đề/môn học từ nội dung thay vì tên file, soạn bài giảng có giải thích khái niệm, thuật ngữ, công thức, quy trình, ví dụ từng bước và lỗi thường gặp, rồi mới mở bài trắc nghiệm tương tác; người học nộp bài mới thấy điểm, đáp án và giải thích. Cần cấu hình Gemini API Key.
+- Lộ trình học từ file mặc định tạo 5 câu hỏi để giảm nguy cơ chạm giới hạn phản hồi; trong cửa sổ tạo bộ câu hỏi có thể chỉnh từ 3 đến 20 câu.
 - Khi có Gemini API Key, file đính kèm mới được AI nhận diện lĩnh vực và loại tài liệu ngay sau khi tải lên; file đã lưu có thể được nhận diện lại. AI chỉ ghép với lĩnh vực/môn học hiện có trong danh mục của bạn; khi thêm lĩnh vực mới, danh mục mới được dùng cho lần nhận diện tiếp theo.
 - Thư viện tài liệu lọc theo lĩnh vực, loại nội dung và ngày/tháng tải lên, đồng thời cho mở, học hoặc xóa file.
 - Dùng Gemini để soạn/cập nhật nội dung bài học từ các file đã lưu; câu trả lời chat có thể chèn thủ công vào nội dung hoặc ghi chú.
+- Thanh công cụ hiển thị tên bài nhạc, nghệ sĩ, ứng dụng và trạng thái phát từ Windows Media Session; chỉ đọc metadata cục bộ, không điều khiển phát nhạc. Cần Windows 10 phiên bản 1809 trở lên. Python 3.11+ dùng PyWinRT; Python 3.10 dùng `winsdk`.
 - Trang chào mừng trình bày tranh trước danh ngôn; ảnh tranh và chân dung được tải trực tiếp từ Wikimedia Commons, kèm liên kết nguồn trích dẫn và tác giả. Cần có internet để tải ảnh; khi ảnh lỗi, giao diện sẽ hiển thị phương án dự phòng.
 - Đồng hồ tập trung, thống kê tiến độ, chế độ sáng/tối, cỡ chữ và sao lưu bài học.
 
-Các file tải lên giới hạn tối đa 25 MB mỗi request. DOCX, XLSX và PPTX được trích xuất văn bản để xem và gửi cho Gemini. File `.doc`, `.xls`, `.ppt` đời cũ cần được lưu lại thành định dạng mới trước khi phân tích.
+Các file tải lên giới hạn tối đa 25 MB mỗi request. DOCX, XLSX và PPTX được trích xuất văn bản để xem và gửi cho Gemini. Tệp Office nén được kiểm tra giới hạn số thành phần và dung lượng sau giải nén. File `.doc`, `.xls`, `.ppt` đời cũ cần được lưu lại thành định dạng mới trước khi phân tích.
 
 ## Yêu cầu
 
@@ -34,6 +36,10 @@ start_learning_master.bat
 ```
 
 Batch file sẽ tìm Python 3.10 trở lên, tạo môi trường ảo `.venv` nếu cần, đồng bộ dependencies từ `requirements.txt`, rồi chạy ứng dụng. Mở [http://127.0.0.1:5000](http://127.0.0.1:5000) nếu trình duyệt không tự mở. Giữ cửa sổ server đang chạy trong khi sử dụng ứng dụng.
+
+Nếu chạy `app.py` trực tiếp từ IDE và widget media báo thiếu thư viện, hãy đồng bộ dependencies bằng `start_learning_master.bat`, sau đó khởi động lại server.
+
+Flask chạy ở chế độ không debug theo mặc định. Chỉ bật debug khi phát triển bằng cách đặt `LEARNING_MASTER_DEBUG=1` trước khi khởi chạy.
 
 Có thể chạy trực tiếp bằng Python:
 
@@ -61,6 +67,7 @@ Với file đã đính kèm vào bài học, dùng **Phân tích** để Gemini 
 - `data/uploads/`: file đính kèm và tài liệu tải lên.
 - `data/file_study_sessions/`: đáp án riêng của các phiên luyện tập từ file; không đưa đáp án vào phần câu hỏi công khai.
 - `config.json`: cài đặt cục bộ, bao gồm Gemini API key.
+- `config.json` cũng lưu vị trí đọc riêng cho từng bài học để tiếp tục từ nơi đã dừng.
 
 Dữ liệu cũ ở thư mục gốc `study_notes.json` và `uploads/` sẽ được chuyển vào `data/` khi ứng dụng khởi động nếu vị trí mới chưa có dữ liệu.
 
