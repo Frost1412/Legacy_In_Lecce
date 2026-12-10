@@ -6,10 +6,11 @@
 
 - Tạo và quản lý bài học, môn học, ghi chú; tìm kiếm, ghim và đánh dấu bài đã ôn.
 - Tạo nội dung bài học và hỏi đáp với Gemini.
+- Hiển thị công thức LaTeX trong bài học, ghi chú và đoạn chat bằng MathJax; cần kết nối Internet để tải bộ định dạng.
 - Nhập toàn bộ đoạn chat đã sao chép từ Gemini.com để xem trong app; nhập lại để thay bản cũ, rồi dùng đoạn chat làm nguồn tạo/cập nhật bài học.
 - Theo dõi từng phần học với trạng thái **Đã học / Chưa học**; có thể gỡ phần đã học khỏi nội dung mà vẫn giữ tiến độ, rồi khôi phục khi cần.
-- Tạo bài học riêng từ file, xem PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản ngay trên trang; có thể chuyển file đang xem sang khung hỏi Gemini.
-- Gửi tài liệu hoặc ảnh cho Gemini để phân tích và hỏi câu hỏi tiếp theo.
+- Tạo bài học riêng từ file, xem PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản ngay trên trang; có thể tóm tắt hoặc hỏi Gemini về từng file đính kèm.
+- Dùng Gemini để soạn/cập nhật nội dung bài học từ các file đã lưu; câu trả lời chat có thể chèn thủ công vào nội dung hoặc ghi chú.
 - Trang chào mừng trình bày tranh trước danh ngôn; ảnh tranh và chân dung được tải trực tiếp từ Wikimedia Commons, kèm liên kết nguồn trích dẫn và tác giả. Cần có internet để tải ảnh; khi ảnh lỗi, giao diện sẽ hiển thị phương án dự phòng.
 - Đồng hồ tập trung, thống kê tiến độ, chế độ sáng/tối, cỡ chữ và sao lưu bài học.
 
@@ -48,6 +49,8 @@ Không commit hoặc chia sẻ `config.json`, API key hay dữ liệu học cá 
 Đoạn chat trên Gemini.com không tự đồng bộ vào ứng dụng. Để xem/cập nhật bản lưu, sao chép toàn bộ hội thoại từ Gemini.com, chọn **Xem đoạn chat** → **Nhập / cập nhật chat**, rồi dán vào ứng dụng. Bản nhập mới thay thế bản nhập cũ; cuộc chat Gemini API được thực hiện trực tiếp trong ứng dụng vẫn được lưu riêng.
 
 Để tạo bài học mới từ cuộc chat, tạo một bài học trống với tiêu đề và môn học trước, nhập hội thoại vào bài đó, rồi chọn **Tạo / cập nhật bài học từ chat**. Với bài học đã có nội dung, ứng dụng dùng hội thoại làm nguồn bổ sung và vẫn giữ tiến độ các phần đã học.
+
+Với file đã đính kèm vào bài học, chọn **Tóm tắt** hoặc **Hỏi Gemini** ngay cạnh tên file. File và yêu cầu sẽ được đưa vào khung chat; kiểm tra prompt rồi bấm **Gửi**. Câu trả lời không tự sửa bài theo mặc định: dùng **Chèn vào Nội dung** hoặc **Chèn vào Ghi chú** dưới câu trả lời để thêm phần phù hợp. Nút **Soạn / cập nhật bằng Gemini** dùng các file đính kèm làm nguồn để tạo hoặc bổ sung bài học.
 
 ## Vị trí dữ liệu
 

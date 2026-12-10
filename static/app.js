@@ -155,7 +155,21 @@
     pomodoroSessions: 0,
     lastLessonId: "",
     lastScroll: 0,
+    lessonUpdatePromptResolver: null,
   };
+
+  function typesetMath(container) {
+    const mathJax = window.MathJax;
+    if (!mathJax || typeof mathJax.typesetPromise !== "function") return;
+    mathJax.typesetClear([container]);
+    mathJax.typesetPromise([container]).catch((error) => {
+      console.error("Không thể định dạng công thức toán:", error);
+    });
+  }
+
+  document.addEventListener("mathjax-ready", () => {
+    document.querySelectorAll(".markdown-body").forEach(typesetMath);
+  });
 
   // DOM Elements
   const el = {
@@ -182,6 +196,15 @@
     paintingTitle: document.getElementById("painting-title"),
     paintingArtist: document.getElementById("painting-artist"),
     paintingSourceLink: document.getElementById("painting-source-link"),
+    homeDate: document.getElementById("home-date"),
+    homeFocusKicker: document.getElementById("home-focus-kicker"),
+    homeNextTitle: document.getElementById("home-next-title"),
+    homeNextMeta: document.getElementById("home-next-meta"),
+    homeTodoCount: document.getElementById("home-todo-count"),
+    homeUnlearnedCount: document.getElementById("home-unlearned-count"),
+    homeFocusSessions: document.getElementById("home-focus-sessions"),
+    btnHomeReview: document.getElementById("btn-home-review"),
+    btnHomeUnlearned: document.getElementById("btn-home-unlearned"),
     quoteStage: document.getElementById("quote-stage"),
     quoteEra: document.getElementById("quote-era"),
     quoteOriginal: document.getElementById("quote-original"),
@@ -336,6 +359,10 @@
     inputTimerMinutes: document.getElementById("input-timer-minutes"),
     btnTimerCancel: document.getElementById("btn-timer-cancel"),
     timerPresetBtns: document.querySelectorAll(".timer-preset-btn"),
+    lessonUpdatePromptModal: document.getElementById("lesson-update-prompt-modal"),
+    lessonUpdatePromptForm: document.getElementById("lesson-update-prompt-form"),
+    lessonUpdatePromptInput: document.getElementById("lesson-update-prompt-input"),
+    btnLessonUpdatePromptCancel: document.getElementById("btn-lesson-update-prompt-cancel"),
 
     toast: document.getElementById("toast"),
   };
@@ -349,6 +376,24 @@
     toastTimer = setTimeout(() => {
       el.toast.classList.add("hidden");
     }, 2600);
+  }
+
+  function askLessonUpdatePrompt() {
+    el.lessonUpdatePromptInput.value = "";
+    el.lessonUpdatePromptModal.classList.remove("hidden");
+    el.lessonUpdatePromptInput.focus();
+    return new Promise((resolve) => {
+      state.lessonUpdatePromptResolver = resolve;
+    });
+  }
+
+  function closeLessonUpdatePrompt(value = null) {
+    el.lessonUpdatePromptModal.classList.add("hidden");
+    if (!state.lessonUpdatePromptResolver) return;
+    const resolve = state.lessonUpdatePromptResolver;
+    state.lessonUpdatePromptResolver = null;
+    resolve(value);
+    el.btnAiGenerateLesson.focus();
   }
 
   function escapeHtml(str) {
@@ -395,7 +440,7 @@
     });
 
     // Inline math $...$ (avoid $$ or spaces right inside $)
-    text = text.replace(/\$([^\s$][^$]*?[^\s$]|[^\s$])\$/g, '<span class="formula-inline">$1</span>');
+    text = text.replace(/\$([^\s$][^$]*?[^\s$]|[^\s$])\$/g, '<span class="formula-inline">\\($1\\)</span>');
 
     text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
@@ -434,7 +479,7 @@
 
     withoutBlocks = withoutBlocks.replace(/\$\$([\s\S]*?)\$\$/g, (_, expr) => {
       const idx = formulaBlocks.length;
-      formulaBlocks.push(`<div class="formula-block">${escapeHtml(expr.trim())}</div>`);
+      formulaBlocks.push(`<div class="formula-block">\\[${escapeHtml(expr.trim())}\\]</div>`);
       return `\n\u0000FORMULA${idx}\u0000\n`;
     });
 
@@ -565,9 +610,11 @@
     const rendered = renderMarkdown(markdownText);
     if (typeof rendered === "string") {
       container.innerHTML = rendered;
+      typesetMath(container);
       return;
     }
     container.innerHTML = rendered.html;
+    typesetMath(container);
 
     const buttons = container.querySelectorAll(".copy-code-btn");
     buttons.forEach((btn) => {
@@ -886,6 +933,24 @@
       viewButton.textContent = "Xem";
       viewButton.addEventListener("click", () => openAttachmentPreview(lesson, att));
 
+      const summarizeButton = document.createElement("button");
+      summarizeButton.type = "button";
+      summarizeButton.className = "btn btn-secondary btn-sm";
+      summarizeButton.textContent = "Tóm tắt";
+      summarizeButton.title = `Đưa "${att.filename}" vào Gemini với yêu cầu tóm tắt`;
+      summarizeButton.addEventListener("click", () => prepareGeminiForAttachment(
+        lesson,
+        att,
+        `Hãy tóm tắt tài liệu "${att.filename}" bằng tiếng Việt. Nêu các ý chính theo cấu trúc rõ ràng, giải thích thuật ngữ quan trọng và kết thúc bằng 5 điều cần nhớ.`
+      ));
+
+      const askButton = document.createElement("button");
+      askButton.type = "button";
+      askButton.className = "btn btn-secondary btn-sm";
+      askButton.textContent = "Hỏi Gemini";
+      askButton.title = `Đưa "${att.filename}" vào Gemini để đặt câu hỏi`;
+      askButton.addEventListener("click", () => prepareGeminiForAttachment(lesson, att));
+
       const dlLink = document.createElement("a");
       dlLink.className = "btn btn-secondary btn-sm";
       dlLink.href = `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(att.id)}?download=1`;
@@ -910,7 +975,7 @@
         }
       });
 
-      actions.append(viewButton, dlLink, delBtn);
+      actions.append(viewButton, summarizeButton, askButton, dlLink, delBtn);
       row.append(info, actions);
       el.attachmentsList.appendChild(row);
     });
@@ -989,13 +1054,26 @@
       return;
     }
 
+    prepareGeminiForAttachment(
+      lesson,
+      attachment,
+      `Hãy phân tích nội dung file "${attachment.filename}" và giải thích các ý chính bằng tiếng Việt.`
+    );
+  }
+
+  function prepareGeminiForAttachment(lesson, attachment, prompt = "") {
+    const selectedLesson = getSelectedLesson();
+    if (!selectedLesson || selectedLesson.id !== lesson.id) {
+      showToast("Hãy mở đúng bài học trước khi gửi file cho Gemini.");
+      return;
+    }
     state.geminiAttachmentIds = [attachment.id];
     renderGeminiSelectedFiles();
-    if (!el.geminiPromptInput.value.trim()) {
-      el.geminiPromptInput.value = `Hãy phân tích nội dung file "${attachment.filename}" và giải thích các ý chính bằng tiếng Việt.`;
-    }
+    el.geminiPromptInput.value = prompt;
+    el.geminiIncludeContext.checked = true;
     el.geminiChatSection.scrollIntoView({ behavior: "smooth", block: "center" });
     el.geminiPromptInput.focus();
+    showToast(`Đã chọn "${attachment.filename}" cho Gemini. Kiểm tra yêu cầu rồi bấm Gửi.`);
   }
 
   function renderGeminiSelectedFiles() {
@@ -1148,6 +1226,26 @@
     el.statPomodoro.textContent = String(state.pomodoroSessions);
     el.statTodo.textContent = String(todo);
     el.statPinned.textContent = String(pinned);
+    el.homeDate.textContent = new Intl.DateTimeFormat("vi-VN", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date());
+    el.homeTodoCount.textContent = String(todo);
+    el.homeFocusSessions.textContent = String(state.pomodoroSessions);
+
+    const unlearnedSections = state.lessons.reduce(
+      (count, lesson) => count + (lesson.study_sections || []).filter(
+        (section) => !section.learned && !section.archived
+      ).length,
+      0
+    );
+    el.homeUnlearnedCount.textContent = String(unlearnedSections);
+    el.btnHomeUnlearned.disabled = unlearnedSections === 0;
+    el.btnHomeUnlearned.title = unlearnedSections
+      ? "Mở bài học đầu tiên có phần chưa học"
+      : "Chưa có phần học nào cần theo dõi";
 
     const ranks = [
       { min: 0, max: 80, name: "NOVICE SCRIBE", next: "Scholar" },
@@ -1208,11 +1306,24 @@
     }
 
     const resumeLesson = state.lessons.find((l) => l.id === state.lastLessonId);
-    if (resumeLesson) {
-      el.btnOpenLatestLesson.textContent = "Tiếp tục buổi học trước";
-      el.btnOpenLatestLesson.title = `Quay lại bài "${resumeLesson.title}" đúng vị trí đang học dở`;
+    const nextLesson = resumeLesson || state.lessons.find((l) => !l.completed) || state.lessons[0];
+    if (nextLesson) {
+      const tags = (nextLesson.tags || []).join(" · ");
+      el.homeFocusKicker.textContent = resumeLesson ? "TIẾP TỤC TỪ TRANG ĐÃ ĐÁNH DẤU" : "GỢI Ý CHO BƯỚC TIẾP THEO";
+      el.homeNextTitle.textContent = nextLesson.title;
+      el.homeNextMeta.textContent = [
+        tags || "Bài học trong thư viện",
+        nextLesson.completed ? "Đã ôn · có thể xem lại" : "Chưa đánh dấu đã ôn",
+      ].join("  /  ");
+      el.btnOpenLatestLesson.textContent = resumeLesson ? "Tiếp tục bài học" : "Bắt đầu học";
+      el.btnOpenLatestLesson.title = resumeLesson
+        ? `Quay lại bài "${resumeLesson.title}" tại vị trí đã lưu`
+        : `Mở bài học "${nextLesson.title}"`;
     } else {
-      el.btnOpenLatestLesson.textContent = "Mở bài học gần nhất";
+      el.homeFocusKicker.textContent = "TRANG ĐẦU TIÊN ĐANG CHỜ BẠN";
+      el.homeNextTitle.textContent = "Khởi tạo thư viện tri thức";
+      el.homeNextMeta.textContent = "Tạo bài học đầu tiên hoặc nhập tài liệu để bắt đầu.";
+      el.btnOpenLatestLesson.textContent = "Tạo bài học đầu tiên";
       el.btnOpenLatestLesson.title = "";
     }
 
@@ -1912,10 +2023,7 @@
     if (!lesson) return;
     let updatePrompt = promptOverride || "";
     if (promptOverride === null && ((lesson.content || "").trim() || (lesson.study_sections || []).length > 0)) {
-      updatePrompt = window.prompt(
-        "Bạn muốn bổ sung hoặc cập nhật phần nào? Nội dung đã học sẽ được giữ nguyên trạng thái (có thể để trống).",
-        ""
-      );
+      updatePrompt = await askLessonUpdatePrompt();
       if (updatePrompt === null) return;
     }
 
@@ -2275,6 +2383,26 @@
       el.sidebar.classList.add("open");
       showToast("Đang lọc các bài học chưa ôn.");
     });
+    el.btnHomeReview.addEventListener("click", () => el.statCardTodo.click());
+
+    el.btnHomeUnlearned.addEventListener("click", () => {
+      const targetLesson = state.lessons.find((lesson) =>
+        (lesson.study_sections || []).some((section) => !section.learned && !section.archived)
+      );
+      if (!targetLesson) return;
+      state.selectedId = targetLesson.id;
+      state.mode = "read";
+      state.isDirty = false;
+      state.sectionFilter = "todo";
+      el.sectionFilterButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.sectionFilter === "todo");
+      });
+      renderLessonList();
+      renderMainPane();
+      requestAnimationFrame(() => {
+        el.studySections.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
 
     el.statCardPinned.addEventListener("click", () => {
       state.activeTag = "ALL";
@@ -2287,7 +2415,7 @@
     });
     el.btnOpenLatestLesson.addEventListener("click", () => {
       const resumeLesson = state.lessons.find((l) => l.id === state.lastLessonId);
-      const targetLesson = resumeLesson || state.lessons[0];
+      const targetLesson = resumeLesson || state.lessons.find((l) => !l.completed) || state.lessons[0];
       if (targetLesson) {
         state.selectedId = targetLesson.id;
         state.mode = "read";
@@ -2433,6 +2561,14 @@
       e.preventDefault();
       applyCustomTimerMinutes(el.inputTimerMinutes.value);
     });
+    el.btnLessonUpdatePromptCancel.addEventListener("click", () => closeLessonUpdatePrompt());
+    el.lessonUpdatePromptForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      closeLessonUpdatePrompt(el.lessonUpdatePromptInput.value.trim());
+    });
+    el.lessonUpdatePromptModal.addEventListener("click", (e) => {
+      if (e.target === el.lessonUpdatePromptModal) closeLessonUpdatePrompt();
+    });
     el.btnTimerToggle.addEventListener("click", toggleTimer);
     el.btnTimerReset.addEventListener("click", resetTimer);
 
@@ -2543,6 +2679,7 @@
         closeGeminiTranscriptModal();
         closeAttachmentPreview();
         closeTimerModal();
+        closeLessonUpdatePrompt();
       }
     });
 
