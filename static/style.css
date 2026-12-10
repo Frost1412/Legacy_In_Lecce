@@ -1926,6 +1926,34 @@ body.sidebar-collapsed .sidebar {
   margin: 18px auto 0;
 }
 
+.file-study-completion-status {
+  margin-top: 20px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent-gold);
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--royal-ink) 10%, var(--bg-sidebar)), var(--bg-sidebar));
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.file-study-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.file-study-result-actions .btn {
+  min-width: min(100%, 220px);
+}
+
+.file-study-result-actions .btn-primary {
+  border-color: var(--accent-gold);
+}
+
 .attachments-empty {
   font-size: 0.88rem;
   color: var(--text-muted);
