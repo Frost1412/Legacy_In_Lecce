@@ -213,7 +213,7 @@ class StudySectionTests(unittest.TestCase):
                     "stored_name": "att-1_notes.txt",
                     "mime_type": "text/plain",
                 }],
-                "chat_history": [],
+                "chat_history": [{"role": "user", "text": "Trao đổi cũ không được gửi."}],
             }
 
             with mock.patch.multiple(
@@ -240,6 +240,7 @@ class StudySectionTests(unittest.TestCase):
                             "prompt": "Tóm tắt file này.",
                             "lesson_id": "lesson-1",
                             "include_context": "true",
+                            "include_history": "false",
                             "auto_append": "false",
                             "attachment_ids": json.dumps(["att-1"]),
                         },
@@ -251,6 +252,7 @@ class StudySectionTests(unittest.TestCase):
             self.assertEqual(response.get_json()["reply"], "Tóm tắt tài liệu.")
             sent_parts = gemini_call.call_args.args[2]
             self.assertTrue(any("Nội dung gốc của tài liệu." in part.get("text", "") for part in sent_parts))
+            self.assertFalse(any("Trao đổi cũ không được gửi." in part.get("text", "") for part in sent_parts))
             self.assertEqual(stored["content"], "Nội dung bài học hiện có.")
             self.assertEqual(stored["chat_history"][-1]["files"], ["notes.txt"])
 
@@ -294,6 +296,234 @@ class StudySectionTests(unittest.TestCase):
             sent_text = "\n".join(part.get("text", "") for part in gemini_call.call_args.args[2])
             self.assertIn("Tạo bài học mới từ tài liệu tham khảo.", sent_text)
             self.assertIn("Hội thoại đầy đủ để làm nguồn", sent_text)
+
+    def test_file_generation_can_limit_source_to_selected_attachment(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            uploads_dir = os.path.join(data_dir, "uploads")
+            lesson_upload_dir = os.path.join(uploads_dir, "lesson-1")
+            os.makedirs(lesson_upload_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            with open(os.path.join(lesson_upload_dir, "att-theory.txt"), "w", encoding="utf-8") as file:
+                file.write("Chỉ file lý thuyết được chọn.")
+            with open(os.path.join(lesson_upload_dir, "att-exercise.txt"), "w", encoding="utf-8") as file:
+                file.write("File bài tập không được gửi.")
+            lesson = {
+                "id": "lesson-1",
+                "title": "Bài học từ file",
+                "tags": ["Tài liệu"],
+                "content": "",
+                "notes": "",
+                "gemini_transcript": "Chat cũ không được dùng làm nguồn.",
+                "attachments": [
+                    {
+                        "id": "att-theory",
+                        "filename": "theory.txt",
+                        "stored_name": "att-theory.txt",
+                        "mime_type": "text/plain",
+                    },
+                    {
+                        "id": "att-exercise",
+                        "filename": "exercise.txt",
+                        "stored_name": "att-exercise.txt",
+                        "mime_type": "text/plain",
+                    },
+                ],
+            }
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=uploads_dir,
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app,
+                "_read_config",
+                return_value={"gemini_api_key": "test-key", "gemini_model": "test-model"},
+            ), mock.patch.object(
+                learning_app,
+                "_call_gemini",
+                return_value="## Khái niệm\nNội dung mới\n===NOTES===\n- Ôn bài",
+            ) as gemini_call:
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/generate",
+                        json={
+                            "prompt": "Tạo bài học từ file đã chọn.",
+                            "attachment_ids": ["att-theory"],
+                        },
+                    )
+
+            self.assertEqual(response.status_code, 200)
+            sent_parts = gemini_call.call_args.args[2]
+            sent_text = "\n".join(part.get("text", "") for part in sent_parts)
+            self.assertIn("Chỉ file lý thuyết được chọn.", sent_text)
+            self.assertNotIn("File bài tập không được gửi.", sent_text)
+            self.assertNotIn("Chat cũ không được dùng làm nguồn.", sent_text)
+
+    def test_file_generation_rejects_unknown_selected_attachment(self):
+        lesson = {
+            "id": "lesson-1",
+            "title": "Bài học",
+            "attachments": [],
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            os.makedirs(data_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=os.path.join(data_dir, "uploads"),
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app,
+                "_read_config",
+                return_value={"gemini_api_key": "test-key", "gemini_model": "test-model"},
+            ), mock.patch.object(learning_app, "_call_gemini") as gemini_call:
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/generate",
+                        json={"prompt": "Tạo bài", "attachment_ids": ["missing"]},
+                    )
+
+            self.assertEqual(response.status_code, 404)
+            gemini_call.assert_not_called()
+
+    def test_file_study_identifies_topic_hides_answer_key_and_grades_submission(self):
+        questions = [
+            {
+                "question": f"Domanda {index}",
+                "options": [f"Phương án {option}" for option in range(4)],
+                "correct_index": index - 1,
+                "explanation": f"Giải thích {index} dựa trên nội dung tài liệu.",
+            }
+            for index in range(1, 4)
+        ]
+        generated = {
+            "title": "Tiếng Ý - Presente indicativo",
+            "subject": "Tiếng Ý",
+            "document_type": "theory",
+            "topic": "Chia động từ bất quy tắc ở thì hiện tại",
+            "summary": "Tài liệu trình bày cách chia một số động từ bất quy tắc.",
+            "theory_markdown": "## Quy tắc\nGiải thích chi tiết và ví dụ.",
+            "questions": questions,
+        }
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            uploads_dir = os.path.join(data_dir, "uploads")
+            lesson_upload_dir = os.path.join(uploads_dir, "lesson-1")
+            os.makedirs(lesson_upload_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            with open(os.path.join(lesson_upload_dir, "att-1.pdf"), "wb") as file:
+                file.write(b"source material")
+            lesson = {
+                "id": "lesson-1",
+                "title": "random_98713",
+                "tags": ["Tài liệu"],
+                "content": "",
+                "notes": "",
+                "attachments": [{
+                    "id": "att-1",
+                    "filename": "random_98713.pdf",
+                    "stored_name": "att-1.pdf",
+                    "mime_type": "text/plain",
+                }],
+                "chat_history": [],
+                "file_lesson": True,
+            }
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=uploads_dir,
+                FILE_STUDY_DIR=os.path.join(data_dir, "file_study_sessions"),
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app,
+                "_read_config",
+                return_value={"gemini_api_key": "test-key", "gemini_model": "test-model"},
+            ), mock.patch.object(
+                learning_app,
+                "_call_gemini",
+                return_value=json.dumps(generated),
+            ) as gemini_call:
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/file-study",
+                        json={
+                            "attachment_id": "att-1",
+                            "question_count": 3,
+                            "kind": "adaptive",
+                            "difficulty": "adaptive",
+                        },
+                    )
+
+                    self.assertEqual(response.status_code, 200)
+                    study = response.get_json()["study"]
+                    self.assertEqual(study["topic"], generated["topic"])
+                    self.assertEqual(study["document_type"], "theory")
+                    self.assertNotIn("correct_index", study["questions"][0])
+                    self.assertIn("không suy đoán từ tên file", gemini_call.call_args.args[2][1]["text"])
+                    stored_after_generation = learning_app._read_lessons()[0]
+                    self.assertEqual(stored_after_generation["title"], generated["title"])
+                    self.assertNotIn("correct_index", stored_after_generation["file_study"]["questions"][0])
+
+                    grade_response = client.post(
+                        "/api/lessons/lesson-1/file-study/grade",
+                        json={
+                            "session_id": study["session_id"],
+                            "answers": {"q1": 0, "q2": 1, "q3": 2},
+                        },
+                    )
+
+                self.assertEqual(grade_response.status_code, 200)
+                self.assertEqual(grade_response.get_json()["result"]["score"], 100)
+                self.assertEqual(learning_app._read_lessons()[0]["file_study"]["result"]["correct_count"], 3)
+
+    def test_file_study_grade_requires_all_answers(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            os.makedirs(data_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            lesson = {"id": "lesson-1", "file_study": None}
+            session_id = "a" * 32
+            sessions_dir = os.path.join(data_dir, "file_study_sessions")
+            os.makedirs(sessions_dir)
+            with open(os.path.join(sessions_dir, f"{session_id}.json"), "w", encoding="utf-8") as file:
+                json.dump({
+                    "lesson_id": "lesson-1",
+                    "questions": [{"id": "q1", "correct_index": 0, "explanation": "Giải thích."}],
+                }, file)
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                FILE_STUDY_DIR=sessions_dir,
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ):
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/file-study/grade",
+                        json={"session_id": session_id, "answers": {}},
+                    )
+
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("trả lời đầy đủ", response.get_json()["error"])
 
     def test_generation_timeout_returns_error_without_changing_lesson(self):
         with tempfile.TemporaryDirectory() as temp_dir:

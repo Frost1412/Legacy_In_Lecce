@@ -9,7 +9,8 @@
 - Hiển thị công thức LaTeX trong bài học, ghi chú và đoạn chat bằng MathJax; cần kết nối Internet để tải bộ định dạng.
 - Nhập toàn bộ đoạn chat đã sao chép từ Gemini.com để xem trong app; nhập lại để thay bản cũ, rồi dùng đoạn chat làm nguồn tạo/cập nhật bài học.
 - Theo dõi từng phần học với trạng thái **Đã học / Chưa học**; có thể gỡ phần đã học khỏi nội dung mà vẫn giữ tiến độ, rồi khôi phục khi cần.
-- Tạo bài học riêng từ file, xem PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản ngay trên trang; có thể tóm tắt hoặc hỏi Gemini về từng file đính kèm.
+- Tạo bài học riêng từ file, xem PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản ngay trên trang; phân tích từng file, tạo bài học chỉ từ file được chọn, hoặc tạo bộ câu hỏi theo dạng lý thuyết/bài tập/kết hợp với số lượng và độ khó tùy chọn.
+- Tạo lộ trình học trực tiếp từ file: AI nhận diện chủ đề/môn học từ nội dung thay vì tên file, giải thích lý thuyết trước, sau đó mở bài trắc nghiệm tương tác; người học nộp bài mới thấy điểm, đáp án và giải thích. Cần cấu hình Gemini API Key.
 - Dùng Gemini để soạn/cập nhật nội dung bài học từ các file đã lưu; câu trả lời chat có thể chèn thủ công vào nội dung hoặc ghi chú.
 - Trang chào mừng trình bày tranh trước danh ngôn; ảnh tranh và chân dung được tải trực tiếp từ Wikimedia Commons, kèm liên kết nguồn trích dẫn và tác giả. Cần có internet để tải ảnh; khi ảnh lỗi, giao diện sẽ hiển thị phương án dự phòng.
 - Đồng hồ tập trung, thống kê tiến độ, chế độ sáng/tối, cỡ chữ và sao lưu bài học.
@@ -50,20 +51,29 @@ Không commit hoặc chia sẻ `config.json`, API key hay dữ liệu học cá 
 
 Để tạo bài học mới từ cuộc chat, tạo một bài học trống với tiêu đề và môn học trước, nhập hội thoại vào bài đó, rồi chọn **Tạo / cập nhật bài học từ chat**. Với bài học đã có nội dung, ứng dụng dùng hội thoại làm nguồn bổ sung và vẫn giữ tiến độ các phần đã học.
 
-Với file đã đính kèm vào bài học, chọn **Tóm tắt** hoặc **Hỏi Gemini** ngay cạnh tên file. File và yêu cầu sẽ được đưa vào khung chat; kiểm tra prompt rồi bấm **Gửi**. Câu trả lời không tự sửa bài theo mặc định: dùng **Chèn vào Nội dung** hoặc **Chèn vào Ghi chú** dưới câu trả lời để thêm phần phù hợp. Nút **Soạn / cập nhật bằng Gemini** dùng các file đính kèm làm nguồn để tạo hoặc bổ sung bài học.
+Với file đã đính kèm vào bài học, dùng **Phân tích** để Gemini đọc riêng file hoặc **Tạo bài học** để soạn/cập nhật từ file được chọn. **Tạo bộ câu hỏi** và các nút tải file tạo bài học/bài tập đều mở cùng một lộ trình: AI nhận diện nội dung, trình bày phần ôn lý thuyết trước, rồi mới mở câu hỏi trắc nghiệm tương tác. Đáp án chỉ được trả về sau khi người học trả lời hết và nộp bài. Nút **Soạn / cập nhật bằng Gemini** vẫn dùng các file đính kèm làm nguồn chung cho bài học.
 
 ## Vị trí dữ liệu
 
 - `data/study_notes.json`: bài học, ghi chú và tiến độ.
 - `data/uploads/`: file đính kèm và tài liệu tải lên.
+- `data/file_study_sessions/`: đáp án riêng của các phiên luyện tập từ file; không đưa đáp án vào phần câu hỏi công khai.
 - `config.json`: cài đặt cục bộ, bao gồm Gemini API key.
 
 Dữ liệu cũ ở thư mục gốc `study_notes.json` và `uploads/` sẽ được chuyển vào `data/` khi ứng dụng khởi động nếu vị trí mới chưa có dữ liệu.
 
 ## Kiểm thử
 
-Chạy các kiểm thử bằng:
+Trên Windows, chạy toàn bộ unit tests bằng cách mở Command Prompt tại thư mục dự án và chạy:
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```bat
+test_learning_master.bat
+```
+
+Batch file tự dùng `.venv` nếu có, nếu không sẽ tìm `python` hoặc Python Launcher (`py -3`); khi thiếu Flask, nó tạo môi trường ảo và cài các gói trong `requirements.txt`. Mã thoát khác 0 nghĩa là thiết lập hoặc một/một số test thất bại.
+
+Cũng có thể chạy lệnh unittest trực tiếp sau khi đã cài dependencies:
+
+```bat
+".venv\Scripts\python.exe" -m unittest discover -s tests -v
 ```

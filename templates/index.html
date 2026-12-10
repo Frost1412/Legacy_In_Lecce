@@ -88,6 +88,10 @@
         <button id="btn-new-file-lesson" class="btn btn-secondary btn-full" type="button" title="Tạo bài học có trình đọc PDF, Word, Excel, PowerPoint, ảnh và văn bản">
           + Tạo bài học từ file
         </button>
+        <input id="exercise-file-input" type="file" class="hidden" />
+        <button id="btn-create-exercises-from-file" class="btn btn-secondary btn-full btn-exercise-file" type="button" title="Tải tài liệu lên, để AI đọc và tự tạo bộ bài tập hoặc câu hỏi từ nội dung file">
+          ✦ Tạo bài tập từ file
+        </button>
       </div>
 
       <div class="sidebar-search">
@@ -417,6 +421,86 @@
           </div>
         </header>
 
+        <section id="file-study-panel" class="file-study-panel hidden" aria-label="Lộ trình học và luyện tập từ tài liệu">
+          <div class="file-study-steps" aria-label="Các bước học">
+            <span class="file-study-step active" data-study-step="theory"><span>01</span> Nhận diện &amp; ôn tập</span>
+            <span class="file-study-step" data-study-step="quiz"><span>02</span> Luyện tập</span>
+            <span class="file-study-step" data-study-step="results"><span>03</span> Kết quả</span>
+          </div>
+          <div id="file-study-loading" class="file-study-loading hidden" role="status" aria-live="polite">
+            <span class="file-study-spinner" aria-hidden="true"></span>
+            <div>
+              <strong>AI đang đọc tài liệu</strong>
+              <p>Đang nhận diện chủ đề từ nội dung file, soạn phần ôn lý thuyết và chuẩn bị câu hỏi phù hợp.</p>
+            </div>
+          </div>
+          <div id="file-study-error" class="file-study-error hidden" role="alert"></div>
+          <div id="file-study-empty" class="file-study-empty hidden">
+            <span class="file-study-eyebrow">PERSONAL STUDIOLO · AI READER</span>
+            <h2 id="file-study-empty-heading">Bắt đầu từ chính nội dung tài liệu</h2>
+            <p>AI sẽ đọc file để nhận diện chủ đề trước, giải thích lý thuyết chi tiết và chuẩn bị bài luyện tập tương tác.</p>
+            <button id="btn-file-study-generate" class="btn btn-primary" type="button">Đọc &amp; chuẩn bị bài học</button>
+          </div>
+          <div id="file-study-content" class="hidden">
+            <div class="file-study-identification">
+              <div>
+                <span class="file-study-eyebrow">AI ĐÃ NHẬN DIỆN TÀI LIỆU</span>
+                <h2 id="file-study-topic"></h2>
+                <p id="file-study-summary"></p>
+              </div>
+              <div class="file-study-identification-meta">
+                <span id="file-study-type" class="file-study-type"></span>
+                <span id="file-study-subject" class="file-study-subject"></span>
+                <button id="btn-file-study-view-source" class="btn btn-secondary btn-sm" type="button">Xem file gốc</button>
+              </div>
+            </div>
+            <div class="file-study-source-line">
+              <span aria-hidden="true">⌑</span>
+              <span id="file-study-source-name"></span>
+            </div>
+            <section class="file-study-theory" aria-labelledby="file-study-theory-title">
+              <div class="file-study-section-heading">
+                <span class="file-study-section-number">I</span>
+                <div>
+                  <span class="file-study-eyebrow">PHẦN MỘT · NẮM VỮNG NỀN TẢNG</span>
+                  <h3 id="file-study-theory-title">Ôn tập lý thuyết</h3>
+                </div>
+              </div>
+              <div id="file-study-theory" class="file-study-theory-body markdown-body"></div>
+            </section>
+            <div id="file-study-start-wrap" class="file-study-start-wrap">
+              <p><strong>Sẵn sàng thử sức?</strong><br />Bộ câu hỏi đang ẩn đáp án. Bạn sẽ thấy kết quả và giải thích sau khi nộp bài.</p>
+              <button id="btn-file-study-start" class="btn btn-primary" type="button">Bắt đầu luyện tập</button>
+            </div>
+            <section id="file-study-quiz" class="file-study-quiz hidden" aria-labelledby="file-study-quiz-title">
+              <div class="file-study-section-heading">
+                <span class="file-study-section-number">II</span>
+                <div>
+                  <span class="file-study-eyebrow">PHẦN HAI · KIỂM TRA MỨC ĐỘ HIỂU</span>
+                  <h3 id="file-study-quiz-title">Bài luyện tập</h3>
+                </div>
+                <span id="file-study-answered-count" class="file-study-answered-count">0/0 đã trả lời</span>
+              </div>
+              <form id="file-study-quiz-form">
+                <div id="file-study-questions" class="file-study-questions"></div>
+                <div class="file-study-submit-row">
+                  <span id="file-study-submit-hint">Trả lời tất cả câu hỏi để nộp bài.</span>
+                  <button id="btn-file-study-submit" class="btn btn-primary" type="submit" disabled>Nộp bài &amp; chấm điểm</button>
+                </div>
+              </form>
+            </section>
+            <section id="file-study-results" class="file-study-results hidden" aria-live="polite">
+              <div class="file-study-result-score">
+                <span class="file-study-eyebrow">KẾT QUẢ LUYỆN TẬP</span>
+                <strong id="file-study-score"></strong>
+                <span id="file-study-score-detail"></span>
+              </div>
+              <div id="file-study-feedback" class="file-study-feedback"></div>
+              <button id="btn-file-study-retry" class="btn btn-secondary" type="button">Làm lại bộ câu hỏi</button>
+            </section>
+          </div>
+        </section>
+
         <section id="read-content" class="markdown-body"></section>
 
         <section id="study-sections" class="study-sections-card hidden">
@@ -467,6 +551,7 @@
             </div>
           </div>
           <div id="attachments-list" class="attachments-list"></div>
+          <p class="attachment-workflow-hint">Mỗi file có thể được phân tích riêng, dùng để soạn bài học hoặc tạo bộ câu hỏi. Bộ câu hỏi có thể tự nhận dạng nội dung hoặc theo lựa chọn lý thuyết, bài tập, kết hợp.</p>
           <section id="attachment-viewer" class="attachment-viewer hidden" aria-labelledby="attachment-viewer-title">
             <div class="section-header-row attachment-viewer-header">
               <div class="attachment-viewer-heading">
@@ -511,7 +596,7 @@
 
           <div id="gemini-chat-messages" class="gemini-messages">
             <div class="gemini-empty-msg">
-              Chọn “Tóm tắt” hoặc “Hỏi Gemini” cạnh file để đưa file đó vào cuộc trò chuyện. Bạn cũng có thể hỏi về nội dung bài học; lịch sử sẽ được lưu tự động.
+              Dùng các thao tác cạnh file để phân tích, tạo bài học hoặc bộ câu hỏi. Bạn cũng có thể hỏi Gemini tự do; lịch sử sẽ được lưu tự động.
             </div>
           </div>
 
@@ -768,6 +853,46 @@
       <div class="modal-actions">
         <button id="btn-lesson-update-prompt-cancel" class="btn btn-secondary" type="button">Để sau</button>
         <button class="btn btn-primary" type="submit">Tiếp tục soạn bài</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="question-set-modal" class="modal-backdrop lesson-update-prompt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="question-set-title" aria-describedby="question-set-description">
+    <form id="question-set-form" class="modal-card lesson-update-prompt-card">
+      <span class="lesson-update-prompt-kicker">STUDIOLO · QUESTION FORGE</span>
+      <h3 id="question-set-title">Rèn luyện từ tài liệu</h3>
+      <p id="question-set-description">AI sẽ nhận diện chủ đề, giải thích lý thuyết trước; phần lựa chọn dưới đây chỉ định hướng bộ câu hỏi tương tác xuất hiện sau phần ôn tập.</p>
+      <div class="form-group">
+        <label for="question-set-kind">Dạng bộ câu hỏi</label>
+        <select id="question-set-kind" class="select-input">
+          <option value="adaptive">Tự nhận dạng nội dung file</option>
+          <option value="theory">Lý thuyết — khái niệm, giải thích, ghi nhớ</option>
+          <option value="exercise">Bài tập — vận dụng và lời giải từng bước</option>
+          <option value="mixed">Kết hợp — lý thuyết và bài tập</option>
+        </select>
+      </div>
+      <div class="question-set-options">
+        <div class="form-group">
+          <label for="question-set-count">Số câu</label>
+          <input id="question-set-count" type="number" min="3" max="20" value="10" required />
+        </div>
+        <div class="form-group">
+          <label for="question-set-difficulty">Mức độ</label>
+          <select id="question-set-difficulty" class="select-input">
+            <option value="adaptive">Tự điều chỉnh theo tài liệu</option>
+            <option value="basic">Cơ bản</option>
+            <option value="intermediate">Trung bình</option>
+            <option value="advanced">Nâng cao</option>
+          </select>
+        </div>
+      </div>
+      <div class="lesson-update-prompt-note">
+        <span aria-hidden="true">✦</span>
+        Đáp án và giải thích được đặt riêng ở cuối để bạn có thể tự làm trước.
+      </div>
+      <div class="modal-actions">
+        <button id="btn-question-set-cancel" class="btn btn-secondary" type="button">Để sau</button>
+        <button class="btn btn-primary" type="submit">Tạo bộ câu hỏi</button>
       </div>
     </form>
   </div>

@@ -143,6 +143,11 @@
     attachmentPreviewRequestId: 0,
     geminiAttachmentIds: [],
     generationController: null,
+    fileStudyBusyLessonId: "",
+    fileStudyError: "",
+    fileStudyErrorLessonId: "",
+    fileStudyAttachmentId: "",
+    fileStudyQuizSessionId: "",
     hasApiKey: false,
     geminiModel: "gemini-2.5-flash",
     defaultGeminiUrl: "",
@@ -156,6 +161,7 @@
     lastLessonId: "",
     lastScroll: 0,
     lessonUpdatePromptResolver: null,
+    questionAttachment: null,
   };
 
   function typesetMath(container) {
@@ -178,6 +184,8 @@
     btnNewLesson: document.getElementById("btn-new-lesson"),
     btnNewFileLesson: document.getElementById("btn-new-file-lesson"),
     fileLessonInput: document.getElementById("file-lesson-input"),
+    btnCreateExercisesFromFile: document.getElementById("btn-create-exercises-from-file"),
+    exerciseFileInput: document.getElementById("exercise-file-input"),
     searchInput: document.getElementById("search-input"),
     btnAddSubject: document.getElementById("btn-add-subject"),
     tagFilters: document.getElementById("tag-filters"),
@@ -234,6 +242,8 @@
     brandHome: document.querySelector(".brand"),
     readerPane: document.querySelector(".reader-pane"),
     readView: document.getElementById("read-view"),
+    geminiRefBar: document.getElementById("gemini-ref-bar"),
+    notesSection: document.getElementById("notes-section"),
     editView: document.getElementById("edit-view"),
 
     btnPinLesson: document.getElementById("btn-pin-lesson"),
@@ -250,6 +260,33 @@
     readTags: document.getElementById("read-tags"),
     readUpdated: document.getElementById("read-updated"),
     readContent: document.getElementById("read-content"),
+    fileStudyPanel: document.getElementById("file-study-panel"),
+    fileStudyLoading: document.getElementById("file-study-loading"),
+    fileStudyError: document.getElementById("file-study-error"),
+    fileStudyEmpty: document.getElementById("file-study-empty"),
+    fileStudyEmptyHeading: document.getElementById("file-study-empty-heading"),
+    fileStudyGenerateButton: document.getElementById("btn-file-study-generate"),
+    fileStudyContent: document.getElementById("file-study-content"),
+    fileStudyTopic: document.getElementById("file-study-topic"),
+    fileStudySummary: document.getElementById("file-study-summary"),
+    fileStudyType: document.getElementById("file-study-type"),
+    fileStudySubject: document.getElementById("file-study-subject"),
+    fileStudySourceName: document.getElementById("file-study-source-name"),
+    fileStudyTheory: document.getElementById("file-study-theory"),
+    fileStudyViewSource: document.getElementById("btn-file-study-view-source"),
+    fileStudyStartWrap: document.getElementById("file-study-start-wrap"),
+    fileStudyStartButton: document.getElementById("btn-file-study-start"),
+    fileStudyQuiz: document.getElementById("file-study-quiz"),
+    fileStudyQuizForm: document.getElementById("file-study-quiz-form"),
+    fileStudyQuestions: document.getElementById("file-study-questions"),
+    fileStudyAnsweredCount: document.getElementById("file-study-answered-count"),
+    fileStudySubmitHint: document.getElementById("file-study-submit-hint"),
+    fileStudySubmitButton: document.getElementById("btn-file-study-submit"),
+    fileStudyResults: document.getElementById("file-study-results"),
+    fileStudyScore: document.getElementById("file-study-score"),
+    fileStudyScoreDetail: document.getElementById("file-study-score-detail"),
+    fileStudyFeedback: document.getElementById("file-study-feedback"),
+    fileStudyRetryButton: document.getElementById("btn-file-study-retry"),
     studySections: document.getElementById("study-sections"),
     studySectionsProgress: document.getElementById("study-sections-progress"),
     studySectionsList: document.getElementById("study-sections-list"),
@@ -363,6 +400,12 @@
     lessonUpdatePromptForm: document.getElementById("lesson-update-prompt-form"),
     lessonUpdatePromptInput: document.getElementById("lesson-update-prompt-input"),
     btnLessonUpdatePromptCancel: document.getElementById("btn-lesson-update-prompt-cancel"),
+    questionSetModal: document.getElementById("question-set-modal"),
+    questionSetForm: document.getElementById("question-set-form"),
+    questionSetKind: document.getElementById("question-set-kind"),
+    questionSetCount: document.getElementById("question-set-count"),
+    questionSetDifficulty: document.getElementById("question-set-difficulty"),
+    btnQuestionSetCancel: document.getElementById("btn-question-set-cancel"),
 
     toast: document.getElementById("toast"),
   };
@@ -933,16 +976,30 @@
       viewButton.textContent = "Xem";
       viewButton.addEventListener("click", () => openAttachmentPreview(lesson, att));
 
-      const summarizeButton = document.createElement("button");
-      summarizeButton.type = "button";
-      summarizeButton.className = "btn btn-secondary btn-sm";
-      summarizeButton.textContent = "Tóm tắt";
-      summarizeButton.title = `Đưa "${att.filename}" vào Gemini với yêu cầu tóm tắt`;
-      summarizeButton.addEventListener("click", () => prepareGeminiForAttachment(
+      const analyzeButton = document.createElement("button");
+      analyzeButton.type = "button";
+      analyzeButton.className = "btn btn-secondary btn-sm";
+      analyzeButton.textContent = "Phân tích";
+      analyzeButton.title = `Phân tích nội dung file "${att.filename}" bằng Gemini`;
+      analyzeButton.addEventListener("click", () => runGeminiTaskForAttachment(
         lesson,
         att,
-        `Hãy tóm tắt tài liệu "${att.filename}" bằng tiếng Việt. Nêu các ý chính theo cấu trúc rõ ràng, giải thích thuật ngữ quan trọng và kết thúc bằng 5 điều cần nhớ.`
+        `Hãy phân tích file "${att.filename}" bằng tiếng Việt. Trước tiên xác định đây chủ yếu là tài liệu lý thuyết, bài tập hay hỗn hợp rồi xử lý phù hợp: tóm lược cấu trúc và ý chính; giải thích khái niệm, công thức và thuật ngữ quan trọng; nếu có bài tập thì phân loại dạng bài, chọn một số câu tiêu biểu để giải từng bước và nêu lỗi dễ mắc. Phân biệt rõ nội dung có trong file với phần suy luận thêm, không bịa dữ liệu bị thiếu. Kết thúc bằng các gợi ý học tiếp theo.`
       ));
+
+      const lessonButton = document.createElement("button");
+      lessonButton.type = "button";
+      lessonButton.className = "btn btn-secondary btn-sm";
+      lessonButton.textContent = "Tạo bài học";
+      lessonButton.title = `Tạo hoặc cập nhật bài học chỉ từ file "${att.filename}"`;
+      lessonButton.addEventListener("click", () => generateLessonFromAttachment(lesson, att));
+
+      const questionButton = document.createElement("button");
+      questionButton.type = "button";
+      questionButton.className = "btn btn-secondary btn-sm";
+      questionButton.textContent = "Tạo bộ câu hỏi";
+      questionButton.title = `Tạo bộ câu hỏi riêng từ file "${att.filename}"`;
+      questionButton.addEventListener("click", () => openQuestionSetModal(lesson, att));
 
       const askButton = document.createElement("button");
       askButton.type = "button";
@@ -975,7 +1032,7 @@
         }
       });
 
-      actions.append(viewButton, summarizeButton, askButton, dlLink, delBtn);
+      actions.append(viewButton, analyzeButton, lessonButton, questionButton, askButton, dlLink, delBtn);
       row.append(info, actions);
       el.attachmentsList.appendChild(row);
     });
@@ -1061,11 +1118,15 @@
     );
   }
 
-  function prepareGeminiForAttachment(lesson, attachment, prompt = "") {
+  function prepareGeminiForAttachment(lesson, attachment, prompt = "", notify = true) {
     const selectedLesson = getSelectedLesson();
     if (!selectedLesson || selectedLesson.id !== lesson.id) {
       showToast("Hãy mở đúng bài học trước khi gửi file cho Gemini.");
-      return;
+      return false;
+    }
+    if (!(selectedLesson.attachments || []).some((item) => item.id === attachment.id)) {
+      showToast("File này không còn trong bài học.");
+      return false;
     }
     state.geminiAttachmentIds = [attachment.id];
     renderGeminiSelectedFiles();
@@ -1073,7 +1134,83 @@
     el.geminiIncludeContext.checked = true;
     el.geminiChatSection.scrollIntoView({ behavior: "smooth", block: "center" });
     el.geminiPromptInput.focus();
-    showToast(`Đã chọn "${attachment.filename}" cho Gemini. Kiểm tra yêu cầu rồi bấm Gửi.`);
+    if (notify) {
+      showToast(`Đã chọn "${attachment.filename}" cho Gemini. Kiểm tra yêu cầu rồi bấm Gửi.`);
+    }
+    return true;
+  }
+
+  function runGeminiTaskForAttachment(lesson, attachment, prompt) {
+    const queuedPrompt = el.geminiPromptInput.value;
+    const queuedAttachmentIds = state.geminiAttachmentIds;
+    const queuedFiles = state.geminiFiles;
+    const includeContext = el.geminiIncludeContext.checked;
+    const autoAppend = el.geminiAutoAppend.checked;
+    if (!prepareGeminiForAttachment(lesson, attachment, prompt, false)) return;
+    state.geminiFiles = [];
+    renderGeminiSelectedFiles();
+    el.geminiIncludeContext.checked = false;
+    el.geminiAutoAppend.checked = false;
+    el.geminiChatForm.requestSubmit();
+    el.geminiPromptInput.value = queuedPrompt;
+    state.geminiAttachmentIds = queuedAttachmentIds;
+    state.geminiFiles = queuedFiles;
+    renderGeminiSelectedFiles();
+    el.geminiIncludeContext.checked = includeContext;
+    el.geminiAutoAppend.checked = autoAppend;
+    showToast(`Đang gửi "${attachment.filename}" cho Gemini...`);
+  }
+
+  function openQuestionSetModal(lesson, attachment) {
+    state.questionAttachment = { lessonId: lesson.id, attachmentId: attachment.id };
+    el.questionSetKind.value = "adaptive";
+    el.questionSetCount.value = "10";
+    el.questionSetDifficulty.value = "adaptive";
+    el.questionSetModal.classList.remove("hidden");
+    el.questionSetKind.focus();
+  }
+
+  function closeQuestionSetModal() {
+    el.questionSetModal.classList.add("hidden");
+    state.questionAttachment = null;
+  }
+
+  function createQuestionSet(event) {
+    event.preventDefault();
+    const selection = state.questionAttachment;
+    const lesson = getSelectedLesson();
+    if (!selection || !lesson || lesson.id !== selection.lessonId) {
+      closeQuestionSetModal();
+      showToast("Không tìm thấy bài học hoặc file đang chọn.");
+      return;
+    }
+
+    const attachment = (lesson.attachments || []).find((item) => item.id === selection.attachmentId);
+    if (!attachment) {
+      closeQuestionSetModal();
+      showToast("File này không còn trong bài học.");
+      return;
+    }
+
+    closeQuestionSetModal();
+    generateFileStudy(lesson, attachment, {
+      questionCount: Number(el.questionSetCount.value) || 10,
+      kind: el.questionSetKind.value,
+      difficulty: el.questionSetDifficulty.value,
+    });
+  }
+
+  function generateLessonFromAttachment(lesson, attachment) {
+    const prompt = [
+      `Tạo hoặc cập nhật bài học dựa trên file "${attachment.filename}" đã chọn; không dùng các file đính kèm khác làm nguồn.`,
+      "Hãy nhận dạng xem tài liệu chủ yếu là lý thuyết, bài tập hay hỗn hợp rồi điều chỉnh cấu trúc:",
+      "- Với lý thuyết: giải thích khái niệm, thuật ngữ, công thức và mối liên hệ theo trình tự dễ học.",
+      "- Với bài tập: nhóm theo dạng, nêu kiến thức cần dùng, giải mẫu từng bước và giải thích vì sao chọn cách làm đó.",
+      "- Với tài liệu hỗn hợp: kết nối phần lý thuyết với ví dụ/bài tập tương ứng.",
+      "Nội dung bài học hiện có chỉ để tránh lặp và giữ tiến độ, không dùng làm nguồn kiến thức; file đã chọn là nguồn tài liệu duy nhất.",
+      "Không chép nguyên văn cả file, không tự bịa nội dung nguồn. Giữ nguyên tiến độ đã học; phần mới dùng tiêu đề Markdown cấp ## riêng.",
+    ].join("\n");
+    generateLessonWithGemini(prompt, [attachment.id]);
   }
 
   function renderGeminiSelectedFiles() {
@@ -1490,6 +1627,7 @@
     }
 
     renderMarkdownInto(el.readContent, lesson.content || "");
+    renderFileStudy(lesson);
     renderStudySections(lesson);
     renderMarkdownInto(el.readNotes, lesson.notes || "*Chưa có ghi chú cá nhân.*");
     renderNotesVisibility();
@@ -1498,6 +1636,238 @@
     renderGeminiSelectedFiles();
     renderImportedGeminiTranscript(lesson);
     renderApiStatus();
+  }
+
+  function renderFileStudy(lesson) {
+    const showPanel = Boolean(
+      lesson.file_lesson
+      || lesson.file_study
+      || state.fileStudyBusyLessonId === lesson.id
+      || state.fileStudyErrorLessonId === lesson.id
+    );
+    el.fileStudyPanel.classList.toggle("hidden", !showPanel);
+    el.readView.classList.toggle("file-study-active", showPanel);
+    el.readContent.classList.toggle("hidden", Boolean(showPanel && !(lesson.content || "").trim()));
+    el.geminiRefBar.classList.toggle("hidden", showPanel);
+    el.notesSection.classList.toggle("hidden", Boolean(showPanel && !(lesson.notes || "").trim()));
+
+    if (!showPanel) return;
+    const isBusy = state.fileStudyBusyLessonId === lesson.id;
+    const study = lesson.file_study;
+    const hasError = state.fileStudyErrorLessonId === lesson.id && Boolean(state.fileStudyError);
+    el.fileStudyLoading.classList.toggle("hidden", !isBusy);
+    el.fileStudyError.classList.toggle("hidden", !hasError || isBusy);
+    el.fileStudyError.textContent = hasError ? state.fileStudyError : "";
+    el.fileStudyEmpty.classList.toggle("hidden", Boolean(study) || isBusy);
+    el.fileStudyContent.classList.toggle("hidden", !study || isBusy);
+    if (isBusy || !study) {
+      updateFileStudySteps("theory");
+      el.fileStudyEmptyHeading.textContent = lesson.file_study
+        ? "Tạo phiên ôn tập mới từ file"
+        : "Bắt đầu từ chính nội dung tài liệu";
+      el.fileStudyGenerateButton.textContent = lesson.file_study
+        ? "Phân tích lại & tạo bộ câu hỏi mới"
+        : "Đọc & chuẩn bị bài học";
+      return;
+    }
+
+    el.fileStudyTopic.textContent = study.topic || study.title || "Chủ đề chưa xác định";
+    el.fileStudySummary.textContent = study.summary || "";
+    el.fileStudyType.textContent = {
+      theory: "Tài liệu lý thuyết",
+      exercise: "Tài liệu bài tập",
+      mixed: "Lý thuyết + bài tập",
+      unknown: "Nội dung chưa phân loại",
+    }[study.document_type] || "Tài liệu học tập";
+    el.fileStudySubject.textContent = study.subject || "Chưa xác định môn học";
+    el.fileStudySourceName.textContent = study.source_filename || "";
+    renderMarkdownInto(el.fileStudyTheory, study.theory_markdown || "");
+
+    const result = study.result;
+    const showQuiz = state.fileStudyQuizSessionId === study.session_id;
+    const showResults = Boolean(result && !showQuiz);
+    updateFileStudySteps(showResults ? "results" : showQuiz ? "quiz" : "theory");
+    el.fileStudyStartWrap.classList.toggle("hidden", showQuiz || showResults);
+    el.fileStudyQuiz.classList.toggle("hidden", !showQuiz);
+    el.fileStudyResults.classList.toggle("hidden", !showResults);
+    if (showQuiz) renderFileStudyQuiz(study);
+    if (showResults) renderFileStudyResults(study);
+  }
+
+  function updateFileStudySteps(activeStep) {
+    const steps = ["theory", "quiz", "results"];
+    const activeIndex = steps.indexOf(activeStep);
+    document.querySelectorAll("[data-study-step]").forEach((step) => {
+      const stepIndex = steps.indexOf(step.dataset.studyStep);
+      step.classList.toggle("active", stepIndex === activeIndex);
+      step.classList.toggle("complete", stepIndex >= 0 && stepIndex < activeIndex);
+      if (stepIndex === activeIndex) {
+        step.setAttribute("aria-current", "step");
+      } else {
+        step.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function renderFileStudyQuiz(study) {
+    el.fileStudyQuestions.innerHTML = "";
+    (study.questions || []).forEach((question, questionIndex) => {
+      const fieldset = document.createElement("fieldset");
+      fieldset.className = "file-study-question";
+      const legend = document.createElement("legend");
+      legend.innerHTML = `<span class="file-study-question-number">${String(questionIndex + 1).padStart(2, "0")}</span>${escapeHtml(question.question)}`;
+      fieldset.appendChild(legend);
+
+      question.options.forEach((option, optionIndex) => {
+        const label = document.createElement("label");
+        label.className = "file-study-option";
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = question.id;
+        input.value = String(optionIndex);
+        input.required = true;
+        const marker = document.createElement("span");
+        marker.className = "file-study-option-marker";
+        marker.textContent = String.fromCharCode(65 + optionIndex);
+        const text = document.createElement("span");
+        text.className = "file-study-option-text";
+        text.textContent = option;
+        label.append(input, marker, text);
+        fieldset.appendChild(label);
+      });
+      el.fileStudyQuestions.appendChild(fieldset);
+    });
+
+    updateFileStudyAnswerProgress(study.questions.length);
+    el.fileStudyQuizForm.querySelectorAll('input[type="radio"]').forEach((input) => {
+      input.addEventListener("change", () => updateFileStudyAnswerProgress(study.questions.length));
+    });
+  }
+
+  function updateFileStudyAnswerProgress(total) {
+    const answered = el.fileStudyQuestions.querySelectorAll("input[type='radio']:checked").length;
+    el.fileStudyAnsweredCount.textContent = `${answered}/${total} đã trả lời`;
+    const complete = total > 0 && answered === total;
+    el.fileStudySubmitButton.disabled = !complete;
+    el.fileStudySubmitHint.textContent = complete
+      ? "Đã đủ câu trả lời — bạn có thể nộp bài."
+      : `Còn ${Math.max(0, total - answered)} câu chưa trả lời.`;
+  }
+
+  function renderFileStudyResults(study) {
+    const result = study.result;
+    if (!result) return;
+    el.fileStudyScore.textContent = `${result.score}%`;
+    el.fileStudyScoreDetail.textContent = `${result.correct_count}/${result.question_count} câu đúng`;
+    el.fileStudyFeedback.innerHTML = "";
+    const questionsById = new Map((study.questions || []).map((question) => [question.id, question]));
+    result.results.forEach((item, index) => {
+      const question = questionsById.get(item.question_id);
+      if (!question) return;
+      const feedback = document.createElement("article");
+      feedback.className = `file-study-feedback-item ${item.is_correct ? "correct" : "incorrect"}`;
+      const heading = document.createElement("strong");
+      heading.textContent = `${String(index + 1).padStart(2, "0")} · ${item.is_correct ? "Chính xác" : "Cần xem lại"}`;
+      const prompt = document.createElement("p");
+      prompt.textContent = question.question;
+      const answer = document.createElement("p");
+      answer.className = "file-study-correct-answer";
+      answer.textContent = `Đáp án: ${question.options[item.correct_index]}`;
+      const explanation = document.createElement("p");
+      explanation.textContent = item.explanation;
+      feedback.append(heading, prompt, answer, explanation);
+      el.fileStudyFeedback.appendChild(feedback);
+    });
+  }
+
+  async function generateFileStudy(lesson, attachment, options = {}) {
+    if (!lesson || !attachment) return;
+    if (!state.hasApiKey) {
+      state.fileStudyError = "Hãy cấu hình Gemini API Key để AI có thể nhận diện và phân tích tài liệu.";
+      state.fileStudyErrorLessonId = lesson.id;
+      state.fileStudyAttachmentId = attachment.id;
+      renderFileStudy(lesson);
+      showToast(state.fileStudyError);
+      return;
+    }
+
+    state.fileStudyBusyLessonId = lesson.id;
+    state.fileStudyError = "";
+    state.fileStudyQuizSessionId = "";
+    state.fileStudyErrorLessonId = lesson.id;
+    state.fileStudyAttachmentId = attachment.id;
+    renderFileStudy(lesson);
+    el.fileStudyPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    try {
+      const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/file-study`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          attachment_id: attachment.id,
+          question_count: options.questionCount || 10,
+          kind: options.kind || "adaptive",
+          difficulty: options.difficulty || "adaptive",
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không thể tạo bài ôn tập từ file.");
+      state.fileStudyBusyLessonId = "";
+      state.fileStudyError = "";
+      await loadLessons(lesson.id);
+      el.fileStudyPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      showToast(`AI đã nhận diện chủ đề: ${data.study.topic}`);
+    } catch (error) {
+      state.fileStudyBusyLessonId = "";
+      state.fileStudyError = error.message || "Không thể tạo bài ôn tập từ file.";
+      state.fileStudyErrorLessonId = lesson.id;
+      renderFileStudy(getSelectedLesson() || lesson);
+      showToast(state.fileStudyError);
+    }
+  }
+
+  function startFileStudyQuiz() {
+    const lesson = getSelectedLesson();
+    state.fileStudyQuizSessionId = lesson && lesson.file_study
+      ? lesson.file_study.session_id
+      : "";
+    if (lesson) renderFileStudy(lesson);
+    el.fileStudyQuiz.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function submitFileStudyQuiz(event) {
+    event.preventDefault();
+    const lesson = getSelectedLesson();
+    const study = lesson && lesson.file_study;
+    if (!lesson || !study || !study.questions) return;
+    const answers = {};
+    for (const question of study.questions) {
+      const selected = el.fileStudyQuizForm.querySelector(`input[name="${question.id}"]:checked`);
+      if (!selected) {
+        showToast("Hãy trả lời tất cả câu hỏi trước khi nộp.");
+        return;
+      }
+      answers[question.id] = Number(selected.value);
+    }
+    el.fileStudySubmitButton.disabled = true;
+    el.fileStudySubmitButton.textContent = "Đang chấm...";
+    try {
+      const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/file-study/grade`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: study.session_id, answers }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không thể chấm bài.");
+      state.fileStudyQuizSessionId = "";
+      await loadLessons(lesson.id);
+      el.fileStudyResults.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (error) {
+      showToast(error.message || "Không thể chấm bài.");
+      el.fileStudySubmitButton.disabled = false;
+    } finally {
+      el.fileStudySubmitButton.textContent = "Nộp bài & chấm điểm";
+    }
   }
 
   function openEditMode(isCreate) {
@@ -1783,7 +2153,7 @@
     showToast("Đã đính kèm file vào bài học!");
   }
 
-  async function createFileLesson(file) {
+  async function createFileLesson(file, options = {}) {
     const formData = new FormData();
     formData.append("file", file);
     try {
@@ -1793,7 +2163,25 @@
       state.selectedId = data.id;
       state.mode = "read";
       await loadLessons(data.id);
-      showToast(`Đã tạo bài học riêng từ "${file.name}".`);
+      if (options.generateQuestions) {
+        const lesson = getSelectedLesson();
+        const attachment = lesson && (lesson.attachments || []).find((item) => item.filename === file.name);
+        if (!lesson || !attachment) {
+          showToast("Đã lưu file nhưng không tìm thấy tài liệu để tạo bài tập.");
+          return;
+        }
+        if (!state.hasApiKey) {
+          state.fileStudyError = "Đã lưu file. Hãy cấu hình Gemini API Key để AI nhận diện chủ đề, giải thích lý thuyết và tạo câu hỏi.";
+          state.fileStudyErrorLessonId = lesson.id;
+          state.fileStudyAttachmentId = attachment.id;
+          renderFileStudy(lesson);
+          showToast(state.fileStudyError);
+          return;
+        }
+        generateFileStudy(lesson, attachment, options.studyOptions || {});
+      } else {
+        showToast(`Đã tạo bài học riêng từ "${file.name}".`);
+      }
     } catch (error) {
       showToast(error.message || "Lỗi khi tạo bài học từ file.");
     }
@@ -1826,6 +2214,7 @@
     formData.append("prompt", prompt);
     formData.append("lesson_id", lesson.id);
     formData.append("include_context", String(el.geminiIncludeContext.checked));
+    formData.append("include_history", String(el.geminiIncludeContext.checked));
     formData.append("auto_append", String(el.geminiAutoAppend.checked));
     formData.append("attachment_ids", JSON.stringify(attachmentIds));
     state.geminiFiles.forEach((f) => formData.append("files", f));
@@ -2014,7 +2403,7 @@
     }
   }
 
-  async function generateLessonWithGemini(promptOverride = null) {
+  async function generateLessonWithGemini(promptOverride = null, attachmentIds = null) {
     if (state.generationController) {
       state.generationController.abort();
       return;
@@ -2042,7 +2431,10 @@
       const res = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: updatePrompt }),
+        body: JSON.stringify({
+          prompt: updatePrompt,
+          ...(attachmentIds ? { attachment_ids: attachmentIds } : {}),
+        }),
         signal: controller.signal,
       });
       const data = await res.json();
@@ -2504,9 +2896,21 @@
       }
       el.fileLessonInput.click();
     });
+    el.btnCreateExercisesFromFile.addEventListener("click", () => {
+      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
+        const ok = window.confirm("Bạn có thay đổi chưa lưu. Tiếp tục tạo bài tập từ file?");
+        if (!ok) return;
+      }
+      el.exerciseFileInput.click();
+    });
     el.fileLessonInput.addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
-      if (file) createFileLesson(file);
+      if (file) createFileLesson(file, { generateQuestions: true });
+      event.target.value = "";
+    });
+    el.exerciseFileInput.addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (file) createFileLesson(file, { generateQuestions: true });
       event.target.value = "";
     });
 
@@ -2569,6 +2973,36 @@
     el.lessonUpdatePromptModal.addEventListener("click", (e) => {
       if (e.target === el.lessonUpdatePromptModal) closeLessonUpdatePrompt();
     });
+    el.btnQuestionSetCancel.addEventListener("click", closeQuestionSetModal);
+    el.questionSetForm.addEventListener("submit", createQuestionSet);
+    el.questionSetModal.addEventListener("click", (e) => {
+      if (e.target === el.questionSetModal) closeQuestionSetModal();
+    });
+    el.fileStudyGenerateButton.addEventListener("click", () => {
+      const lesson = getSelectedLesson();
+      const attachmentId = lesson && (
+        lesson.file_study && lesson.file_study.attachment_id
+        || state.fileStudyAttachmentId
+      );
+      const attachment = lesson && (lesson.attachments || []).find((item) => item.id === attachmentId)
+        || lesson && (lesson.attachments || [])[0];
+      if (!lesson || !attachment) {
+        showToast("Không tìm thấy file nguồn. Hãy tải file lên trước.");
+        return;
+      }
+      generateFileStudy(lesson, attachment);
+    });
+    el.fileStudyViewSource.addEventListener("click", () => {
+      const lesson = getSelectedLesson();
+      const study = lesson && lesson.file_study;
+      const attachment = lesson && (lesson.attachments || []).find(
+        (item) => item.id === (study && study.attachment_id || state.fileStudyAttachmentId)
+      );
+      if (lesson && attachment) openAttachmentPreview(lesson, attachment);
+    });
+    el.fileStudyStartButton.addEventListener("click", startFileStudyQuiz);
+    el.fileStudyQuizForm.addEventListener("submit", submitFileStudyQuiz);
+    el.fileStudyRetryButton.addEventListener("click", startFileStudyQuiz);
     el.btnTimerToggle.addEventListener("click", toggleTimer);
     el.btnTimerReset.addEventListener("click", resetTimer);
 
@@ -2680,6 +3114,7 @@
         closeAttachmentPreview();
         closeTimerModal();
         closeLessonUpdatePrompt();
+        closeQuestionSetModal();
       }
     });
 
