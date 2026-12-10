@@ -307,7 +307,7 @@ class StudySectionTests(unittest.TestCase):
             self.assertTrue(any("Nội dung gốc của tài liệu." in part.get("text", "") for part in sent_parts))
             self.assertFalse(any("Trao đổi cũ không được gửi." in part.get("text", "") for part in sent_parts))
             self.assertEqual(stored["content"], "Nội dung bài học hiện có.")
-            self.assertEqual(stored["chat_history"][-1]["files"], ["notes.txt"])
+            self.assertEqual(stored["chat_history"][-2]["files"], ["notes.txt"])
 
     def test_new_lesson_generation_uses_imported_transcript_as_source(self):
         with tempfile.TemporaryDirectory() as temp_dir:

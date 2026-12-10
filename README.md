@@ -22,7 +22,7 @@ Các file tải lên giới hạn tối đa 25 MB mỗi request. DOCX, XLSX và 
 ## Yêu cầu
 
 - Windows
-- Python 3
+- Python 3.10 trở lên
 - Gemini API key nếu muốn dùng tính năng tạo bài và hỏi đáp bằng AI
 
 ## Chạy ứng dụng
@@ -33,15 +33,15 @@ Cách đơn giản nhất là chạy:
 start_learning_master.bat
 ```
 
-Batch file sẽ tìm Python, tạo môi trường ảo `.venv` nếu cần, cài các thư viện trong `requirements.txt`, rồi chạy ứng dụng. Mở [http://127.0.0.1:5000](http://127.0.0.1:5000) nếu trình duyệt không tự mở. Giữ cửa sổ server đang chạy trong khi sử dụng ứng dụng.
+Batch file sẽ tìm Python 3.10 trở lên, tạo môi trường ảo `.venv` nếu cần, đồng bộ dependencies từ `requirements.txt`, rồi chạy ứng dụng. Mở [http://127.0.0.1:5000](http://127.0.0.1:5000) nếu trình duyệt không tự mở. Giữ cửa sổ server đang chạy trong khi sử dụng ứng dụng.
 
-Có thể chạy thủ công bằng Python:
+Có thể chạy trực tiếp bằng Python:
 
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
+```bat
+python app.py
 ```
+
+Nếu Flask chưa được cài trong Python đang dùng, `app.py` sẽ tự tạo `.venv`, cài các gói từ `requirements.txt` rồi chạy lại bằng môi trường đó. Nếu muốn tự cài đặt trước, dùng `py -3 -m venv .venv`, `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`, sau đó `.\.venv\Scripts\python.exe app.py`.
 
 ## Cấu hình Gemini
 
@@ -72,7 +72,7 @@ Trên Windows, chạy toàn bộ unit tests bằng cách mở Command Prompt t�
 test_learning_master.bat
 ```
 
-Batch file tự dùng `.venv` nếu có, nếu không sẽ tìm `python` hoặc Python Launcher (`py -3`); khi thiếu Flask, nó tạo môi trường ảo và cài các gói trong `requirements.txt`. Mã thoát khác 0 nghĩa là thiết lập hoặc một/một số test thất bại.
+Batch file dùng `.venv`, hoặc tìm Python 3.10 trở lên để tạo môi trường đó, đồng bộ dependencies rồi chạy tests. Mã thoát khác 0 nghĩa là thiết lập hoặc một/một số test thất bại.
 
 Cũng có thể chạy lệnh unittest trực tiếp sau khi đã cài dependencies:
 

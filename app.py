@@ -5,6 +5,8 @@ import mimetypes
 import os
 import re
 import shutil
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -14,13 +16,64 @@ import uuid
 import zipfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from flask import Flask, jsonify, render_template, request, send_from_directory
-from werkzeug.utils import secure_filename
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _bootstrap_direct_run() -> None:
+    venv_dir = os.path.join(BASE_DIR, ".venv")
+    if os.name == "nt":
+        venv_python = os.path.join(venv_dir, "Scripts", "python.exe")
+    else:
+        venv_python = os.path.join(venv_dir, "bin", "python")
+
+    if os.path.isfile(venv_python):
+        result = subprocess.run(
+            [venv_python, "-c", "import flask"],
+            cwd=BASE_DIR,
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            print("Dang khoi dong ung dung bang Python trong .venv...")
+            result = subprocess.run([venv_python, os.path.abspath(__file__)], cwd=BASE_DIR, check=False)
+            raise SystemExit(result.returncode)
+    else:
+        print("Flask chua duoc cai dat. Dang tao moi truong .venv...")
+        result = subprocess.run(
+            [sys.executable, "-m", "venv", venv_dir],
+            cwd=BASE_DIR,
+            check=False,
+        )
+        if result.returncode:
+            raise SystemExit("Khong tao duoc .venv. Hay chay start_learning_master.bat.")
+
+    print("Dang cai cac thu vien trong requirements.txt...")
+    result = subprocess.run(
+        [venv_python, "-m", "pip", "install", "-r", os.path.join(BASE_DIR, "requirements.txt")],
+        cwd=BASE_DIR,
+        check=False,
+    )
+    if result.returncode:
+        raise SystemExit("Khong cai duoc dependencies. Kiem tra mang va requirements.txt.")
+
+    print("Dang khoi dong ung dung bang Python trong .venv...")
+    result = subprocess.run([venv_python, os.path.abspath(__file__)], cwd=BASE_DIR, check=False)
+    raise SystemExit(result.returncode)
+
+
+try:
+    from flask import Flask, jsonify, render_template, request, send_from_directory
+    from werkzeug.utils import secure_filename
+except ModuleNotFoundError as exc:
+    if __name__ != "__main__" or exc.name not in {"flask", "werkzeug"}:
+        raise
+    _bootstrap_direct_run()
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 DATA_FILE = os.path.join(DATA_DIR, "study_notes.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
