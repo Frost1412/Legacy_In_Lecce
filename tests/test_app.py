@@ -10,6 +10,54 @@ import app as learning_app
 
 
 class StudySectionTests(unittest.TestCase):
+    def test_replace_markdown_section_preserves_unrelated_content_verbatim(self):
+        original = (
+            "# Bài học\n\nĐoạn mở đầu.\n\n"
+            "## Cơ bản\nNội dung gốc.\n\n"
+            "## Ứng dụng\nVí dụ cần giữ nguyên.\n"
+        )
+
+    def test_insert_into_markdown_section_preserves_unrelated_content_verbatim(self):
+        original = (
+            "## Cơ bản\nNội dung gốc.\n\n"
+            "## Ứng dụng\nVí dụ cần giữ nguyên.\n"
+        )
+
+        updated = learning_app._insert_into_markdown_section(
+            original,
+            "Cơ bản",
+            "Bổ sung vào đúng mục.",
+        )
+
+        self.assertEqual(
+            updated,
+            "## Cơ bản\nNội dung gốc.\n\nBổ sung vào đúng mục.\n\n"
+            "## Ứng dụng\nVí dụ cần giữ nguyên.\n",
+        )
+
+        updated = learning_app._replace_markdown_section(
+            original,
+            "Cơ bản",
+            "Nội dung được sửa.",
+        )
+
+        self.assertEqual(
+            updated,
+            "# Bài học\n\nĐoạn mở đầu.\n\n"
+            "## Cơ bản\nNội dung được sửa.\n\n"
+            "## Ứng dụng\nVí dụ cần giữ nguyên.\n",
+        )
+
+    def test_append_lesson_content_keeps_existing_content_verbatim(self):
+        original = "# Bài học\r\n\r\nĐoạn gốc có định dạng riêng.  \r\n"
+
+        updated = learning_app._append_lesson_content(original, "## Phần mới\nBổ sung.")
+
+        self.assertEqual(
+            updated,
+            "# Bài học\r\n\r\nĐoạn gốc có định dạng riêng.  \r\n\n## Phần mới\nBổ sung.",
+        )
+
     def test_file_study_markdown_normalizes_escaped_line_breaks_outside_code(self):
         markdown = "## Quy tắc\\nGiải thích\\n```python\\nprint('x')\\n```"
 
@@ -202,7 +250,12 @@ class StudySectionTests(unittest.TestCase):
             ), mock.patch.object(
                 learning_app,
                 "_call_gemini",
-                return_value="## Bài tập\nPhần mới\n===NOTES===\n- Ôn bài tập",
+                return_value=json.dumps({
+                    "action": "append",
+                    "target_section": "",
+                    "content": "## Bài tập\nPhần mới",
+                    "notes": "- Ôn bài tập",
+                }),
             ) as gemini_call:
                 learning_app._write_lessons([lesson])
                 with learning_app.app.test_client() as client:
@@ -213,11 +266,20 @@ class StudySectionTests(unittest.TestCase):
             self.assertTrue(result["notes_updated"])
             self.assertTrue(result["study_sections"][0]["learned"])
             self.assertEqual(result["study_sections"][1]["title"], "Bài tập")
+            self.assertEqual(
+                result["content"],
+                "## Cơ bản\nĐã học\n\n## Bài tập\nPhần mới",
+            )
             self.assertEqual(result["notes"], "- Ôn bài tập")
             sent_parts = gemini_call.call_args.args[2]
             self.assertTrue(any("Gemini giải thích phép chia động từ." in part.get("text", "") for part in sent_parts))
             self.assertIn(r"\(...\)", sent_parts[0]["text"])
             self.assertIn(r"\[...\]", sent_parts[0]["text"])
+            self.assertIn("không biên tập lại câu chữ", sent_parts[0]["text"])
+            self.assertEqual(
+                gemini_call.call_args.kwargs["response_json_schema"],
+                learning_app._lesson_generation_response_schema(),
+            )
 
     def test_imported_gemini_transcript_replaces_previous_copy_without_changing_chat(self):
         with tempfile.TemporaryDirectory() as temp_dir:
