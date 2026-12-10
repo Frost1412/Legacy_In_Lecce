@@ -390,6 +390,21 @@
             </div>
           </div>
           <div id="attachments-list" class="attachments-list"></div>
+          <section id="attachment-viewer" class="attachment-viewer hidden" aria-labelledby="attachment-viewer-title">
+            <div class="section-header-row attachment-viewer-header">
+              <div class="attachment-viewer-heading">
+                <h3 id="attachment-viewer-title">Xem tài liệu</h3>
+                <span id="attachment-viewer-status" class="attachment-viewer-status" role="status" aria-live="polite"></span>
+              </div>
+              <div class="attachment-viewer-actions">
+                <a id="attachment-viewer-download" class="btn btn-secondary btn-sm" href="#" download>Tải xuống</a>
+                <button id="btn-ask-gemini-about-file" class="btn btn-secondary btn-sm" type="button">Hỏi Gemini</button>
+                <button id="btn-close-attachment-viewer" class="btn btn-secondary btn-sm" type="button">Đóng bản xem</button>
+              </div>
+            </div>
+            <iframe id="attachment-viewer-frame" class="attachment-viewer-frame hidden" title="Bản xem file đính kèm"></iframe>
+            <pre id="attachment-viewer-text" class="attachment-viewer-text hidden"></pre>
+          </section>
         </section>
 
         <!-- Direct Gemini Chat & File Analysis on Web -->
@@ -672,20 +687,6 @@
         <button id="btn-update-gemini-transcript" class="btn btn-secondary" type="button">Nhập / cập nhật chat</button>
         <button id="btn-generate-from-gemini-transcript" class="btn btn-primary" type="button">Tạo / cập nhật bài học từ chat</button>
       </div>
-    </div>
-  </div>
-
-  <div id="attachment-viewer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="attachment-viewer-title">
-    <div class="modal-card modal-card-wide attachment-viewer-card">
-      <div class="section-header-row">
-        <h3 id="attachment-viewer-title">Xem tài liệu</h3>
-        <div class="attachment-viewer-actions">
-          <button id="btn-ask-gemini-about-file" class="btn btn-secondary btn-sm" type="button">Hỏi Gemini về file</button>
-          <button id="btn-close-attachment-viewer" class="btn btn-secondary btn-sm" type="button">Đóng</button>
-        </div>
-      </div>
-      <iframe id="attachment-viewer-frame" class="attachment-viewer-frame hidden" title="Trình đọc file"></iframe>
-      <pre id="attachment-viewer-text" class="attachment-viewer-text hidden"></pre>
     </div>
   </div>
 

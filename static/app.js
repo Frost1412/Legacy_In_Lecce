@@ -145,6 +145,8 @@
     showArchivedSections: false,
     attachmentPreviewUrl: "",
     previewedAttachmentId: "",
+    previewedLessonId: "",
+    attachmentPreviewRequestId: 0,
     geminiAttachmentIds: [],
     generationController: null,
     hasApiKey: false,
@@ -243,8 +245,10 @@
     attachmentsList: document.getElementById("attachments-list"),
     attachmentViewer: document.getElementById("attachment-viewer"),
     attachmentViewerTitle: document.getElementById("attachment-viewer-title"),
+    attachmentViewerStatus: document.getElementById("attachment-viewer-status"),
     attachmentViewerFrame: document.getElementById("attachment-viewer-frame"),
     attachmentViewerText: document.getElementById("attachment-viewer-text"),
+    attachmentViewerDownload: document.getElementById("attachment-viewer-download"),
     btnCloseAttachmentViewer: document.getElementById("btn-close-attachment-viewer"),
     btnAskGeminiAboutFile: document.getElementById("btn-ask-gemini-about-file"),
     geminiChatSection: document.getElementById("gemini-chat-section"),
@@ -372,11 +376,6 @@
       const idx = codeTokens.length;
       codeTokens.push(`<code>${code}</code>`);
       return `\u0000CODE${idx}\u0000`;
-    });
-    el.btnCloseAttachmentViewer.addEventListener("click", closeAttachmentPreview);
-    el.btnAskGeminiAboutFile.addEventListener("click", askGeminiAboutPreviewedFile);
-    el.attachmentViewer.addEventListener("click", (event) => {
-      if (event.target === el.attachmentViewer) closeAttachmentPreview();
     });
     el.sectionFilterButtons.forEach((button) => {
       button.addEventListener("click", () => {
@@ -855,6 +854,12 @@
 
   function renderAttachments(lesson) {
     const atts = lesson.attachments || [];
+    if (
+      state.previewedAttachmentId &&
+      (state.previewedLessonId !== lesson.id || !atts.some((att) => att.id === state.previewedAttachmentId))
+    ) {
+      closeAttachmentPreview();
+    }
     el.attachmentsList.innerHTML = "";
     if (atts.length === 0) {
       el.attachmentsList.innerHTML = `<p class="attachments-empty">Chưa có file nào đính kèm. Hỗ trợ xem PDF, DOCX, XLSX, PPTX, ảnh và các file văn bản thông dụng; Gemini có thể đọc file để trả lời câu hỏi.</p>`;
@@ -916,11 +921,19 @@
 
   async function openAttachmentPreview(lesson, attachment) {
     const url = `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(attachment.id)}/preview`;
+    const requestId = ++state.attachmentPreviewRequestId;
     state.previewedAttachmentId = attachment.id;
+    state.previewedLessonId = lesson.id;
     el.attachmentViewerTitle.textContent = attachment.filename;
+    el.attachmentViewerStatus.textContent = "Đang tải bản xem...";
     el.attachmentViewerFrame.classList.add("hidden");
+    el.attachmentViewerFrame.src = "about:blank";
     el.attachmentViewerText.classList.add("hidden");
+    el.attachmentViewerText.textContent = "";
     el.attachmentViewer.classList.remove("hidden");
+    el.attachmentViewerDownload.href = `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(attachment.id)}?download=1`;
+    el.attachmentViewerDownload.setAttribute("download", attachment.filename);
+    el.attachmentViewer.scrollIntoView({ behavior: "smooth", block: "nearest" });
     if (state.attachmentPreviewUrl) {
       URL.revokeObjectURL(state.attachmentPreviewUrl);
       state.attachmentPreviewUrl = "";
@@ -932,26 +945,37 @@
         const error = await response.json().catch(() => ({}));
         throw new Error(error.error || "Không thể mở file.");
       }
+      if (requestId !== state.attachmentPreviewRequestId) return;
       if ((response.headers.get("content-type") || "").includes("application/json")) {
         const data = await response.json();
+        if (requestId !== state.attachmentPreviewRequestId) return;
         el.attachmentViewerText.textContent = data.text || "Tài liệu không có nội dung văn bản.";
         el.attachmentViewerText.classList.remove("hidden");
       } else {
         const blob = await response.blob();
+        if (requestId !== state.attachmentPreviewRequestId) return;
         state.attachmentPreviewUrl = URL.createObjectURL(blob);
         el.attachmentViewerFrame.src = state.attachmentPreviewUrl;
         el.attachmentViewerFrame.classList.remove("hidden");
       }
+      el.attachmentViewerStatus.textContent = "";
     } catch (error) {
-      el.attachmentViewer.classList.add("hidden");
+      if (requestId !== state.attachmentPreviewRequestId) return;
+      el.attachmentViewerStatus.textContent = error.message || "Không thể mở file.";
       showToast(error.message || "Không thể mở file.");
     }
   }
 
   function closeAttachmentPreview() {
+    state.attachmentPreviewRequestId += 1;
     el.attachmentViewer.classList.add("hidden");
     el.attachmentViewerFrame.src = "about:blank";
+    el.attachmentViewerText.textContent = "";
+    el.attachmentViewerStatus.textContent = "";
+    el.attachmentViewerDownload.removeAttribute("href");
+    el.attachmentViewerDownload.removeAttribute("download");
     state.previewedAttachmentId = "";
+    state.previewedLessonId = "";
     if (state.attachmentPreviewUrl) {
       URL.revokeObjectURL(state.attachmentPreviewUrl);
       state.attachmentPreviewUrl = "";
@@ -973,7 +997,6 @@
     if (!el.geminiPromptInput.value.trim()) {
       el.geminiPromptInput.value = `Hãy phân tích nội dung file "${attachment.filename}" và giải thích các ý chính bằng tiếng Việt.`;
     }
-    closeAttachmentPreview();
     el.geminiChatSection.scrollIntoView({ behavior: "smooth", block: "center" });
     el.geminiPromptInput.focus();
   }
@@ -2399,6 +2422,8 @@
 
     // Attachments
     el.btnUploadAttachment.addEventListener("click", () => el.attachmentFileInput.click());
+    el.btnCloseAttachmentViewer.addEventListener("click", closeAttachmentPreview);
+    el.btnAskGeminiAboutFile.addEventListener("click", askGeminiAboutPreviewedFile);
     el.attachmentFileInput.addEventListener("change", (e) => {
       if (e.target.files.length > 0) {
         uploadLessonFiles(Array.from(e.target.files));

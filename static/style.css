@@ -882,13 +882,33 @@ body.sidebar-collapsed .sidebar {
   font-size: 0.84rem;
 }
 
-.attachment-viewer-card {
-  width: min(1000px, calc(100vw - 32px));
-  max-width: 1000px;
+.attachment-viewer {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-app);
 }
 
-.attachment-viewer-card .section-header-row {
-  margin-bottom: 14px;
+.attachment-viewer-header {
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.attachment-viewer-heading {
+  min-width: 0;
+}
+
+.attachment-viewer-heading h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.attachment-viewer-status {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.84rem;
 }
 
 .attachment-viewer-actions {
@@ -925,7 +945,8 @@ body.sidebar-collapsed .sidebar {
 .attachment-viewer-frame,
 .attachment-viewer-text {
   width: 100%;
-  height: min(72vh, 760px);
+  height: min(72vh, 820px);
+  min-height: 420px;
   margin: 0;
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -1495,10 +1516,6 @@ body.sidebar-collapsed .sidebar {
 
 .modal-card-wide {
   max-width: 560px;
-}
-
-.modal-card-wide.attachment-viewer-card {
-  max-width: 1000px;
 }
 
 /* Modern SVG Icons */
