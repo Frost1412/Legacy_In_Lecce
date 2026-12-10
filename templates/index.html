@@ -41,6 +41,18 @@
         </button>
       </div>
 
+      <div id="system-media-widget" class="system-media-widget" aria-label="Nhạc đang phát trên máy" aria-live="polite">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+        <div class="system-media-copy">
+          <span id="system-media-title" class="system-media-title">Đang kiểm tra media…</span>
+          <span id="system-media-details" class="system-media-details">Windows Media</span>
+        </div>
+      </div>
+
       <!-- Font Size Switcher -->
       <div class="segmented-control" role="group" aria-label="Cỡ chữ">
         <span class="control-label">Cỡ chữ</span>
@@ -391,6 +403,33 @@
             </button>
           </div>
         </div>
+
+        <nav id="lesson-reading-progress" class="lesson-reading-progress hidden" aria-label="Tiến độ đọc bài học">
+          <div class="lesson-reading-progress-heading">
+            <div class="lesson-reading-progress-title">
+              <small>LỘ TRÌNH · FOLIO</small>
+              <span id="lesson-reading-progress-current">Hành trình bài học</span>
+            </div>
+            <strong id="lesson-reading-progress-value">0%</strong>
+          </div>
+          <div id="lesson-reading-progress-track" class="lesson-reading-progress-track" role="progressbar" aria-label="Phần trăm bài học đã đọc" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal">
+            <span id="lesson-reading-progress-fill"></span>
+          </div>
+          <div id="lesson-reading-progress-milestones" class="lesson-reading-progress-milestones"></div>
+          <div class="lesson-reading-progress-sideinfo" aria-live="polite">
+            <div class="lesson-reading-progress-active">
+              <small>ĐANG ĐỌC</small>
+              <strong id="lesson-reading-progress-step">01 / 01</strong>
+              <span id="lesson-reading-progress-active-label">Bắt đầu</span>
+            </div>
+            <div class="lesson-reading-progress-divider" aria-hidden="true"><span>✦</span></div>
+            <div class="lesson-reading-progress-next">
+              <small>TIẾP THEO</small>
+              <span id="lesson-reading-progress-next-label">Hoàn thành bài học</span>
+            </div>
+            <div class="lesson-reading-progress-colophon" aria-hidden="true">STUDIUM · CONTINUA</div>
+          </div>
+        </nav>
 
         <header class="lesson-header">
           <h1 id="read-title" class="lesson-title"></h1>
@@ -887,7 +926,7 @@
       <div class="question-set-options">
         <div class="form-group">
           <label for="question-set-count">Số câu</label>
-          <input id="question-set-count" type="number" min="3" max="20" value="10" required />
+          <input id="question-set-count" type="number" min="3" max="20" value="5" required />
         </div>
         <div class="form-group">
           <label for="question-set-difficulty">Mức độ</label>

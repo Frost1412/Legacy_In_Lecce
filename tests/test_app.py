@@ -1,7 +1,9 @@
 import io
 import json
 import os
+import sys
 import tempfile
+import types
 import unittest
 import zipfile
 from unittest import mock
@@ -198,6 +200,33 @@ class StudySectionTests(unittest.TestCase):
             "Nội dung bài học",
         )
 
+    def test_docx_rejects_oversized_xml_before_reading_it(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr(
+                "word/document.xml",
+                b"x" * (learning_app.MAX_OFFICE_XML_BYTES + 1),
+            )
+
+        with self.assertRaisesRegex(learning_app.OfficeArchiveLimitError, "vượt giới hạn"):
+            learning_app._extract_office_text("large.docx", buffer.getvalue())
+
+    def test_office_archive_limits_reject_too_many_entries_and_uncompressed_data(self):
+        many_entries = io.BytesIO()
+        with zipfile.ZipFile(many_entries, "w") as archive:
+            archive.writestr("word/document.xml", "<document/>")
+            archive.writestr("extra.xml", "<extra/>")
+        with mock.patch.object(learning_app, "MAX_OFFICE_ARCHIVE_ENTRIES", 1):
+            with self.assertRaisesRegex(learning_app.OfficeArchiveLimitError, "quá nhiều"):
+                learning_app._extract_office_text("lesson.docx", many_entries.getvalue())
+
+        oversized_archive = io.BytesIO()
+        with zipfile.ZipFile(oversized_archive, "w") as archive:
+            archive.writestr("word/document.xml", "<document/>")
+        with mock.patch.object(learning_app, "MAX_OFFICE_UNCOMPRESSED_BYTES", 4):
+            with self.assertRaisesRegex(learning_app.OfficeArchiveLimitError, "giải nén"):
+                learning_app._extract_office_text("lesson.docx", oversized_archive.getvalue())
+
     def test_xlsx_text_is_extracted(self):
         sheet_xml = (
             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -212,6 +241,230 @@ class StudySectionTests(unittest.TestCase):
             learning_app._extract_office_text("lesson.xlsx", buffer.getvalue()),
             "Môn học | 42",
         )
+
+    def test_system_media_endpoint_returns_current_track_metadata(self):
+        media = {
+            "title": "Bài nhạc",
+            "artist": "Nghệ sĩ",
+            "source": "Spotify",
+            "status": "playing",
+        }
+        with mock.patch.object(
+            learning_app, "os", types.SimpleNamespace(name="nt")
+        ), mock.patch.object(
+            learning_app,
+            "_read_windows_media_session",
+            return_value=media,
+        ):
+            with learning_app.app.test_client() as client:
+                response = client.get("/api/system-media")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "available": True,
+            "has_session": True,
+            **media,
+        })
+
+    def test_system_media_endpoint_reports_when_no_session_is_active(self):
+        with mock.patch.object(
+            learning_app, "os", types.SimpleNamespace(name="nt")
+        ), mock.patch.object(
+            learning_app,
+            "_read_windows_media_session",
+            return_value=None,
+        ):
+            with learning_app.app.test_client() as client:
+                response = client.get("/api/system-media")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json(),
+            {"available": True, "has_session": False},
+        )
+
+    def test_system_media_endpoint_explains_missing_windows_dependency(self):
+        with mock.patch.object(
+            learning_app, "os", types.SimpleNamespace(name="nt")
+        ), mock.patch.object(
+            learning_app,
+            "_read_windows_media_session",
+            side_effect=ModuleNotFoundError("No module named 'winrt'"),
+        ):
+            with learning_app.app.test_client() as client:
+                response = client.get("/api/system-media")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("start_learning_master.bat", response.get_json()["message"])
+
+    def test_file_study_timeout_keeps_source_file_and_lesson_unchanged(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            uploads_dir = os.path.join(data_dir, "uploads")
+            lesson_upload_dir = os.path.join(uploads_dir, "lesson-1")
+            os.makedirs(lesson_upload_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            source_path = os.path.join(lesson_upload_dir, "att-1.pdf")
+            with open(source_path, "wb") as file:
+                file.write(b"%PDF-1.4 source")
+            lesson = {
+                "id": "lesson-1",
+                "title": "Bài học từ file",
+                "content": "",
+                "attachments": [{
+                    "id": "att-1",
+                    "filename": "source.pdf",
+                    "stored_name": "att-1.pdf",
+                    "mime_type": "application/pdf",
+                }],
+            }
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=uploads_dir,
+                FILE_STUDY_DIR=os.path.join(data_dir, "file_study_sessions"),
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app,
+                "_read_config",
+                return_value={"gemini_api_key": "test-key", "gemini_model": "test-model"},
+            ), mock.patch.object(
+                learning_app,
+                "_call_gemini",
+                side_effect=TimeoutError,
+            ) as gemini_call:
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/file-study",
+                        json={"attachment_id": "att-1", "question_count": 3},
+                    )
+                stored_lesson = learning_app._read_lessons()[0]
+
+            gemini_call.assert_called_once()
+            self.assertEqual(response.status_code, 504)
+            self.assertIn("5 phút", response.get_json()["error"])
+            self.assertTrue(os.path.exists(source_path))
+            self.assertNotIn("file_study", stored_lesson)
+            self.assertEqual(stored_lesson["attachments"][0]["id"], "att-1")
+
+    def test_windows_media_reader_skips_empty_current_session_and_finds_playing_track(self):
+        class FakeSession:
+            def __init__(self, app_id, status, properties):
+                self.source_app_user_model_id = app_id
+                self.status = status
+                self.properties = properties
+
+            def get_playback_info(self):
+                return types.SimpleNamespace(
+                    playback_status=types.SimpleNamespace(name=self.status)
+                )
+
+            async def try_get_media_properties_async(self):
+                return self.properties
+
+        empty_current = FakeSession("Browser.exe", "PAUSED", None)
+        spotify = FakeSession(
+            "Spotify.exe",
+            "PLAYING",
+            types.SimpleNamespace(
+                title="Full Moon Full Life",
+                artist="Azumi Takahashi",
+                album_artist="",
+            ),
+        )
+        manager = types.SimpleNamespace(
+            get_current_session=lambda: empty_current,
+            get_sessions=lambda: [empty_current, spotify],
+        )
+
+        class FakeSessionManager:
+            @staticmethod
+            async def request_async():
+                return manager
+
+        packages = {
+            "winsdk": types.ModuleType("winsdk"),
+            "winsdk.windows": types.ModuleType("winsdk.windows"),
+            "winsdk.windows.media": types.ModuleType("winsdk.windows.media"),
+            "winsdk.windows.media.control": types.ModuleType(
+                "winsdk.windows.media.control"
+            ),
+        }
+        for package in packages.values():
+            package.__path__ = []
+        packages["winsdk.windows.media.control"].GlobalSystemMediaTransportControlsSessionManager = FakeSessionManager
+
+        with mock.patch.dict(sys.modules, packages):
+            media = learning_app._read_windows_media_session()
+
+        self.assertEqual(media, {
+            "title": "Full Moon Full Life",
+            "artist": "Azumi Takahashi",
+            "source": "Spotify",
+            "status": "playing",
+        })
+
+    def test_bookmark_endpoint_persists_position_for_each_lesson(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            os.makedirs(data_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            config_file = os.path.join(temp_dir, "config.json")
+            lesson = {
+                "id": "lesson-1",
+                "title": "Bài học",
+                "content": "",
+                "attachments": [],
+                "chat_history": [],
+            }
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                CONFIG_FILE=config_file,
+                UPLOAD_DIR=os.path.join(data_dir, "uploads"),
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "legacy.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "legacy-uploads"),
+            ):
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/stats/bookmark",
+                        json={"lesson_id": "lesson-1", "scroll": 345},
+                    )
+                    lessons_response = client.get("/api/lessons")
+                    invalid_position = client.post(
+                        "/api/stats/bookmark",
+                        json={"lesson_id": "lesson-1", "scroll": "invalid"},
+                    )
+                    unknown_lesson = client.post(
+                        "/api/stats/bookmark",
+                        json={"lesson_id": "missing", "scroll": 100},
+                    )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.get_json()["lesson_bookmark"], 345)
+            self.assertEqual(
+                lessons_response.get_json()["lesson_bookmarks"],
+                {"lesson-1": 345},
+            )
+            self.assertEqual(invalid_position.status_code, 400)
+            self.assertEqual(unknown_lesson.status_code, 404)
+
+    def test_read_config_migrates_legacy_bookmark(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config_file = os.path.join(temp_dir, "config.json")
+            with open(config_file, "w", encoding="utf-8") as file:
+                json.dump({"last_lesson_id": "lesson-old", "last_scroll": 240}, file)
+
+            with mock.patch.object(learning_app, "CONFIG_FILE", config_file):
+                config = learning_app._read_config()
+
+        self.assertEqual(config["lesson_bookmarks"], {"lesson-old": 240})
 
     def test_generated_update_preserves_progress_and_saves_notes(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -614,6 +867,8 @@ class StudySectionTests(unittest.TestCase):
                     self.assertIn("không dựa vào tên file", prompt)
                     self.assertIn("Không viết kiểu tóm tắt vài gạch đầu dòng", prompt)
                     self.assertIn("định nghĩa mọi ký hiệu", prompt)
+                    self.assertIn("tối đa khoảng 1.600 từ", prompt)
+                    self.assertIn("Tạo đúng 3 câu trắc nghiệm", prompt)
                     self.assertEqual(
                         gemini_call.call_args.kwargs["response_mime_type"],
                         "application/json",

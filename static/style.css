@@ -4806,6 +4806,425 @@ body {
   position: relative;
 }
 
+.lesson-reading-progress {
+  --reading-progress: 0%;
+  position: sticky;
+  top: 8px;
+  z-index: 24;
+  margin: -4px 0 18px;
+  padding: 10px 12px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 42%, var(--border-color));
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent-gold) 9%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg-surface) 96%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), inset 0 0 0 3px color-mix(in srgb, var(--accent-gold) 7%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.lesson-reading-progress-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 9px;
+  color: var(--text-secondary);
+}
+
+.lesson-reading-progress-title {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.lesson-reading-progress-heading small {
+  color: var(--accent-gold);
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.lesson-reading-progress-heading span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+
+.lesson-reading-progress-heading strong {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 58%, var(--border-color));
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-gold) 15%, var(--bg-surface)), var(--bg-surface));
+  color: var(--accent-gold);
+  font-family: var(--font-display);
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-gold) 8%, transparent);
+}
+
+.lesson-reading-progress-track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-muted) 24%, transparent);
+}
+
+.lesson-reading-progress-track span {
+  display: block;
+  width: var(--reading-progress);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-gold) 58%, var(--accent)), var(--accent-gold));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-gold) 58%, transparent);
+  transition: width 220ms ease-out, height 220ms ease-out;
+}
+
+.lesson-reading-progress-milestones {
+  position: relative;
+  height: 16px;
+  margin-top: 4px;
+  counter-reset: reading-step;
+}
+
+.lesson-reading-progress-milestone {
+  counter-increment: reading-step;
+  position: absolute;
+  top: 50%;
+  left: var(--milestone-progress);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  transform: translate(-50%, -50%);
+}
+
+.lesson-reading-progress-milestone span {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  z-index: 1;
+  display: none;
+  width: max-content;
+  max-width: 220px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  line-height: 1.3;
+  white-space: normal;
+  transform: translateX(-50%);
+}
+
+.lesson-reading-progress-milestone:hover span,
+.lesson-reading-progress-milestone:focus-visible span {
+  display: block;
+}
+
+.lesson-reading-progress-milestone::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 17px;
+  height: 17px;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 48%, var(--text-muted));
+  border-radius: 50% 50% 2px 50%;
+  background: var(--bg-surface);
+  content: "";
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: background-color 160ms ease, box-shadow 160ms ease, scale 160ms ease;
+}
+
+.lesson-reading-progress-milestone::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: var(--text-secondary);
+  content: counter(reading-step, upper-roman);
+  font-family: var(--font-display);
+  font-size: 0.48rem;
+  font-weight: 700;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.lesson-reading-progress-milestone.passed {
+  color: var(--text-primary);
+}
+
+.lesson-reading-progress-milestone.passed::before {
+  border-color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 27%, var(--bg-surface));
+}
+
+.lesson-reading-progress-milestone.passed::after {
+  color: var(--accent-gold);
+}
+
+.lesson-reading-progress-milestone.current {
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.lesson-reading-progress-milestone.current::before {
+  background: color-mix(in srgb, var(--accent-gold) 20%, var(--bg-surface));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-gold) 14%, transparent), 0 0 12px color-mix(in srgb, var(--accent-gold) 32%, transparent);
+  scale: 1.15;
+}
+
+.lesson-reading-progress-milestone.current::after {
+  color: var(--accent-gold);
+}
+
+.lesson-reading-progress-milestone:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -1px;
+}
+
+.lesson-reading-progress.is-vertical {
+  position: fixed;
+  top: 76px;
+  width: 204px;
+  margin: 0;
+  padding: 15px 14px 18px;
+  border-radius: 8px 8px 3px 3px;
+  background:
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent-gold) 13%, transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 98%, var(--accent-gold)), var(--bg-surface));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24), inset 0 0 0 3px color-mix(in srgb, var(--accent-gold) 7%, transparent);
+}
+
+.lesson-reading-progress.is-vertical::before,
+.lesson-reading-progress.is-vertical::after {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  color: var(--accent-gold);
+  font-family: var(--font-display);
+  line-height: 1;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.lesson-reading-progress.is-vertical::before {
+  top: 4px;
+  content: "✦";
+  font-size: 0.7rem;
+}
+
+.lesson-reading-progress.is-vertical::after {
+  bottom: 3px;
+  content: "✦";
+  font-size: 0.55rem;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-heading {
+  align-items: center;
+  gap: 12px;
+  margin: 0 2px 10px;
+  text-align: left;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-title {
+  justify-items: start;
+  gap: 5px;
+  padding-top: 1px;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-heading small {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-heading span {
+  display: -webkit-box;
+  max-height: 2.6em;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-heading strong {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  font-size: 0.82rem;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-track {
+  position: absolute;
+  top: 107px;
+  bottom: 28px;
+  left: 20px;
+  width: 3px;
+  height: auto;
+  overflow: visible;
+  background: color-mix(in srgb, var(--accent-gold) 24%, var(--border-color));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg-surface) 88%, transparent);
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-track span {
+  width: 100%;
+  height: var(--reading-progress);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent-gold), color-mix(in srgb, var(--accent-gold) 58%, var(--accent)));
+  transition: height 160ms ease-out;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestones {
+  position: absolute;
+  inset: 107px 4px 28px 0;
+  display: block;
+  height: auto;
+  margin: 0;
+  counter-reset: reading-step;
+  overflow: visible;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone {
+  position: absolute;
+  top: var(--milestone-progress);
+  left: 0;
+  width: 42px;
+  height: auto;
+  padding: 2px 2px 2px 30px;
+  overflow: visible;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  text-align: left;
+  text-overflow: clip;
+  white-space: normal;
+  transform: translateY(-50%);
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone span {
+  position: absolute;
+  top: 50%;
+  left: 34px;
+  max-width: 180px;
+  transform: translateY(-50%);
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone::before {
+  top: 50%;
+  left: 15px;
+  transform: translate(-50%, -50%);
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone::after {
+  top: 50%;
+  left: 15px;
+}
+
+.lesson-reading-progress-sideinfo {
+  display: none;
+}
+
+.lesson-reading-progress.is-vertical .lesson-reading-progress-sideinfo {
+  position: absolute;
+  inset: 112px 13px 31px 53px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--accent-gold) 25%, var(--border-color));
+  pointer-events: none;
+}
+
+.lesson-reading-progress-active,
+.lesson-reading-progress-next {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.lesson-reading-progress-sideinfo small {
+  color: var(--accent-gold);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.lesson-reading-progress-active strong {
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+
+.lesson-reading-progress-active span,
+.lesson-reading-progress-next span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.lesson-reading-progress-next span {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.lesson-reading-progress-divider {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-gold);
+  font-family: var(--font-display);
+}
+
+.lesson-reading-progress-divider::before,
+.lesson-reading-progress-divider::after {
+  width: 18px;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent-gold) 38%, var(--border-color));
+  content: "";
+}
+
+.lesson-reading-progress-divider span {
+  font-size: 0.7rem;
+}
+
+.lesson-reading-progress-colophon {
+  margin-top: auto;
+  color: color-mix(in srgb, var(--accent-gold) 68%, var(--text-muted));
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+}
+
+.lesson-reading-progress.progress-outside-article {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .lesson-view::before {
   position: absolute;
   top: 14px;
@@ -4841,5 +5260,59 @@ body {
   .lesson-item,
   .btn-secondary {
     transition: none;
+  }
+}
+
+.system-media-widget {
+  display: flex;
+  min-width: 150px;
+  max-width: 220px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 34%, var(--border-color));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--royal-ink) 8%, var(--bg-surface));
+  color: var(--accent-gold);
+}
+
+.system-media-widget > .icon {
+  flex: 0 0 auto;
+}
+
+.system-media-copy {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.system-media-title,
+.system-media-details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-media-title {
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.system-media-details {
+  color: var(--text-muted);
+  font-size: 0.61rem;
+}
+
+@media (max-width: 1100px) {
+  .system-media-widget {
+    min-width: 118px;
+    max-width: 170px;
+  }
+}
+
+@media (max-width: 720px) {
+  .system-media-widget {
+    max-width: 145px;
   }
 }
