@@ -16,11 +16,12 @@ import uuid
 import zipfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from typing import NoReturn
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def _bootstrap_direct_run() -> None:
+def _bootstrap_direct_run() -> NoReturn:
     venv_dir = os.path.join(BASE_DIR, ".venv")
     if os.name == "nt":
         venv_python = os.path.join(venv_dir, "Scripts", "python.exe")
@@ -111,6 +112,7 @@ GEMINI_BINARY_MIMES = {
     "image/webp",
     "image/gif",
 }
+FILE_STUDY_GEMINI_TIMEOUT_SECONDS = 120
 
 
 def _now_iso() -> str:
@@ -1052,6 +1054,7 @@ def _call_gemini(
     response_mime_type: str | None = None,
     response_json_schema: dict | None = None,
     max_output_tokens: int | None = None,
+    timeout_seconds: int = 35,
 ) -> str:
     request_body: dict[str, object] = {"contents": [{"parts": parts}]}
     generation_config: dict[str, object] = {}
@@ -1073,7 +1076,7 @@ def _call_gemini(
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=35) as resp:
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
     candidates_to_try = [model] if model and not _is_tts_model(model) else []
@@ -1289,6 +1292,18 @@ def _file_study_response_schema(available_categories: list[str]) -> dict:
     }
 
 
+def _normalize_file_study_markdown(markdown: str) -> str:
+    parts = re.split(r"(```[\s\S]*?```)", markdown)
+    for index in range(0, len(parts), 2):
+        parts[index] = (
+            parts[index]
+            .replace("\\r\\n", "\n")
+            .replace("\\n", "\n")
+            .replace("\\r", "\n")
+        )
+    return "".join(parts)
+
+
 @app.route("/api/lessons/<lesson_id>/file-study", methods=["POST"])
 def create_file_study(lesson_id: str):
     cfg = _read_config()
@@ -1353,6 +1368,7 @@ def create_file_study(lesson_id: str):
             response_mime_type="application/json",
             response_json_schema=_file_study_response_schema(available_categories),
             max_output_tokens=8192,
+            timeout_seconds=FILE_STUDY_GEMINI_TIMEOUT_SECONDS,
         )
         if not response_text:
             return jsonify({"error": "Gemini không trả về nội dung ôn tập."}), 502
@@ -1361,7 +1377,9 @@ def create_file_study(lesson_id: str):
         subject = str(generated.get("subject", "")).strip()
         topic = str(generated.get("topic", "")).strip()
         summary = str(generated.get("summary", "")).strip()
-        theory = str(generated.get("theory_markdown", "")).strip()
+        theory = _normalize_file_study_markdown(
+            str(generated.get("theory_markdown", "")).strip()
+        )
         document_type = str(generated.get("document_type", "unknown")).strip().lower()
         category = _match_file_category(generated.get("category"), available_categories)
         raw_questions = generated.get("questions")

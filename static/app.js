@@ -709,6 +709,19 @@
     });
   }
 
+  function normalizeFileStudyMarkdown(markdown) {
+    return String(markdown || "")
+      .split(/(```[\s\S]*?```)/)
+      .map((part, index) => {
+        if (index % 2 === 1) return part;
+        return part
+          .replace(/\\r\\n/g, "\n")
+          .replace(/\\n/g, "\n")
+          .replace(/\\r/g, "\n");
+      })
+      .join("");
+  }
+
   function formatDate(isoStr) {
     if (!isoStr) return "";
     const d = new Date(isoStr);
@@ -1949,7 +1962,7 @@
     el.fileStudySubject.textContent = study.subject || "Chưa xác định môn học";
     el.fileStudyCategory.textContent = study.category || "Chưa ghép lĩnh vực";
     el.fileStudySourceName.textContent = study.source_filename || "";
-    renderMarkdownInto(el.fileStudyTheory, study.theory_markdown || "");
+    renderMarkdownInto(el.fileStudyTheory, normalizeFileStudyMarkdown(study.theory_markdown));
 
     const result = study.result;
     const showQuiz = state.fileStudyQuizSessionId === study.session_id;
