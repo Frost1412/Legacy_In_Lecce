@@ -410,6 +410,7 @@ class StudySectionTests(unittest.TestCase):
         generated = {
             "title": "Tiếng Ý - Presente indicativo",
             "subject": "Tiếng Ý",
+            "category": "Multidimensional",
             "document_type": "theory",
             "topic": "Chia động từ bất quy tắc ở thì hiện tại",
             "summary": "Tài liệu trình bày cách chia một số động từ bất quy tắc.",
@@ -452,7 +453,11 @@ class StudySectionTests(unittest.TestCase):
             ), mock.patch.object(
                 learning_app,
                 "_read_config",
-                return_value={"gemini_api_key": "test-key", "gemini_model": "test-model"},
+                return_value={
+                    "gemini_api_key": "test-key",
+                    "gemini_model": "test-model",
+                    "subjects": ["Multidimensional", "Coding per data"],
+                },
             ), mock.patch.object(
                 learning_app,
                 "_call_gemini",
@@ -474,10 +479,19 @@ class StudySectionTests(unittest.TestCase):
                     study = response.get_json()["study"]
                     self.assertEqual(study["topic"], generated["topic"])
                     self.assertEqual(study["document_type"], "theory")
+                    self.assertEqual(study["category"], "Multidimensional")
                     self.assertNotIn("correct_index", study["questions"][0])
-                    self.assertIn("không suy đoán từ tên file", gemini_call.call_args.args[2][1]["text"])
+                    prompt = gemini_call.call_args.args[2][1]["text"]
+                    self.assertIn('"Multidimensional"', prompt)
+                    self.assertIn('"Coding per data"', prompt)
+                    self.assertIn("không dựa vào tên file", prompt)
+                    self.assertIn("Không viết kiểu tóm tắt vài gạch đầu dòng", prompt)
+                    self.assertIn("định nghĩa mọi ký hiệu", prompt)
                     stored_after_generation = learning_app._read_lessons()[0]
                     self.assertEqual(stored_after_generation["title"], generated["title"])
+                    self.assertEqual(stored_after_generation["tags"], ["Multidimensional"])
+                    self.assertEqual(stored_after_generation["attachments"][0]["ai_category"], "Multidimensional")
+                    self.assertEqual(stored_after_generation["attachments"][0]["ai_document_type"], "theory")
                     self.assertNotIn("correct_index", stored_after_generation["file_study"]["questions"][0])
 
                     grade_response = client.post(
@@ -524,6 +538,80 @@ class StudySectionTests(unittest.TestCase):
 
             self.assertEqual(response.status_code, 400)
             self.assertIn("trả lời đầy đủ", response.get_json()["error"])
+
+    def test_attachment_classification_uses_current_categories_and_rejects_new_ones(self):
+        classified = {
+            "subject": "Data science",
+            "category": "statistics",
+            "document_type": "exercise",
+            "topic": "Phân cụm dữ liệu",
+            "summary": "Bài tập yêu cầu phân tích các cụm trong bộ dữ liệu.",
+        }
+        invented_category = dict(classified, category="New field")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            uploads_dir = os.path.join(data_dir, "uploads")
+            lesson_upload_dir = os.path.join(uploads_dir, "lesson-1")
+            os.makedirs(lesson_upload_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            with open(os.path.join(lesson_upload_dir, "att-1.txt"), "w", encoding="utf-8") as file:
+                file.write("Esercizi di clustering")
+            lesson = {
+                "id": "lesson-1",
+                "title": "Materiale",
+                "tags": ["Tài liệu"],
+                "file_lesson": True,
+                "attachments": [{
+                    "id": "att-1",
+                    "filename": "file_123.txt",
+                    "stored_name": "att-1.txt",
+                    "mime_type": "text/plain",
+                    "uploaded_at": "2026-12-10T12:00:00+01:00",
+                }],
+            }
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=uploads_dir,
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app,
+                "_read_config",
+                return_value={
+                    "gemini_api_key": "test-key",
+                    "gemini_model": "test-model",
+                    "subjects": ["Statistics", "Machine Learning"],
+                },
+            ), mock.patch.object(
+                learning_app,
+                "_call_gemini",
+                side_effect=[json.dumps(classified), json.dumps(invented_category)],
+            ) as gemini_call:
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/attachments/att-1/classify",
+                    )
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response.get_json()["category"], "Statistics")
+                    prompt = gemini_call.call_args.args[2][1]["text"]
+                    self.assertIn('"Statistics"', prompt)
+                    self.assertIn('"Machine Learning"', prompt)
+                    stored = learning_app._read_lessons()[0]
+                    self.assertEqual(stored["tags"], ["Statistics"])
+                    self.assertEqual(stored["attachments"][0]["ai_document_type"], "exercise")
+
+                    response = client.post(
+                        "/api/lessons/lesson-1/attachments/att-1/classify",
+                    )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIsNone(response.get_json()["category"])
+                self.assertIsNone(learning_app._read_lessons()[0]["attachments"][0]["ai_category"])
 
     def test_generation_timeout_returns_error_without_changing_lesson(self):
         with tempfile.TemporaryDirectory() as temp_dir:

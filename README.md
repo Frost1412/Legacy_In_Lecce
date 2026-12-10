@@ -10,7 +10,9 @@
 - Nhập toàn bộ đoạn chat đã sao chép từ Gemini.com để xem trong app; nhập lại để thay bản cũ, rồi dùng đoạn chat làm nguồn tạo/cập nhật bài học.
 - Theo dõi từng phần học với trạng thái **Đã học / Chưa học**; có thể gỡ phần đã học khỏi nội dung mà vẫn giữ tiến độ, rồi khôi phục khi cần.
 - Tạo bài học riêng từ file, xem PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản ngay trên trang; phân tích từng file, tạo bài học chỉ từ file được chọn, hoặc tạo bộ câu hỏi theo dạng lý thuyết/bài tập/kết hợp với số lượng và độ khó tùy chọn.
-- Tạo lộ trình học trực tiếp từ file: AI nhận diện chủ đề/môn học từ nội dung thay vì tên file, giải thích lý thuyết trước, sau đó mở bài trắc nghiệm tương tác; người học nộp bài mới thấy điểm, đáp án và giải thích. Cần cấu hình Gemini API Key.
+- Tạo lộ trình học trực tiếp từ file: AI nhận diện chủ đề/môn học từ nội dung thay vì tên file, soạn bài giảng có giải thích khái niệm, thuật ngữ, công thức, quy trình, ví dụ từng bước và lỗi thường gặp, rồi mới mở bài trắc nghiệm tương tác; người học nộp bài mới thấy điểm, đáp án và giải thích. Cần cấu hình Gemini API Key.
+- Khi có Gemini API Key, file đính kèm mới được AI nhận diện lĩnh vực và loại tài liệu ngay sau khi tải lên; file đã lưu có thể được nhận diện lại. AI chỉ ghép với lĩnh vực/môn học hiện có trong danh mục của bạn; khi thêm lĩnh vực mới, danh mục mới được dùng cho lần nhận diện tiếp theo.
+- Thư viện tài liệu lọc theo lĩnh vực, loại nội dung và ngày/tháng tải lên, đồng thời cho mở, học hoặc xóa file.
 - Dùng Gemini để soạn/cập nhật nội dung bài học từ các file đã lưu; câu trả lời chat có thể chèn thủ công vào nội dung hoặc ghi chú.
 - Trang chào mừng trình bày tranh trước danh ngôn; ảnh tranh và chân dung được tải trực tiếp từ Wikimedia Commons, kèm liên kết nguồn trích dẫn và tác giả. Cần có internet để tải ảnh; khi ảnh lỗi, giao diện sẽ hiển thị phương án dự phòng.
 - Đồng hồ tập trung, thống kê tiến độ, chế độ sáng/tối, cỡ chữ và sao lưu bài học.

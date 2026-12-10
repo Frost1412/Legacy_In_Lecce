@@ -92,6 +92,9 @@
         <button id="btn-create-exercises-from-file" class="btn btn-secondary btn-full btn-exercise-file" type="button" title="Tải tài liệu lên, để AI đọc và tự tạo bộ bài tập hoặc câu hỏi từ nội dung file">
           ✦ Tạo bài tập từ file
         </button>
+        <button id="btn-open-material-library" class="btn btn-secondary btn-full" type="button">
+          Kho tài liệu <span id="material-library-count" class="material-library-count">0</span>
+        </button>
       </div>
 
       <div class="sidebar-search">
@@ -99,18 +102,18 @@
         <input
           id="search-input"
           type="search"
-          placeholder="Tìm tiêu đề, môn học, nội dung..."
+          placeholder="Tìm tiêu đề, lĩnh vực, nội dung..."
           autocomplete="off"
-          aria-label="Tìm tiêu đề, môn học, nội dung"
+          aria-label="Tìm tiêu đề, lĩnh vực, nội dung"
         />
       </div>
 
       <!-- Subjects Section -->
       <div class="sidebar-tags">
         <div class="sidebar-section-row">
-          <span class="sidebar-section-title">1. Môn học</span>
-          <button id="btn-add-subject" class="link-btn" type="button" title="Thêm môn học mới">
-            + Thêm môn
+          <span class="sidebar-section-title">1. Lĩnh vực / Môn học</span>
+          <button id="btn-add-subject" class="link-btn" type="button" title="Thêm lĩnh vực hoặc môn học mới">
+            + Thêm lĩnh vực
           </button>
         </div>
         <div id="tag-filters" class="tag-filter-list"></div>
@@ -395,6 +398,11 @@
             <div id="read-tags" class="tag-list"></div>
             <span id="read-updated" class="lesson-updated"></span>
           </div>
+          <nav class="file-study-steps file-study-steps-header hidden" aria-label="Điều hướng bài học từ file">
+            <button class="file-study-step active" type="button" data-study-step="theory"><span>01</span> Nhận diện &amp; ôn tập</button>
+            <button class="file-study-step" type="button" data-study-step="quiz" disabled><span>02</span> Luyện tập</button>
+            <button class="file-study-step" type="button" data-study-step="results" disabled><span>03</span> Kết quả</button>
+          </nav>
           <div id="gemini-ref-bar" class="gemini-ref-bar">
             <a
               id="gemini-link"
@@ -422,11 +430,6 @@
         </header>
 
         <section id="file-study-panel" class="file-study-panel hidden" aria-label="Lộ trình học và luyện tập từ tài liệu">
-          <div class="file-study-steps" aria-label="Các bước học">
-            <span class="file-study-step active" data-study-step="theory"><span>01</span> Nhận diện &amp; ôn tập</span>
-            <span class="file-study-step" data-study-step="quiz"><span>02</span> Luyện tập</span>
-            <span class="file-study-step" data-study-step="results"><span>03</span> Kết quả</span>
-          </div>
           <div id="file-study-loading" class="file-study-loading hidden" role="status" aria-live="polite">
             <span class="file-study-spinner" aria-hidden="true"></span>
             <div>
@@ -451,6 +454,7 @@
               <div class="file-study-identification-meta">
                 <span id="file-study-type" class="file-study-type"></span>
                 <span id="file-study-subject" class="file-study-subject"></span>
+                <span id="file-study-category" class="file-study-subject"></span>
                 <button id="btn-file-study-view-source" class="btn btn-secondary btn-sm" type="button">Xem file gốc</button>
               </div>
             </div>
@@ -499,6 +503,11 @@
               <button id="btn-file-study-retry" class="btn btn-secondary" type="button">Làm lại bộ câu hỏi</button>
             </section>
           </div>
+          <nav class="file-study-steps file-study-steps-footer" aria-label="Điều hướng cuối bài học từ file">
+            <button class="file-study-step active" type="button" data-study-step="theory"><span>01</span> Nhận diện &amp; ôn tập</button>
+            <button class="file-study-step" type="button" data-study-step="quiz" disabled><span>02</span> Luyện tập</button>
+            <button class="file-study-step" type="button" data-study-step="results" disabled><span>03</span> Kết quả</button>
+          </nav>
         </section>
 
         <section id="read-content" class="markdown-body"></section>
@@ -735,16 +744,16 @@
   <!-- Add Subject Modal -->
   <div id="subject-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
     <div class="modal-card">
-      <h3 id="subject-modal-title">Thêm môn học mới</h3>
-      <p>Tạo môn học trước để phân loại và gắn cho các bài học của bạn.</p>
+      <h3 id="subject-modal-title">Thêm lĩnh vực / môn học</h3>
+      <p>Tạo lĩnh vực trước để AI có thể nhận diện và gắn tài liệu phù hợp vào danh mục này.</p>
       <form id="subject-form">
         <div class="form-group">
-          <label for="input-new-subject">Tên môn học</label>
+          <label for="input-new-subject">Tên lĩnh vực hoặc môn học</label>
           <input id="input-new-subject" type="text" required placeholder="Ví dụ: Machine Learning, SQL, Tiếng Anh..." />
         </div>
         <div class="modal-actions" style="margin-top: 16px;">
           <button id="btn-subject-cancel" class="btn btn-secondary" type="button">Hủy</button>
-          <button class="btn btn-primary" type="submit">Thêm môn học</button>
+          <button class="btn btn-primary" type="submit">Thêm lĩnh vực</button>
         </div>
       </form>
     </div>
@@ -912,6 +921,56 @@
         <button id="btn-generate-from-gemini-transcript" class="btn btn-primary" type="button">Tạo / cập nhật bài học từ chat</button>
       </div>
     </div>
+  </div>
+
+  <div id="material-library-modal" class="modal-backdrop material-library-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="material-library-title">
+    <section class="modal-card modal-card-wide material-library-card">
+      <header class="material-library-header">
+        <div>
+          <span class="lesson-update-prompt-kicker">STUDIOLO · ARCHIVIO</span>
+          <h3 id="material-library-title">Thư viện tài liệu</h3>
+          <p>Lọc tài liệu theo ngày tải lên, lĩnh vực AI nhận diện và loại nội dung.</p>
+        </div>
+        <button id="btn-close-material-library" class="btn btn-secondary" type="button">Đóng</button>
+      </header>
+      <div class="material-library-filters">
+        <div class="form-group material-library-search">
+          <label for="material-library-search">Tìm tên file, chủ đề hoặc bài học</label>
+          <input id="material-library-search" type="search" placeholder="Nhập từ khóa..." autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="material-library-category">Lĩnh vực</label>
+          <select id="material-library-category" class="select-input">
+            <option value="all">Tất cả lĩnh vực</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="material-library-type">Loại tài liệu</label>
+          <select id="material-library-type" class="select-input">
+            <option value="all">Tất cả loại</option>
+            <option value="unclassified">Chưa phân tích</option>
+            <option value="theory">Lý thuyết</option>
+            <option value="exercise">Bài tập</option>
+            <option value="mixed">Lý thuyết + bài tập</option>
+            <option value="unknown">Chưa xác định</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="material-library-date">Ngày tải lên</label>
+          <select id="material-library-date" class="select-input">
+            <option value="all">Tất cả thời gian</option>
+            <option value="7">7 ngày gần đây</option>
+            <option value="30">30 ngày gần đây</option>
+            <option value="90">90 ngày gần đây</option>
+          </select>
+        </div>
+      </div>
+      <div class="material-library-results-bar">
+        <span id="material-library-result-count" role="status" aria-live="polite"></span>
+        <button id="btn-reset-material-filters" class="link-btn" type="button">Xóa bộ lọc</button>
+      </div>
+      <div id="material-library-list" class="material-library-list"></div>
+    </section>
   </div>
 
   <!-- Toast Notification -->

@@ -162,6 +162,10 @@
     lastScroll: 0,
     lessonUpdatePromptResolver: null,
     questionAttachment: null,
+    materialLibraryCategory: "all",
+    materialLibraryType: "all",
+    materialLibraryDate: "all",
+    materialLibraryQuery: "",
   };
 
   function typesetMath(container) {
@@ -261,6 +265,7 @@
     readUpdated: document.getElementById("read-updated"),
     readContent: document.getElementById("read-content"),
     fileStudyPanel: document.getElementById("file-study-panel"),
+    fileStudyHeaderNav: document.querySelector(".file-study-steps-header"),
     fileStudyLoading: document.getElementById("file-study-loading"),
     fileStudyError: document.getElementById("file-study-error"),
     fileStudyEmpty: document.getElementById("file-study-empty"),
@@ -271,6 +276,7 @@
     fileStudySummary: document.getElementById("file-study-summary"),
     fileStudyType: document.getElementById("file-study-type"),
     fileStudySubject: document.getElementById("file-study-subject"),
+    fileStudyCategory: document.getElementById("file-study-category"),
     fileStudySourceName: document.getElementById("file-study-source-name"),
     fileStudyTheory: document.getElementById("file-study-theory"),
     fileStudyViewSource: document.getElementById("btn-file-study-view-source"),
@@ -300,6 +306,7 @@
     attachmentFileInput: document.getElementById("attachment-file-input"),
     btnUploadAttachment: document.getElementById("btn-upload-attachment"),
     attachmentsList: document.getElementById("attachments-list"),
+    attachmentsSection: document.getElementById("attachments-section"),
     attachmentViewer: document.getElementById("attachment-viewer"),
     attachmentViewerTitle: document.getElementById("attachment-viewer-title"),
     attachmentViewerStatus: document.getElementById("attachment-viewer-status"),
@@ -406,6 +413,17 @@
     questionSetCount: document.getElementById("question-set-count"),
     questionSetDifficulty: document.getElementById("question-set-difficulty"),
     btnQuestionSetCancel: document.getElementById("btn-question-set-cancel"),
+    btnOpenMaterialLibrary: document.getElementById("btn-open-material-library"),
+    materialLibraryCount: document.getElementById("material-library-count"),
+    materialLibraryModal: document.getElementById("material-library-modal"),
+    btnCloseMaterialLibrary: document.getElementById("btn-close-material-library"),
+    materialLibrarySearch: document.getElementById("material-library-search"),
+    materialLibraryCategory: document.getElementById("material-library-category"),
+    materialLibraryType: document.getElementById("material-library-type"),
+    materialLibraryDate: document.getElementById("material-library-date"),
+    materialLibraryResultCount: document.getElementById("material-library-result-count"),
+    btnResetMaterialFilters: document.getElementById("btn-reset-material-filters"),
+    materialLibraryList: document.getElementById("material-library-list"),
 
     toast: document.getElementById("toast"),
   };
@@ -751,7 +769,7 @@
     allBtn.type = "button";
     allBtn.className = `tag-pill${state.activeTag === "ALL" ? " active" : ""}`;
     allBtn.innerHTML = `
-      <span class="tag-pill-name">Tất cả môn học</span>
+      <span class="tag-pill-name">Tất cả lĩnh vực</span>
       <span class="tag-pill-right">
         <span class="tag-pill-count">${state.lessons.length}</span>
       </span>
@@ -959,11 +977,16 @@
 
       const info = document.createElement("div");
       info.className = "attachment-info";
+      const uploadedAt = att.uploaded_at || lesson.created_at;
+      const classification = att.ai_document_type
+        ? `${documentTypeLabel(att.ai_document_type)}${att.ai_category ? ` · ${att.ai_category}` : ""}`
+        : "Chưa được AI phân loại";
       info.innerHTML = `
         ${ICONS.file}
         <div>
           <div class="attachment-name">${escapeHtml(att.filename)}</div>
-          <div class="attachment-size">${formatBytes(att.size)}</div>
+          <div class="attachment-size">${formatBytes(att.size)} · Tải lên ${escapeHtml(formatDate(uploadedAt) || "không rõ ngày")}</div>
+          <div class="attachment-classification">${escapeHtml(classification)}${att.ai_subject ? ` · ${escapeHtml(att.ai_subject)}` : ""}${att.ai_topic ? ` · ${escapeHtml(att.ai_topic)}` : ""}</div>
         </div>
       `;
 
@@ -984,7 +1007,7 @@
       analyzeButton.addEventListener("click", () => runGeminiTaskForAttachment(
         lesson,
         att,
-        `Hãy phân tích file "${att.filename}" bằng tiếng Việt. Trước tiên xác định đây chủ yếu là tài liệu lý thuyết, bài tập hay hỗn hợp rồi xử lý phù hợp: tóm lược cấu trúc và ý chính; giải thích khái niệm, công thức và thuật ngữ quan trọng; nếu có bài tập thì phân loại dạng bài, chọn một số câu tiêu biểu để giải từng bước và nêu lỗi dễ mắc. Phân biệt rõ nội dung có trong file với phần suy luận thêm, không bịa dữ liệu bị thiếu. Kết thúc bằng các gợi ý học tiếp theo.`
+        `Hãy phân tích thật kỹ file "${att.filename}" bằng tiếng Việt, không chỉ tóm tắt vài ý. Nhận diện chủ đề, môn/lĩnh vực và phân loại lý thuyết, bài tập hay hỗn hợp từ nội dung file (không dựa vào tên file); sau đó trình bày cấu trúc và giảng lần lượt các khái niệm, thuật ngữ, mối liên hệ và điều kiện áp dụng. Giải nghĩa mọi ký hiệu/đơn vị trong công thức, diễn giải cách hoạt động theo từng bước; với thuật toán nêu mục tiêu, đầu vào/đầu ra, các bước, tham số và giới hạn. Nếu là bài tập, phân nhóm dạng, dạy phương pháp trước rồi chọn ví dụ đại diện để giải từng bước, kiểm tra kết quả và nêu lỗi thường gặp. Dẫn trang/mục chỉ khi có thể xác định từ file; phân biệt thông tin nguồn với phần giải thích bổ sung, báo rõ nội dung thiếu/mờ/mâu thuẫn và tuyệt đối không bịa dữ liệu. Kết thúc bằng kiến thức cốt lõi và các gợi ý học tiếp theo.`
       ));
 
       const lessonButton = document.createElement("button");
@@ -1000,6 +1023,13 @@
       questionButton.textContent = "Tạo bộ câu hỏi";
       questionButton.title = `Tạo bộ câu hỏi riêng từ file "${att.filename}"`;
       questionButton.addEventListener("click", () => openQuestionSetModal(lesson, att));
+
+      const classifyButton = document.createElement("button");
+      classifyButton.type = "button";
+      classifyButton.className = "btn btn-secondary btn-sm";
+      classifyButton.textContent = "Nhận diện AI";
+      classifyButton.title = `AI phân loại "${att.filename}" theo lĩnh vực và loại tài liệu`;
+      classifyButton.addEventListener("click", () => classifyAttachment(lesson, att, classifyButton));
 
       const askButton = document.createElement("button");
       askButton.type = "button";
@@ -1032,10 +1062,243 @@
         }
       });
 
+      if (!att.ai_document_type) actions.appendChild(classifyButton);
       actions.append(viewButton, analyzeButton, lessonButton, questionButton, askButton, dlLink, delBtn);
       row.append(info, actions);
       el.attachmentsList.appendChild(row);
     });
+  }
+
+  function documentTypeLabel(type) {
+    return {
+      theory: "Lý thuyết",
+      exercise: "Bài tập",
+      mixed: "Lý thuyết + bài tập",
+      unknown: "Chưa xác định",
+    }[type] || "Chưa phân loại";
+  }
+
+  function getMaterialEntries() {
+    return state.lessons.flatMap((lesson) => (lesson.attachments || []).map((attachment) => ({
+      lesson,
+      attachment,
+      uploadedAt: attachment.uploaded_at || lesson.created_at || "",
+      category: attachment.ai_category || (lesson.tags || [])[0] || "Chưa phân loại",
+      type: attachment.ai_document_type || "unclassified",
+      topic: attachment.ai_topic || "",
+      subject: attachment.ai_subject || "",
+    }))).sort((a, b) => new Date(b.uploadedAt || 0) - new Date(a.uploadedAt || 0));
+  }
+
+  function renderMaterialLibrary() {
+    const entries = getMaterialEntries();
+    const monthKey = (date) => Number.isNaN(date.getTime())
+      ? ""
+      : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    el.materialLibraryCount.textContent = String(entries.length);
+    const selectedCategory = state.materialLibraryCategory;
+    const categories = [...new Set(entries.map((entry) => entry.category))]
+      .sort((a, b) => a.localeCompare(b, "vi"));
+    el.materialLibraryCategory.innerHTML = "";
+    const allOption = document.createElement("option");
+    allOption.value = "all";
+    allOption.textContent = "Tất cả lĩnh vực";
+    el.materialLibraryCategory.appendChild(allOption);
+    categories.forEach((category) => {
+      const option = document.createElement("option");
+      option.value = category;
+      option.textContent = category;
+      el.materialLibraryCategory.appendChild(option);
+    });
+    el.materialLibraryCategory.value = categories.includes(selectedCategory) || selectedCategory === "all"
+      ? selectedCategory
+      : "all";
+    state.materialLibraryCategory = el.materialLibraryCategory.value;
+
+    const monthValues = [...new Set(entries.map((entry) => {
+      const date = new Date(entry.uploadedAt);
+      return monthKey(date);
+    }).filter(Boolean))].sort().reverse();
+    const selectedDate = state.materialLibraryDate;
+    [...el.materialLibraryDate.options].forEach((option) => {
+      if (option.value.startsWith("month:")) option.remove();
+    });
+    monthValues.forEach((month) => {
+      const option = document.createElement("option");
+      option.value = `month:${month}`;
+      const [year, monthNumber] = month.split("-");
+      option.textContent = new Date(Number(year), Number(monthNumber) - 1, 1)
+        .toLocaleDateString("vi-VN", { month: "long", year: "numeric" });
+      el.materialLibraryDate.appendChild(option);
+    });
+    el.materialLibraryDate.value = [...el.materialLibraryDate.options].some((option) => option.value === selectedDate)
+      ? selectedDate
+      : "all";
+    state.materialLibraryDate = el.materialLibraryDate.value;
+
+    const query = state.materialLibraryQuery.trim().toLocaleLowerCase("vi");
+    const now = Date.now();
+    const filtered = entries.filter((entry) => {
+      const searchable = [
+        entry.attachment.filename,
+        entry.lesson.title,
+        entry.category,
+        entry.topic,
+        entry.subject,
+      ].join(" ").toLocaleLowerCase("vi");
+      const matchesQuery = !query || searchable.includes(query);
+      const matchesCategory = state.materialLibraryCategory === "all"
+        || entry.category === state.materialLibraryCategory;
+      const matchesType = state.materialLibraryType === "all"
+        || entry.type === state.materialLibraryType;
+      const date = new Date(entry.uploadedAt);
+      let matchesDate = true;
+      if (state.materialLibraryDate.startsWith("month:")) {
+        matchesDate = !Number.isNaN(date.getTime())
+          && monthKey(date) === state.materialLibraryDate.slice(6);
+      } else if (state.materialLibraryDate !== "all") {
+        const days = Number(state.materialLibraryDate);
+        matchesDate = !Number.isNaN(date.getTime())
+          && date.getTime() >= now - days * 24 * 60 * 60 * 1000;
+      }
+      return matchesQuery && matchesCategory && matchesType && matchesDate;
+    });
+
+    el.materialLibraryResultCount.textContent = `${filtered.length} / ${entries.length} tài liệu`;
+    el.materialLibraryList.innerHTML = "";
+    if (filtered.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "material-library-empty";
+      empty.textContent = entries.length
+        ? "Không có tài liệu khớp bộ lọc. Hãy thử đổi lĩnh vực, loại tài liệu hoặc khoảng ngày."
+        : "Chưa có file nào. Hãy tải file vào một bài học để lưu tại đây.";
+      el.materialLibraryList.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((entry) => {
+      const card = document.createElement("article");
+      card.className = "material-library-item";
+      const info = document.createElement("div");
+      info.className = "material-library-item-info";
+      const title = document.createElement("h4");
+      title.textContent = entry.attachment.filename;
+      const details = document.createElement("p");
+      details.textContent = `${entry.lesson.title} · ${formatDate(entry.uploadedAt) || "Ngày tải lên không rõ"} · ${formatBytes(entry.attachment.size)}`;
+      const badges = document.createElement("div");
+      badges.className = "material-library-badges";
+      [entry.category, documentTypeLabel(entry.type), entry.subject, entry.topic].filter(Boolean).forEach((text) => {
+        const badge = document.createElement("span");
+        badge.textContent = text;
+        badges.appendChild(badge);
+      });
+      info.append(title, details, badges);
+
+      const actions = document.createElement("div");
+      actions.className = "material-library-item-actions";
+      const viewButton = document.createElement("button");
+      viewButton.type = "button";
+      viewButton.className = "btn btn-secondary btn-sm";
+      viewButton.textContent = "Xem file";
+      viewButton.addEventListener("click", () => openMaterialEntry(entry, "preview"));
+      const studyButton = document.createElement("button");
+      studyButton.type = "button";
+      studyButton.className = "btn btn-primary btn-sm";
+      studyButton.textContent = "Học từ file";
+      studyButton.addEventListener("click", () => openMaterialEntry(entry, "study"));
+      if (entry.type === "unclassified") {
+        const classifyButton = document.createElement("button");
+        classifyButton.type = "button";
+        classifyButton.className = "btn btn-secondary btn-sm";
+        classifyButton.textContent = "Nhận diện AI";
+        classifyButton.addEventListener("click", () => classifyAttachment(entry.lesson, entry.attachment));
+        actions.appendChild(classifyButton);
+      }
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn btn-danger-outline btn-sm";
+      deleteButton.textContent = "Xóa";
+      deleteButton.addEventListener("click", () => deleteMaterialEntry(entry));
+      actions.append(viewButton, studyButton, deleteButton);
+      card.append(info, actions);
+      el.materialLibraryList.appendChild(card);
+    });
+  }
+
+  function openMaterialLibrary() {
+    renderMaterialLibrary();
+    el.materialLibraryModal.classList.remove("hidden");
+    el.materialLibrarySearch.focus();
+  }
+
+  function closeMaterialLibrary() {
+    el.materialLibraryModal.classList.add("hidden");
+    el.btnOpenMaterialLibrary.focus();
+  }
+
+  function openMaterialEntry(entry, action) {
+    if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
+      if (!window.confirm("Bạn có thay đổi chưa lưu. Hủy thay đổi và mở tài liệu này?")) return;
+    }
+    state.selectedId = entry.lesson.id;
+    state.mode = "read";
+    state.isDirty = false;
+    closeMaterialLibrary();
+    renderLessonList();
+    renderMainPane();
+    if (action === "study") {
+      generateFileStudy(entry.lesson, entry.attachment);
+    } else {
+      openAttachmentPreview(entry.lesson, entry.attachment);
+    }
+  }
+
+  async function deleteMaterialEntry(entry) {
+    if (!window.confirm(`Xóa file "${entry.attachment.filename}" khỏi bài học "${entry.lesson.title}"?`)) return;
+    try {
+      const response = await fetch(
+        `/api/lessons/${encodeURIComponent(entry.lesson.id)}/attachments/${encodeURIComponent(entry.attachment.id)}`,
+        { method: "DELETE" }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không thể xóa file.");
+      await loadLessons(entry.lesson.id);
+      renderMaterialLibrary();
+      showToast("Đã xóa tài liệu.");
+    } catch (error) {
+      showToast(error.message || "Không thể xóa tài liệu.");
+    }
+  }
+
+  async function requestAttachmentClassification(lesson, attachment) {
+    const response = await fetch(
+      `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(attachment.id)}/classify`,
+      { method: "POST" }
+    );
+    const data = await response.json().catch(() => null);
+    if (!data) throw new Error("Server trả về dữ liệu phân loại không hợp lệ.");
+    if (!response.ok) throw new Error(data.error || "Không thể nhận diện tài liệu.");
+    return data;
+  }
+
+  async function classifyAttachment(lesson, attachment, button = null) {
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Đang nhận diện...";
+    }
+    try {
+      const result = await requestAttachmentClassification(lesson, attachment);
+      if (lesson.file_lesson && result.category) state.activeTag = result.category;
+      await loadLessons(lesson.id);
+      showToast(`AI nhận diện: ${result.topic}${result.category ? ` · ${result.category}` : " · chưa ghép lĩnh vực"}`);
+    } catch (error) {
+      showToast(error.message || "Không thể nhận diện tài liệu.");
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Nhận diện AI";
+      }
+    }
   }
 
   async function openAttachmentPreview(lesson, attachment) {
@@ -1203,10 +1466,11 @@
   function generateLessonFromAttachment(lesson, attachment) {
     const prompt = [
       `Tạo hoặc cập nhật bài học dựa trên file "${attachment.filename}" đã chọn; không dùng các file đính kèm khác làm nguồn.`,
-      "Hãy nhận dạng xem tài liệu chủ yếu là lý thuyết, bài tập hay hỗn hợp rồi điều chỉnh cấu trúc:",
-      "- Với lý thuyết: giải thích khái niệm, thuật ngữ, công thức và mối liên hệ theo trình tự dễ học.",
-      "- Với bài tập: nhóm theo dạng, nêu kiến thức cần dùng, giải mẫu từng bước và giải thích vì sao chọn cách làm đó.",
-      "- Với tài liệu hỗn hợp: kết nối phần lý thuyết với ví dụ/bài tập tương ứng.",
+      "Trước tiên nhận diện môn/chuyên ngành, chủ đề, phạm vi và loại tài liệu (lý thuyết, bài tập hay hỗn hợp) từ nội dung thật; không suy đoán theo tên file.",
+      "Biến tài liệu thành bài giảng tự học chi tiết, không chỉ tóm tắt. Đi theo trình tự logic của tài liệu; nêu mục tiêu và kiến thức tiên quyết; giải nghĩa thuật ngữ; giải thích riêng từng khái niệm và mối liên hệ; nêu cách hoạt động theo bước, trường hợp áp dụng, giả định và giới hạn.",
+      "Với công thức, định nghĩa mọi ký hiệu/đơn vị/điều kiện và minh họa phép tính từng bước nếu file có đủ dữ kiện. Với code, giải thích mục đích, đầu vào/đầu ra và phần quan trọng.",
+      "Với bài tập, phân nhóm dạng bài, dạy phương pháp trước, giải mẫu từng bước, kiểm tra kết quả và chỉ ra lỗi thường gặp; với file hỗn hợp, nối phần lý thuyết với ví dụ tương ứng.",
+      "Kết thúc bằng phần tổng kết kiến thức và các câu tự kiểm tra không kèm đáp án. Dẫn trang/mục chỉ khi xác định được từ tài liệu; nêu rõ nội dung mờ/thiếu/mâu thuẫn, tuyệt đối không bịa dữ kiện hoặc đáp án.",
       "Nội dung bài học hiện có chỉ để tránh lặp và giữ tiến độ, không dùng làm nguồn kiến thức; file đã chọn là nguồn tài liệu duy nhất.",
       "Không chép nguyên văn cả file, không tự bịa nội dung nguồn. Giữ nguyên tiến độ đã học; phần mới dùng tiêu đề Markdown cấp ## riêng.",
     ].join("\n");
@@ -1646,6 +1910,7 @@
       || state.fileStudyErrorLessonId === lesson.id
     );
     el.fileStudyPanel.classList.toggle("hidden", !showPanel);
+    el.fileStudyHeaderNav.classList.toggle("hidden", !showPanel);
     el.readView.classList.toggle("file-study-active", showPanel);
     el.readContent.classList.toggle("hidden", Boolean(showPanel && !(lesson.content || "").trim()));
     el.geminiRefBar.classList.toggle("hidden", showPanel);
@@ -1680,13 +1945,14 @@
       unknown: "Nội dung chưa phân loại",
     }[study.document_type] || "Tài liệu học tập";
     el.fileStudySubject.textContent = study.subject || "Chưa xác định môn học";
+    el.fileStudyCategory.textContent = study.category || "Chưa ghép lĩnh vực";
     el.fileStudySourceName.textContent = study.source_filename || "";
     renderMarkdownInto(el.fileStudyTheory, study.theory_markdown || "");
 
     const result = study.result;
     const showQuiz = state.fileStudyQuizSessionId === study.session_id;
     const showResults = Boolean(result && !showQuiz);
-    updateFileStudySteps(showResults ? "results" : showQuiz ? "quiz" : "theory");
+    updateFileStudySteps(showResults ? "results" : showQuiz ? "quiz" : "theory", study, showQuiz);
     el.fileStudyStartWrap.classList.toggle("hidden", showQuiz || showResults);
     el.fileStudyQuiz.classList.toggle("hidden", !showQuiz);
     el.fileStudyResults.classList.toggle("hidden", !showResults);
@@ -1694,19 +1960,62 @@
     if (showResults) renderFileStudyResults(study);
   }
 
-  function updateFileStudySteps(activeStep) {
+  function updateFileStudySteps(activeStep, study, showQuiz) {
     const steps = ["theory", "quiz", "results"];
     const activeIndex = steps.indexOf(activeStep);
     document.querySelectorAll("[data-study-step]").forEach((step) => {
       const stepIndex = steps.indexOf(step.dataset.studyStep);
       step.classList.toggle("active", stepIndex === activeIndex);
       step.classList.toggle("complete", stepIndex >= 0 && stepIndex < activeIndex);
+      if (step.dataset.studyStep === "quiz") {
+        step.disabled = !study || !Array.isArray(study.questions) || !study.questions.length;
+      } else if (step.dataset.studyStep === "results") {
+        step.disabled = !study || !study.result || Boolean(showQuiz);
+      }
       if (stepIndex === activeIndex) {
         step.setAttribute("aria-current", "step");
       } else {
         step.removeAttribute("aria-current");
       }
     });
+  }
+
+  function navigateFileStudyStep(step) {
+    const lesson = getSelectedLesson();
+    const study = lesson && lesson.file_study;
+    if (!lesson) return;
+    document.querySelectorAll("[data-study-step]").forEach((stepButton) => {
+      const isActive = stepButton.dataset.studyStep === step;
+      stepButton.classList.toggle("active", isActive);
+      if (isActive) {
+        stepButton.setAttribute("aria-current", "step");
+      } else {
+        stepButton.removeAttribute("aria-current");
+      }
+    });
+
+    if (step === "quiz" && study) {
+      if (state.fileStudyQuizSessionId !== study.session_id) {
+        startFileStudyQuiz();
+      } else {
+        el.fileStudyQuiz.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
+
+    let target;
+    if (step === "results" && study) {
+      target = el.fileStudyResults;
+    } else if (step === "theory" && study) {
+      target = el.fileStudyTheory.closest(".file-study-theory");
+    } else if (state.fileStudyBusyLessonId === lesson.id) {
+      target = el.fileStudyLoading;
+    } else if (state.fileStudyErrorLessonId === lesson.id && state.fileStudyError) {
+      target = el.fileStudyError;
+    } else {
+      target = el.fileStudyEmpty;
+    }
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function renderFileStudyQuiz(study) {
@@ -1814,6 +2123,7 @@
       if (!response.ok) throw new Error(data.error || "Không thể tạo bài ôn tập từ file.");
       state.fileStudyBusyLessonId = "";
       state.fileStudyError = "";
+      if (lesson.file_lesson && data.study.category) state.activeTag = data.study.category;
       await loadLessons(lesson.id);
       el.fileStudyPanel.scrollIntoView({ behavior: "smooth", block: "start" });
       showToast(`AI đã nhận diện chủ đề: ${data.study.topic}`);
@@ -2048,7 +2358,7 @@
     try {
       const res = await fetch("/api/lessons");
       if (!res.ok) throw new Error("Failed to load lessons");
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       state.lessons = data.lessons || [];
       state.tags = data.tags || [];
       state.hasApiKey = Boolean(data.has_api_key);
@@ -2074,6 +2384,7 @@
       renderTagFilters();
       renderLessonList();
       renderMainPane();
+      renderMaterialLibrary();
     } catch (err) {
       console.error(err);
       showToast("Lỗi tải dữ liệu từ server.");
@@ -2132,6 +2443,10 @@
     const lesson = getSelectedLesson();
     if (!lesson || !files || files.length === 0) return;
 
+    let uploadedCount = 0;
+    let unclassifiedCount = 0;
+    const errors = [];
+    showToast(state.hasApiKey ? "Đang tải file và nhờ AI nhận diện..." : "Đang tải file lên bài học...");
     for (const file of files) {
       const formData = new FormData();
       formData.append("file", file);
@@ -2140,17 +2455,35 @@
           method: "POST",
           body: formData,
         });
+        const data = await res.json();
         if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          showToast(err.error || `Lỗi tải file ${file.name}`);
+          errors.push(`${file.name}: ${data.error || "không tải lên được"}`);
+          continue;
+        }
+        uploadedCount += 1;
+        if (state.hasApiKey && data.attachment) {
+          try {
+            const classification = await requestAttachmentClassification(lesson, data.attachment);
+            if (lesson.file_lesson && classification.category) state.activeTag = classification.category;
+          } catch (error) {
+            errors.push(`${file.name}: đã tải lên nhưng AI chưa phân loại (${error.message})`);
+          }
+        } else {
+          unclassifiedCount += 1;
         }
       } catch {
-        showToast(`Lỗi kết nối khi tải file ${file.name}`);
+        errors.push(`${file.name}: lỗi kết nối khi tải lên`);
       }
     }
 
     await loadLessons(lesson.id);
-    showToast("Đã đính kèm file vào bài học!");
+    if (errors.length > 0) {
+      showToast(`Đã tải ${uploadedCount}/${files.length} file. ${errors[0]}`);
+    } else if (unclassifiedCount > 0) {
+      showToast(`Đã tải ${uploadedCount} file. Cấu hình Gemini để AI nhận diện lĩnh vực và loại tài liệu.`);
+    } else {
+      showToast(`Đã tải và AI phân loại ${uploadedCount} tài liệu.`);
+    }
   }
 
   async function createFileLesson(file, options = {}) {
@@ -2978,6 +3311,35 @@
     el.questionSetModal.addEventListener("click", (e) => {
       if (e.target === el.questionSetModal) closeQuestionSetModal();
     });
+    el.btnOpenMaterialLibrary.addEventListener("click", openMaterialLibrary);
+    el.btnCloseMaterialLibrary.addEventListener("click", closeMaterialLibrary);
+    el.materialLibraryModal.addEventListener("click", (event) => {
+      if (event.target === el.materialLibraryModal) closeMaterialLibrary();
+    });
+    el.materialLibrarySearch.addEventListener("input", (event) => {
+      state.materialLibraryQuery = event.target.value;
+      renderMaterialLibrary();
+    });
+    el.materialLibraryCategory.addEventListener("change", (event) => {
+      state.materialLibraryCategory = event.target.value;
+      renderMaterialLibrary();
+    });
+    el.materialLibraryType.addEventListener("change", (event) => {
+      state.materialLibraryType = event.target.value;
+      renderMaterialLibrary();
+    });
+    el.materialLibraryDate.addEventListener("change", (event) => {
+      state.materialLibraryDate = event.target.value;
+      renderMaterialLibrary();
+    });
+    el.btnResetMaterialFilters.addEventListener("click", () => {
+      state.materialLibraryCategory = "all";
+      state.materialLibraryType = "all";
+      state.materialLibraryDate = "all";
+      state.materialLibraryQuery = "";
+      el.materialLibrarySearch.value = "";
+      renderMaterialLibrary();
+    });
     el.fileStudyGenerateButton.addEventListener("click", () => {
       const lesson = getSelectedLesson();
       const attachmentId = lesson && (
@@ -3003,6 +3365,9 @@
     el.fileStudyStartButton.addEventListener("click", startFileStudyQuiz);
     el.fileStudyQuizForm.addEventListener("submit", submitFileStudyQuiz);
     el.fileStudyRetryButton.addEventListener("click", startFileStudyQuiz);
+    document.querySelectorAll("[data-study-step]").forEach((stepButton) => {
+      stepButton.addEventListener("click", () => navigateFileStudyStep(stepButton.dataset.studyStep));
+    });
     el.btnTimerToggle.addEventListener("click", toggleTimer);
     el.btnTimerReset.addEventListener("click", resetTimer);
 
