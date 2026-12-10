@@ -548,6 +548,113 @@ def _sync_lesson_content(lesson: dict) -> None:
     )
 
 
+def _append_lesson_content(existing_content: str, addition: str) -> str:
+    if not existing_content:
+        return addition
+    separator = "" if existing_content.endswith("\n") else "\n"
+    return f"{existing_content}{separator}\n{addition}"
+
+
+def _replace_markdown_section(content: str, target_title: str, replacement: str) -> str:
+    lines = content.splitlines(keepends=True)
+    headings = []
+    for index, line in enumerate(lines):
+        match = re.match(r"^(#{2,3})\s+(.+?)\s*#*\s*(?:\r?\n)?$", line)
+        if match:
+            headings.append((index, len(match.group(1)), match.group(2).strip(), line))
+
+    matches = [
+        heading for heading in headings
+        if _section_key(heading[2]) == _section_key(target_title)
+    ]
+    if not matches:
+        raise ValueError(f"Không tìm thấy mục '{target_title}' để cập nhật; nội dung cũ được giữ nguyên.")
+    if len(matches) > 1:
+        raise ValueError(f"Mục '{target_title}' xuất hiện nhiều lần; không thể cập nhật an toàn.")
+
+    start, level, _, heading_line = matches[0]
+    end = next(
+        (
+            heading[0] for heading in headings
+            if heading[0] > start and heading[1] <= level
+        ),
+        len(lines),
+    )
+    replacement_lines = replacement.strip().splitlines()
+    if replacement_lines:
+        replacement_heading = re.match(r"^#{2,3}\s+(.+?)\s*#*\s*$", replacement_lines[0])
+        if replacement_heading and _section_key(replacement_heading.group(1)) == _section_key(target_title):
+            replacement_lines.pop(0)
+    new_section = heading_line + "\n".join(replacement_lines).rstrip() + "\n"
+    return "".join(lines[:start]) + new_section + "".join(lines[end:])
+
+
+def _insert_into_markdown_section(content: str, target_title: str, addition: str) -> str:
+    lines = content.splitlines(keepends=True)
+    headings = []
+    for index, line in enumerate(lines):
+        match = re.match(r"^(#{2,3})\s+(.+?)\s*#*\s*(?:\r?\n)?$", line)
+        if match:
+            headings.append((index, len(match.group(1)), match.group(2).strip()))
+
+    matches = [
+        heading for heading in headings
+        if _section_key(heading[2]) == _section_key(target_title)
+    ]
+    if not matches:
+        raise ValueError(f"Không tìm thấy mục '{target_title}' để bổ sung; nội dung cũ được giữ nguyên.")
+    if len(matches) > 1:
+        raise ValueError(f"Mục '{target_title}' xuất hiện nhiều lần; không thể bổ sung an toàn.")
+
+    addition_lines = addition.strip().splitlines()
+    if addition_lines:
+        addition_heading = re.match(r"^#{2,3}\s+(.+?)\s*#*\s*$", addition_lines[0])
+        if addition_heading and _section_key(addition_heading.group(1)) == _section_key(target_title):
+            addition_lines.pop(0)
+    if not any(line.strip() for line in addition_lines):
+        raise ValueError("Phần bổ sung không có nội dung; nội dung cũ được giữ nguyên.")
+    addition_body = "\n".join(addition_lines).strip()
+
+    start, level, _ = matches[0]
+    end = next(
+        (
+            heading[0] for heading in headings
+            if heading[0] > start and heading[1] <= level
+        ),
+        len(lines),
+    )
+    existing_section = "".join(lines[start:end])
+    newline = "\r\n" if "\r\n" in existing_section else "\n"
+    trailing_match = re.search(r"((?:\r?\n[ \t]*)+)$", existing_section)
+    trailing = trailing_match.group(1) if trailing_match else ""
+    section_body = existing_section[:trailing_match.start()] if trailing_match else existing_section
+    section_body = section_body.rstrip("\r\n")
+    separator_after = trailing or newline * 2
+    if separator_after.count("\n") < 2:
+        separator_after += newline
+    inserted_section = (
+        f"{section_body}{newline * 2}"
+        f"{addition_body}{separator_after}"
+    )
+    return "".join(lines[:start]) + inserted_section + "".join(lines[end:])
+
+
+def _lesson_generation_response_schema() -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "action": {
+                "type": "string",
+                "enum": ["append", "insert_into_section", "replace_section"],
+            },
+            "target_section": {"type": "string"},
+            "content": {"type": "string"},
+            "notes": {"type": "string"},
+        },
+        "required": ["action", "target_section", "content", "notes"],
+    }
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -1908,12 +2015,20 @@ def generate_lesson_content(lesson_id: str):
     tags_str = ", ".join(lesson.get("tags", [])) or "Tổng hợp"
     has_existing_content = bool((lesson.get("content") or "").strip() or active_sections)
     lesson_guidance = (
-        "Đây là lần cập nhật bài học: giữ nguyên kiến thức cũ, tránh lặp lại các phần đã học, "
-        "chỉ trả về các mục cần bổ sung hoặc cập nhật. Giữ nguyên tiêu đề hiện có; "
-        "mỗi mục dùng tiêu đề Markdown cấp ## riêng; không viết lại nội dung người học đã có."
+        "Bài học đã có nội dung. Tuyệt đối không viết lại toàn bộ bài, không biên tập lại câu chữ, "
+        "thứ tự, định dạng hay ví dụ ở phần không được yêu cầu. Chỉ trả về phần thay đổi tối thiểu. "
+        "Nếu người học yêu cầu thêm/bổ sung vào cuối bài, chọn action='append' và chỉ cung cấp phần mới, "
+        "đặt trong một tiêu đề Markdown cấp ## mới, không trùng các mục hiện có. "
+        "Nếu người học chỉ rõ một mục để bổ sung, chọn action='insert_into_section', target_section phải "
+        "trùng chính xác tiêu đề mục hiện có, và content chỉ chứa phần cần chèn tại cuối mục đó. "
+        "Chỉ chọn action='replace_section' khi người học nói rõ cần sửa/cập nhật một mục đã có; "
+        "target_section phải trùng chính xác tiêu đề mục hiện có và content chỉ chứa nội dung thay thế "
+        "của riêng mục đó, không gồm tiêu đề. Không tự sửa các phần đã học. "
+        "Nếu yêu cầu không chỉ rõ mục cần sửa, hãy chọn append thay vì đoán."
         if has_existing_content
-        else "Đây là bài học mới: hãy soạn nội dung nền tảng đầy đủ, có cấu trúc bằng các tiêu đề Markdown cấp ##; "
-        "dựa trên tài liệu tham khảo được cung cấp và không giả định người học đã nắm kiến thức nào."
+        else "Đây là bài học mới: chọn action='append', tạo nội dung nền tảng đầy đủ, có cấu trúc bằng "
+        "các tiêu đề Markdown cấp ##; dựa trên tài liệu tham khảo được cung cấp và không giả định "
+        "người học đã nắm kiến thức nào."
     )
     if extra_prompt:
         task_prompt = f"- Yêu cầu mới của người học: {extra_prompt}"
@@ -1929,9 +2044,11 @@ def generate_lesson_content(lesson_id: str):
         f"{section_status}\n"
         f"Nội dung hiện tại:\n{lesson.get('content', '')[:12000] or '(chưa có)'}\n\n"
         f"{lesson_guidance}\n"
+        "Trả về duy nhất JSON theo schema đã cung cấp: action, target_section, content, notes. "
+        "Không đưa lại nội dung bài học cũ trong content. notes chỉ ghi các điểm cốt lõi mới; "
+        "để rỗng nếu không có ghi chú mới.\n"
         f"Viết mọi công thức toán bằng LaTeX có delimiters: dùng \\(...\\) cho công thức trong câu và \\[...\\] "
         f"cho công thức riêng dòng; không để lệnh LaTeX trần trong văn bản.\n"
-        f"Cuối câu trả lời luôn có dòng `===NOTES===` và 3-5 gạch đầu dòng ghi chú/điểm cốt lõi mới nhất."
     )
     parts = [{"text": system_prompt}]
     requested_attachment_ids = None
@@ -1974,14 +2091,39 @@ def generate_lesson_content(lesson_id: str):
             return jsonify({"error": str(exc)}), 400
 
     try:
-        full_text = _call_gemini(api_key, model, parts)
+        full_text = _call_gemini(
+            api_key,
+            model,
+            parts,
+            response_mime_type="application/json",
+            response_json_schema=_lesson_generation_response_schema(),
+        )
         if not full_text:
             return jsonify({"error": "Gemini không trả về nội dung."}), 502
 
-        if "===NOTES===" in full_text:
-            content_part, notes_part = full_text.split("===NOTES===", 1)
-        else:
-            content_part, notes_part = full_text, ""
+        generated = _parse_gemini_json(full_text)
+        action = generated.get("action")
+        target_section = str(generated.get("target_section", "")).strip()
+        content_part = str(generated.get("content", "")).strip()
+        notes_part = str(generated.get("notes", "")).strip()
+        if action not in {"append", "insert_into_section", "replace_section"} or not content_part:
+            return jsonify({"error": "Gemini trả về phần cập nhật không hợp lệ; nội dung cũ được giữ nguyên."}), 502
+        if action == "append" and has_existing_content and not re.search(
+            r"(?m)^##\s+\S",
+            content_part,
+        ):
+            return jsonify({"error": "Phần bổ sung cần có tiêu đề Markdown riêng; nội dung cũ được giữ nguyên."}), 502
+        if action == "append" and has_existing_content:
+            new_sections = _split_markdown_sections(content_part)
+            new_keys = [_section_key(section["title"]) for section in new_sections]
+            existing_keys = {
+                _section_key(section.get("title", ""))
+                for section in active_sections
+            }
+            if len(new_keys) != len(set(new_keys)) or existing_keys.intersection(new_keys):
+                return jsonify({
+                    "error": "Phần bổ sung bị trùng tiêu đề với mục hiện có; nội dung cũ được giữ nguyên."
+                }), 502
 
         with _file_lock:
             _ensure_data_file()
@@ -1991,11 +2133,55 @@ def generate_lesson_content(lesson_id: str):
             for l in all_lessons:
                 if l.get("id") == lesson_id:
                     _reconcile_study_sections(l)
-                    l["study_sections"] = _merge_study_sections(
-                        l.get("study_sections", []),
-                        content_part.strip(),
-                    )
-                    _sync_lesson_content(l)
+                    if action in {"replace_section", "insert_into_section"}:
+                        target = next(
+                            (
+                                section for section in l.get("study_sections", [])
+                                if _section_key(section.get("title", "")) == _section_key(target_section)
+                                and not section.get("archived")
+                            ),
+                            None,
+                        )
+                        if not target:
+                            return jsonify({
+                                "error": f"Không tìm thấy mục '{target_section}' để cập nhật; nội dung cũ được giữ nguyên."
+                            }), 409
+                        if action == "replace_section":
+                            original_heading = re.match(
+                                r"^(#{2,3})\s+",
+                                target.get("content", "").splitlines()[0]
+                                if target.get("content", "").splitlines()
+                                else "",
+                            )
+                            heading_prefix = original_heading.group(1) if original_heading else "##"
+                            updated_content = _replace_markdown_section(
+                                l.get("content", ""),
+                                target_section,
+                                content_part,
+                            )
+                            section_update = f"{heading_prefix} {target_section}\n{content_part}"
+                            target["content"] = section_update
+                        else:
+                            updated_content = _insert_into_markdown_section(
+                                l.get("content", ""),
+                                target_section,
+                                content_part,
+                            )
+                            l["content"] = updated_content
+                            _reconcile_study_sections(l)
+                            section_update = ""
+                    else:
+                        updated_content = _append_lesson_content(
+                            l.get("content", ""),
+                            content_part,
+                        )
+                        section_update = content_part
+                    if action != "insert_into_section":
+                        l["study_sections"] = _merge_study_sections(
+                            l.get("study_sections", []),
+                            section_update,
+                        )
+                    l["content"] = updated_content
                     if notes_part.strip():
                         l["notes"] = notes_part.strip()
                     l["updated_at"] = _now_iso()
