@@ -74,6 +74,7 @@ except ModuleNotFoundError as exc:
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 MAX_OFFICE_ARCHIVE_ENTRIES = 1000
 MAX_OFFICE_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
@@ -693,7 +694,10 @@ def _lesson_generation_response_schema() -> dict:
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    css_path = os.path.join(BASE_DIR, "static", "style.css")
+    js_path = os.path.join(BASE_DIR, "static", "app.js")
+    v = int(max(os.path.getmtime(css_path), os.path.getmtime(js_path)))
+    return render_template("index.html", asset_v=v)
 
 
 @app.route("/api/lessons", methods=["GET"])
