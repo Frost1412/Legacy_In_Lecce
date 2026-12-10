@@ -1855,25 +1855,129 @@ body.sidebar-collapsed .sidebar {
   border-style: dashed;
 }
 
+/* Romantic Gilded Frame (Top Hero) */
+.romantic-hero-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  outline: 1px solid rgba(212, 175, 55, 0.4);
+  outline-offset: -6px;
+  border-radius: 4px;
+  padding: 10px 22px;
+  margin-bottom: 12px;
+  box-shadow: 6px 6px 0 rgba(139, 38, 29, 0.16), var(--shadow-md);
+}
+
+[data-theme="dark"] .romantic-hero-card {
+  box-shadow: 6px 6px 0 rgba(212, 175, 55, 0.14), var(--shadow-md);
+}
+
+.romantic-gilded-frame {
+  position: relative;
+  width: 21rem;
+  height: 14.5rem;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: transparent;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.ornate-frame-bg {
+  position: absolute;
+  top: -12%;
+  left: -10%;
+  width: 120%;
+  height: 124%;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.romantic-inner-photo {
+  position: absolute;
+  top: 15.5%;
+  left: 9.5%;
+  width: 81%;
+  height: 69%;
+  object-fit: cover;
+  object-position: center 22%;
+  z-index: 2;
+  border: 1px solid rgba(212, 175, 55, 0.65);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.45);
+}
+
+.romantic-plaque {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.romantic-kicker {
+  display: inline-block;
+  font-family: var(--font-crest);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent-gold);
+  border-bottom: 1px solid var(--accent-gold);
+  padding-bottom: 3px;
+}
+
+.romantic-caption {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.12rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.romantic-change-btn {
+  opacity: 0.78;
+}
+
+.romantic-change-btn:hover {
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  .romantic-hero-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 16px;
+  }
+
+  .romantic-plaque {
+    align-items: center;
+  }
+}
+
 .palazzo-grid {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 22px;
-  align-items: start;
+  grid-template-columns: minmax(270px, 39%) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
 }
 
 .palazzo-gallery-card {
   position: relative;
-  width: min(100%, 1160px);
-  margin: 0 auto;
+  width: 100%;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   outline: 1px solid rgba(212, 175, 55, 0.35);
   outline-offset: -7px;
   border-radius: 4px;
-  padding: 18px 18px 14px;
+  padding: 12px 12px 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1883,8 +1987,8 @@ body.sidebar-collapsed .sidebar {
 .painting-arch-frame {
   position: relative;
   width: 100%;
-  height: clamp(280px, 42vw, 500px);
-  border-radius: 220px 220px 6px 6px;
+  height: 10.6rem;
+  border-radius: 96px 96px 6px 6px;
   overflow: hidden;
   border: 2px solid var(--accent-gold);
   box-shadow: 0 0 0 3px var(--bg-surface), 0 8px 22px rgba(0, 0, 0, 0.28);
@@ -2407,7 +2511,8 @@ body.sidebar-collapsed .sidebar {
 .folio-frame {
   position: relative;
   width: 100%;
-  height: 23.2rem;
+  min-height: 15.8rem;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2415,9 +2520,9 @@ body.sidebar-collapsed .sidebar {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   outline: 1px solid rgba(212, 175, 55, 0.35);
-  outline-offset: -8px;
+  outline-offset: -7px;
   border-radius: 4px;
-  padding: 22px 38px 20px;
+  padding: 12px 26px 12px;
   text-align: center;
   box-shadow: var(--shadow-md);
 }

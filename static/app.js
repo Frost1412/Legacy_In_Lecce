@@ -12,38 +12,32 @@
     {
       title: "Scuola di Atene",
       artist: "Raffaello Sanzio · 1509–1511",
-      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg/1280px-%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
+      image: "/api/painting/school-of-athens",
       source: "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
     },
     {
       title: "La Nascita di Venere",
       artist: "Sandro Botticelli · c. 1485",
-      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/1280px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+      image: "/api/painting/birth-of-venus",
       source: "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
     },
     {
       title: "La Creazione di Adamo",
       artist: "Michelangelo Buonarroti · c. 1511",
-      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg/1280px-Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg",
+      image: "/api/painting/creation-of-adam",
       source: "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Creation_of_Adam_(cropped).jpg",
     },
     {
-      title: "La Gioconda (Mona Lisa)",
-      artist: "Leonardo da Vinci · c. 1503",
-      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/1280px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
-      source: "https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg",
+      title: "L'Ultima Cena (The Last Supper)",
+      artist: "Leonardo da Vinci · c. 1495–1498",
+      image: "/api/painting/last-supper",
+      source: "https://commons.wikimedia.org/wiki/File:The_Last_Supper_-_Leonardo_Da_Vinci_-_High_Resolution_32x16.jpg",
     },
     {
       title: "La Primavera",
       artist: "Sandro Botticelli · c. 1482",
-      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Botticelli-primavera.jpg/1280px-Botticelli-primavera.jpg",
+      image: "/api/painting/primavera",
       source: "https://commons.wikimedia.org/wiki/File:Botticelli-primavera.jpg",
-    },
-    {
-      title: "L'Uomo Vitruviano",
-      artist: "Leonardo da Vinci · c. 1490",
-      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Da_Vinci_Vitruve_Luc_Viatour.jpg/1280px-Da_Vinci_Vitruve_Luc_Viatour.jpg",
-      source: "https://commons.wikimedia.org/wiki/File:Da_Vinci_Vitruve_Luc_Viatour.jpg",
     },
   ];
 
@@ -180,6 +174,9 @@
     lessonList: document.getElementById("lesson-list"),
 
     emptyState: document.getElementById("empty-state"),
+    romanticFrameImg: document.getElementById("romantic-frame-img"),
+    btnChangeRomanticPhoto: document.getElementById("btn-change-romantic-photo"),
+    inputRomanticPhoto: document.getElementById("input-romantic-photo"),
     welcomePaintingImg: document.getElementById("welcome-painting-img"),
     welcomePaintingFallback: document.getElementById("welcome-painting-fallback"),
     paintingTitle: document.getElementById("painting-title"),
@@ -2247,6 +2244,27 @@
       renderRandomQuote(true);
       resetQuoteAutoRotate();
     });
+
+    if (el.btnChangeRomanticPhoto && el.inputRomanticPhoto) {
+      el.btnChangeRomanticPhoto.addEventListener("click", () => el.inputRomanticPhoto.click());
+      el.inputRomanticPhoto.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const fd = new FormData();
+        fd.append("file", file);
+        try {
+          const res = await fetch("/api/romantic-photo", { method: "POST", body: fd });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Upload failed");
+          el.romanticFrameImg.src = data.url;
+          showToast("Đã cập nhật ảnh khung kỷ niệm!");
+        } catch {
+          showToast("Không thể cập nhật ảnh.");
+        } finally {
+          e.target.value = "";
+        }
+      });
+    }
 
     el.statCardTodo.addEventListener("click", () => {
       state.activeTag = "ALL";
