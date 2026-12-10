@@ -143,7 +143,7 @@
           <div class="astrolabe-ring inner"></div>
         </div>
         <div class="palazzo-grid">
-          <!-- Left Wing: Arched Gilded Painting Gallery -->
+          <!-- Artwork-led opening panel -->
           <div class="palazzo-gallery-card">
             <div class="painting-arch-frame">
               <img id="welcome-painting-img" src="" alt="Kiệt tác Phục Hưng" />
@@ -155,10 +155,13 @@
             <div class="painting-plaque">
               <div id="painting-title" class="plaque-title">Scuola di Atene</div>
               <div id="painting-artist" class="plaque-artist">Raffaello Sanzio · 1509–1511</div>
+              <a id="painting-source-link" class="source-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">
+                Nguồn tranh · Wikimedia Commons ↗
+              </a>
             </div>
           </div>
 
-          <!-- Right Wing: Illuminated Quote Folio -->
+          <!-- Quote folio follows the artwork -->
           <div class="folio-frame">
             <span class="folio-corner tl" aria-hidden="true"></span>
             <span class="folio-corner tr" aria-hidden="true"></span>
@@ -180,7 +183,7 @@
 
             <div id="quote-stage" class="quote-stage">
               <blockquote class="quote-original" id="quote-original"></blockquote>
-              <p class="quote-english" id="quote-english"></p>
+              <p class="quote-translation" id="quote-translation"></p>
             </div>
 
             <div class="folio-footer-group">
@@ -190,9 +193,21 @@
                   <div id="quote-author-fallback" class="author-fallback hidden"></div>
                 </div>
                 <div class="author-meta">
-                  <div id="quote-author-name" class="author-name"></div>
+                  <a id="quote-author-name" class="author-name" href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer"></a>
                   <div id="quote-author-role" class="author-role"></div>
+                  <a id="quote-author-image-source" class="author-image-source" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">
+                    Ảnh: Wikimedia Commons ↗
+                  </a>
                 </div>
+              </div>
+
+              <div class="quote-source-links">
+                <a id="quote-source-link" class="source-link" href="https://en.wikiquote.org/" target="_blank" rel="noopener noreferrer">
+                  Nguồn trích dẫn ↗
+                </a>
+                <a id="quote-author-source-link" class="source-link" href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">
+                  Tiểu sử tác giả ↗
+                </a>
               </div>
 
               <div class="folio-actions">
@@ -308,8 +323,11 @@
               rel="noopener noreferrer"
             >
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              Mở đoạn chat trên Gemini
+              Mở Gemini.com
             </a>
+            <button id="btn-view-gemini-transcript" class="btn btn-secondary btn-sm" type="button">
+              Xem đoạn chat
+            </button>
             <button id="btn-ai-generate-lesson" class="btn btn-primary btn-sm" type="button" title="Dùng Gemini API tự động soạn nội dung & tóm tắt cho bài học này">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
               Tạo nội dung bằng Gemini
@@ -389,11 +407,11 @@
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 Copy sang Gemini
               </button>
-              <button id="btn-import-from-gemini" class="btn btn-secondary btn-sm" type="button" title="Dán câu trả lời từ tab gemini.google.com về lưu vào bài học">
+              <button id="btn-import-from-gemini" class="btn btn-secondary btn-sm" type="button" title="Nhập toàn bộ đoạn chat đã sao chép từ gemini.google.com">
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 Nhập từ Gemini
               </button>
-              <button id="btn-clear-chat" class="btn btn-secondary btn-sm" type="button">
+              <button id="btn-clear-chat" class="btn btn-secondary btn-sm" type="button" title="Chỉ xóa lịch sử chat Gemini trong ứng dụng; không xóa đoạn chat đã nhập từ Gemini.com">
                 Xóa lịch sử
               </button>
             </div>
@@ -591,20 +609,21 @@
   <!-- Import from Gemini Modal -->
   <div id="import-gemini-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-gemini-title">
     <div class="modal-card modal-card-wide">
-      <h3 id="import-gemini-title">Đồng bộ nội dung từ Gemini về Web</h3>
-      <p>Dán câu trả lời hoặc đoạn hội thoại bạn vừa copy từ tab <code>gemini.google.com</code> vào đây để lưu vào bài học:</p>
+      <h3 id="import-gemini-title">Nhập đoạn chat từ Gemini.com</h3>
+      <p>Sao chép toàn bộ hội thoại trên <code>gemini.google.com</code> rồi dán vào đây. Khi nhập bản mới, đoạn chat đã nhập trước đó sẽ được thay thế. Ứng dụng không thể tự đọc hoặc đồng bộ trực tiếp lịch sử Gemini.com.</p>
       <form id="import-gemini-form">
         <div class="form-group">
           <label for="input-import-target">Lưu vào mục:</label>
           <select id="input-import-target" class="select-input">
+            <option value="transcript">Đoạn chat Gemini đã nhập (thay bản cũ)</option>
             <option value="chat">Lịch sử chat của bài học</option>
             <option value="content">Nội dung bài học</option>
             <option value="notes">Ghi chú cá nhân / Điểm cần nhớ</option>
           </select>
         </div>
         <div class="form-group" style="margin-top: 12px;">
-          <label for="input-import-text">Nội dung từ Gemini</label>
-          <textarea id="input-import-text" rows="8" required placeholder="Dán (Ctrl+V) nội dung từ Gemini vào đây..."></textarea>
+          <label for="input-import-text">Toàn bộ hội thoại từ Gemini</label>
+          <textarea id="input-import-text" rows="12" required placeholder="Dán toàn bộ nội dung đã sao chép từ Gemini vào đây..."></textarea>
         </div>
         <div class="modal-actions" style="margin-top: 16px;">
           <button id="btn-import-cancel" class="btn btn-secondary" type="button">Hủy</button>
@@ -639,11 +658,31 @@
     </div>
   </div>
 
+  <div id="gemini-transcript-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gemini-transcript-title">
+    <div class="modal-card modal-card-wide gemini-transcript-card">
+      <div class="section-header-row">
+        <div>
+          <h3 id="gemini-transcript-title">Đoạn chat Gemini</h3>
+          <span id="gemini-transcript-updated" class="lesson-updated"></span>
+        </div>
+        <button id="btn-close-gemini-transcript" class="btn btn-secondary btn-sm" type="button">Đóng</button>
+      </div>
+      <div id="gemini-transcript-body" class="markdown-body gemini-transcript-body"></div>
+      <div class="modal-actions">
+        <button id="btn-update-gemini-transcript" class="btn btn-secondary" type="button">Nhập / cập nhật chat</button>
+        <button id="btn-generate-from-gemini-transcript" class="btn btn-primary" type="button">Tạo / cập nhật bài học từ chat</button>
+      </div>
+    </div>
+  </div>
+
   <div id="attachment-viewer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="attachment-viewer-title">
     <div class="modal-card modal-card-wide attachment-viewer-card">
       <div class="section-header-row">
         <h3 id="attachment-viewer-title">Xem tài liệu</h3>
-        <button id="btn-close-attachment-viewer" class="btn btn-secondary btn-sm" type="button">Đóng</button>
+        <div class="attachment-viewer-actions">
+          <button id="btn-ask-gemini-about-file" class="btn btn-secondary btn-sm" type="button">Hỏi Gemini về file</button>
+          <button id="btn-close-attachment-viewer" class="btn btn-secondary btn-sm" type="button">Đóng</button>
+        </div>
       </div>
       <iframe id="attachment-viewer-frame" class="attachment-viewer-frame hidden" title="Trình đọc file"></iframe>
       <pre id="attachment-viewer-text" class="attachment-viewer-text hidden"></pre>

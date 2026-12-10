@@ -77,6 +77,7 @@ class StudySectionTests(unittest.TestCase):
                     "learned": True,
                     "archived": False,
                 }],
+                "gemini_transcript": "Gemini giải thích phép chia động từ.",
                 "attachments": [],
                 "chat_history": [],
             }
@@ -96,7 +97,7 @@ class StudySectionTests(unittest.TestCase):
                 learning_app,
                 "_call_gemini",
                 return_value="## Bài tập\nPhần mới\n===NOTES===\n- Ôn bài tập",
-            ):
+            ) as gemini_call:
                 learning_app._write_lessons([lesson])
                 with learning_app.app.test_client() as client:
                     response = client.post("/api/lessons/lesson-1/generate", json={})
@@ -107,6 +108,83 @@ class StudySectionTests(unittest.TestCase):
             self.assertTrue(result["study_sections"][0]["learned"])
             self.assertEqual(result["study_sections"][1]["title"], "Bài tập")
             self.assertEqual(result["notes"], "- Ôn bài tập")
+            sent_parts = gemini_call.call_args.args[2]
+            self.assertTrue(any("Gemini giải thích phép chia động từ." in part.get("text", "") for part in sent_parts))
+
+    def test_imported_gemini_transcript_replaces_previous_copy_without_changing_chat(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            os.makedirs(data_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            lesson = {
+                "id": "lesson-1",
+                "title": "Ôn tập",
+                "content": "",
+                "notes": "",
+                "gemini_transcript": "Bản cũ",
+                "chat_history": [{"role": "user", "text": "Chat trong app"}],
+            }
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=os.path.join(data_dir, "uploads"),
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ):
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/sync-gemini",
+                        json={"text": "Bản mới đầy đủ", "target": "transcript"},
+                    )
+                stored = learning_app._read_lessons()[0]
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(stored["gemini_transcript"], "Bản mới đầy đủ")
+            self.assertEqual(stored["chat_history"], [{"role": "user", "text": "Chat trong app"}])
+
+    def test_new_lesson_generation_uses_imported_transcript_as_source(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            os.makedirs(data_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            lesson = {
+                "id": "lesson-1",
+                "title": "Bài học từ Gemini",
+                "tags": ["Tài liệu"],
+                "content": "",
+                "notes": "",
+                "gemini_transcript": "Hội thoại đầy đủ để làm nguồn",
+                "attachments": [],
+                "chat_history": [],
+            }
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=os.path.join(data_dir, "uploads"),
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app,
+                "_read_config",
+                return_value={"gemini_api_key": "test-key", "gemini_model": "test-model"},
+            ), mock.patch.object(
+                learning_app,
+                "_call_gemini",
+                return_value="## Khái niệm\nNội dung mới\n===NOTES===\n- Điểm chính",
+            ) as gemini_call:
+                learning_app._write_lessons([lesson])
+                with learning_app.app.test_client() as client:
+                    response = client.post("/api/lessons/lesson-1/generate", json={})
+
+            self.assertEqual(response.status_code, 200)
+            sent_text = "\n".join(part.get("text", "") for part in gemini_call.call_args.args[2])
+            self.assertIn("Tạo bài học mới từ tài liệu tham khảo.", sent_text)
+            self.assertIn("Hội thoại đầy đủ để làm nguồn", sent_text)
 
     def test_generation_timeout_returns_error_without_changing_lesson(self):
         with tempfile.TemporaryDirectory() as temp_dir:

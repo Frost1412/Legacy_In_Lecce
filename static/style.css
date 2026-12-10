@@ -891,6 +891,37 @@ body.sidebar-collapsed .sidebar {
   margin-bottom: 14px;
 }
 
+.attachment-viewer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gemini-transcript-card {
+  width: min(900px, calc(100vw - 32px));
+  max-width: 900px;
+}
+
+.gemini-transcript-card .section-header-row {
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.gemini-transcript-body {
+  max-height: min(65vh, 720px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-app);
+  overflow-wrap: anywhere;
+}
+
+.gemini-transcript-card .modal-actions {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
 .attachment-viewer-frame,
 .attachment-viewer-text {
   width: 100%;
@@ -1811,19 +1842,21 @@ body.sidebar-collapsed .sidebar {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 20px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
 }
 
 .palazzo-gallery-card {
   position: relative;
+  width: min(100%, 1160px);
+  margin: 0 auto;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   outline: 1px solid rgba(212, 175, 55, 0.35);
   outline-offset: -7px;
   border-radius: 4px;
-  padding: 14px 14px 12px;
+  padding: 18px 18px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1833,8 +1866,8 @@ body.sidebar-collapsed .sidebar {
 .painting-arch-frame {
   position: relative;
   width: 100%;
-  height: 16.5rem;
-  border-radius: 140px 140px 6px 6px;
+  height: clamp(280px, 42vw, 500px);
+  border-radius: 220px 220px 6px 6px;
   overflow: hidden;
   border: 2px solid var(--accent-gold);
   box-shadow: 0 0 0 3px var(--bg-surface), 0 8px 22px rgba(0, 0, 0, 0.28);
@@ -1873,8 +1906,8 @@ body.sidebar-collapsed .sidebar {
 }
 
 .painting-plaque {
-  margin-top: 14px;
-  padding: 8px 10px;
+  margin-top: 16px;
+  padding: 12px 10px 8px;
   border-top: 1px solid var(--border-color);
   border-bottom: 1px solid var(--border-color);
   text-align: center;
@@ -1893,6 +1926,33 @@ body.sidebar-collapsed .sidebar {
   font-size: 0.86rem;
   font-style: italic;
   color: var(--accent-gold);
+}
+
+.source-link,
+.author-image-source {
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.source-link:hover,
+.author-image-source:hover {
+  color: var(--accent-gold);
+  text-decoration: underline;
+}
+
+.painting-plaque .source-link {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.palazzo-grid .folio-frame {
+  width: min(100%, 1000px);
+  height: auto;
+  min-height: 23rem;
+  margin: 0 auto;
 }
 
 /* Lesson Reading View — Illuminated Codex Folio */
@@ -2479,7 +2539,7 @@ body.sidebar-collapsed .sidebar {
   max-width: 640px;
 }
 
-.quote-english {
+.quote-translation {
   margin: 0 auto;
   max-width: 580px;
   font-family: var(--font-serif);
@@ -2539,10 +2599,17 @@ body.sidebar-collapsed .sidebar {
 }
 
 .author-name {
+  display: inline-block;
   font-family: var(--font-display);
   font-size: 0.98rem;
   font-weight: 700;
   color: var(--text-primary);
+  text-decoration: none;
+}
+
+.author-name:hover {
+  color: var(--accent-gold);
+  text-decoration: underline;
 }
 
 .author-role {
@@ -2550,6 +2617,19 @@ body.sidebar-collapsed .sidebar {
   font-size: 0.9rem;
   font-style: italic;
   color: var(--text-muted);
+}
+
+.author-image-source {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 0.68rem;
+}
+
+.quote-source-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
 }
 
 .folio-actions {
@@ -2602,6 +2682,15 @@ body.sidebar-collapsed .sidebar {
     height: auto;
     min-height: 460px;
     padding: 32px 20px 28px;
+  }
+
+  .painting-arch-frame {
+    height: 16rem;
+    border-radius: 130px 130px 6px 6px;
+  }
+
+  .palazzo-gallery-card {
+    padding: 14px 14px 12px;
   }
 
   .quote-original {

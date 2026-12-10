@@ -6,9 +6,11 @@
 
 - Tạo và quản lý bài học, môn học, ghi chú; tìm kiếm, ghim và đánh dấu bài đã ôn.
 - Tạo nội dung bài học và hỏi đáp với Gemini.
+- Nhập toàn bộ đoạn chat đã sao chép từ Gemini.com để xem trong app; nhập lại để thay bản cũ, rồi dùng đoạn chat làm nguồn tạo/cập nhật bài học.
 - Theo dõi từng phần học với trạng thái **Đã học / Chưa học**; có thể gỡ phần đã học khỏi nội dung mà vẫn giữ tiến độ, rồi khôi phục khi cần.
-- Tạo bài học riêng từ file, xem trước PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản phổ biến.
+- Tạo bài học riêng từ file, xem PDF, ảnh, DOCX, XLSX, PPTX và các định dạng văn bản ngay trên trang; có thể chuyển file đang xem sang khung hỏi Gemini.
 - Gửi tài liệu hoặc ảnh cho Gemini để phân tích và hỏi câu hỏi tiếp theo.
+- Trang chào mừng trình bày tranh trước danh ngôn; ảnh tranh và chân dung được tải trực tiếp từ Wikimedia Commons, kèm liên kết nguồn trích dẫn và tác giả. Cần có internet để tải ảnh; khi ảnh lỗi, giao diện sẽ hiển thị phương án dự phòng.
 - Đồng hồ tập trung, thống kê tiến độ, chế độ sáng/tối, cỡ chữ và sao lưu bài học.
 
 Các file tải lên giới hạn tối đa 25 MB mỗi request. DOCX, XLSX và PPTX được trích xuất văn bản để xem và gửi cho Gemini. File `.doc`, `.xls`, `.ppt` đời cũ cần được lưu lại thành định dạng mới trước khi phân tích.
@@ -42,6 +44,10 @@ py -3 -m venv .venv
 Trong ứng dụng, chọn **Cài đặt Gemini**, nhập API key và chọn model. Key được lưu trong `config.json` trên máy hiện tại; ứng dụng cũng đọc biến môi trường `GEMINI_API_KEY` khi chưa có key trong file cấu hình.
 
 Không commit hoặc chia sẻ `config.json`, API key hay dữ liệu học cá nhân. Các file cấu hình và dữ liệu cục bộ đã được thêm vào `.gitignore`.
+
+Đoạn chat trên Gemini.com không tự đồng bộ vào ứng dụng. Để xem/cập nhật bản lưu, sao chép toàn bộ hội thoại từ Gemini.com, chọn **Xem đoạn chat** → **Nhập / cập nhật chat**, rồi dán vào ứng dụng. Bản nhập mới thay thế bản nhập cũ; cuộc chat Gemini API được thực hiện trực tiếp trong ứng dụng vẫn được lưu riêng.
+
+Để tạo bài học mới từ cuộc chat, tạo một bài học trống với tiêu đề và môn học trước, nhập hội thoại vào bài đó, rồi chọn **Tạo / cập nhật bài học từ chat**. Với bài học đã có nội dung, ứng dụng dùng hội thoại làm nguồn bổ sung và vẫn giữ tiến độ các phần đã học.
 
 ## Vị trí dữ liệu
 

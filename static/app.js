@@ -12,125 +12,106 @@
     {
       title: "Scuola di Atene",
       artist: "Raffaello Sanzio · 1509–1511",
-      image: "/api/painting/school-of-athens",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg/1280px-%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
+      source: "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
     },
     {
       title: "La Nascita di Venere",
       artist: "Sandro Botticelli · c. 1485",
-      image: "/api/painting/birth-of-venus",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/1280px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+      source: "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
     },
     {
       title: "La Creazione di Adamo",
       artist: "Michelangelo Buonarroti · c. 1511",
-      image: "/api/painting/creation-of-adam",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg/1280px-Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg",
+      source: "https://commons.wikimedia.org/wiki/File:Michelangelo_-_Creation_of_Adam_(cropped).jpg",
     },
     {
       title: "La Gioconda (Mona Lisa)",
       artist: "Leonardo da Vinci · c. 1503",
-      image: "/api/painting/mona-lisa",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/1280px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+      source: "https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg",
     },
     {
       title: "La Primavera",
       artist: "Sandro Botticelli · c. 1482",
-      image: "/api/painting/primavera",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Botticelli-primavera.jpg/1280px-Botticelli-primavera.jpg",
+      source: "https://commons.wikimedia.org/wiki/File:Botticelli-primavera.jpg",
     },
     {
       title: "L'Uomo Vitruviano",
       artist: "Leonardo da Vinci · c. 1490",
-      image: "/api/painting/vitruvian-man",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Da_Vinci_Vitruve_Luc_Viatour.jpg/1280px-Da_Vinci_Vitruve_Luc_Viatour.jpg",
+      source: "https://commons.wikimedia.org/wiki/File:Da_Vinci_Vitruve_Luc_Viatour.jpg",
     },
   ];
 
   const RENAISSANCE_QUOTES = [
     {
-      original: "La sapienza è figliola della sperienza.",
-      english: "Wisdom is the daughter of experience.",
+      original: "Painting is poetry which is seen and not heard; poetry is painting which is heard but not seen.",
+      translation: "Hội họa là thơ được nhìn thấy mà không nghe thấy; thơ là tranh được nghe thấy mà không nhìn thấy.",
       author: "Leonardo da Vinci",
       initials: "LV",
       role: "High Renaissance Polymath · 1452–1519",
       era: "FLORENCE · HIGH RENAISSANCE",
-      image: "/api/portrait/leonardo-da-vinci",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Francesco_Melzi_-_Portrait_of_Leonardo_%28colour_correction%29.png/250px-Francesco_Melzi_-_Portrait_of_Leonardo_%28colour_correction%29.png",
+      imageSource: "https://commons.wikimedia.org/wiki/File:Francesco_Melzi_-_Portrait_of_Leonardo_(colour_correction).png",
+      authorSource: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci",
+      quoteSource: "https://en.wikiquote.org/wiki/Leonardo_da_Vinci",
+      quoteSourceLabel: "Trích dẫn · Wikiquote",
     },
     {
-      original: "Ancora imparo.",
-      english: "I am still learning.",
-      author: "Michelangelo Buonarroti",
-      initials: "MB",
-      role: "Sculptor, Painter & Architect · 1475–1564",
-      era: "ROME · HIGH RENAISSANCE",
-      image: "/api/portrait/michelangelo",
-    },
-    {
-      original: "Dove la volontà è grande, le difficoltà non possono essere grandi.",
-      english: "Where the willingness is great, the difficulties cannot be great.",
+      original: "Ognuno vede quel che tu pari; pochi sentono quel che tu sei.",
+      translation: "Ai cũng thấy dáng vẻ bên ngoài của ngươi; ít ai cảm nhận con người thật của ngươi.",
       author: "Niccolò Machiavelli",
       initials: "NM",
       role: "Florentine Philosopher & Statesman · 1469–1527",
-      era: "FLORENCE · RENAISSANCE HUMANISM",
-      image: "/api/portrait/machiavelli",
+      era: "IL PRINCIPE · CAPITOLO XVIII",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Portrait_of_Niccol%C3%B2_Machiavelli_by_Santi_di_Tito.jpg/250px-Portrait_of_Niccol%C3%B2_Machiavelli_by_Santi_di_Tito.jpg",
+      imageSource: "https://commons.wikimedia.org/wiki/File:Portrait_of_Niccol%C3%B2_Machiavelli_by_Santi_di_Tito.jpg",
+      authorSource: "https://en.wikipedia.org/wiki/Niccol%C3%B2_Machiavelli",
+      quoteSource: "https://it.wikisource.org/wiki/Il_Principe/Capitolo_XVIII",
+      quoteSourceLabel: "Văn bản gốc · Wikisource",
     },
     {
       original: "Fatti non foste a viver come bruti, ma per seguir virtute e canoscenza.",
-      english: "You were not made to live like brutes, but to follow virtue and knowledge.",
+      translation: "Các ngươi sinh ra không phải để sống như loài vật, mà để theo đuổi đức hạnh và tri thức.",
       author: "Dante Alighieri",
       initials: "DA",
       role: "Il Sommo Poeta · 1265–1321",
       era: "DIVINA COMMEDIA · INFERNO XXVI",
-      image: "/api/portrait/dante",
-    },
-    {
-      original: "Festina lente.",
-      english: "Make haste slowly.",
-      author: "Desiderius Erasmus",
-      initials: "DE",
-      role: "Northern Renaissance Humanist · 1466–1536",
-      era: "ROTTERDAM · ADAGIA",
-      image: "/api/portrait/erasmus",
-    },
-    {
-      original: "Une tête bien faite vaut mieux qu'une tête bien pleine.",
-      english: "A well-formed mind is better than a well-filled mind.",
-      author: "Michel de Montaigne",
-      initials: "MM",
-      role: "French Renaissance Essayist · 1533–1592",
-      era: "BORDEAUX · ESSAIS",
-      image: "/api/portrait/montaigne",
-    },
-    {
-      original: "Docendo discimus.",
-      english: "By teaching, we learn.",
-      author: "Lucius Annaeus Seneca",
-      initials: "LS",
-      role: "Stoic Philosopher · 4 BC–AD 65",
-      era: "CLASSICAL ANTIQUITY · EPISTULAE",
-      image: "/api/portrait/seneca",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Bargello_-_Kapelle_Fresko_2a.jpg/250px-Bargello_-_Kapelle_Fresko_2a.jpg",
+      imageSource: "https://commons.wikimedia.org/wiki/File:Bargello_-_Kapelle_Fresko_2a.jpg",
+      authorSource: "https://en.wikipedia.org/wiki/Dante_Alighieri",
+      quoteSource: "https://it.wikisource.org/wiki/Divina_Commedia/Inferno/Canto_XXVI",
+      quoteSourceLabel: "Văn bản gốc · Wikisource",
     },
     {
       original: "Non est ad astra mollis e terris via.",
-      english: "There is no easy way from the earth to the stars.",
+      translation: "Từ mặt đất lên tới các vì sao chẳng có con đường nào dễ dàng.",
       author: "Lucius Annaeus Seneca",
       initials: "LS",
-      role: "Stoic Philosopher · Hercules Furens",
-      era: "AD ASTRA · CLASSICAL MOTTO",
-      image: "/api/portrait/seneca",
+      role: "Stoic Philosopher · 4 BC–AD 65",
+      era: "HERCULES FURENS · LINE 437",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Licius_Anneus_Seneque_%28BM_1879%2C1213.294%29_%28cropped%29.jpg/250px-Licius_Anneus_Seneque_%28BM_1879%2C1213.294%29_%28cropped%29.jpg",
+      imageSource: "https://commons.wikimedia.org/wiki/File:Licius_Anneus_Seneque_(BM_1879,1213.294)_(cropped).jpg",
+      authorSource: "https://en.wikipedia.org/wiki/Seneca_the_Younger",
+      quoteSource: "https://en.wikiquote.org/wiki/Seneca_the_Younger",
+      quoteSourceLabel: "Trích dẫn · Wikiquote",
     },
     {
-      original: "Omnes artes quae ad humanitatem pertinent habent quoddam commune vinculum.",
-      english: "All the arts which belong to humanity have a certain common bond.",
+      original: "Historia vero testis temporum, lux veritatis, vita memoriae, magistra vitae, nuntia vetustatis.",
+      translation: "Lịch sử là chứng nhân của thời đại, ánh sáng của chân lý, sức sống của ký ức, người thầy của cuộc đời và sứ giả của quá khứ.",
       author: "Marcus Tullius Cicero",
       initials: "MC",
       role: "Roman Orator & Humanist Ideal · 106–43 BC",
-      era: "PRO ARCHIA POETA · STUDIA HUMANITATIS",
-      image: "/api/portrait/cicero",
-    },
-    {
-      original: "Non si può insegnare niente a un uomo; si può solo aiutarlo a scoprire ciò che ha dentro di sé.",
-      english: "You cannot teach a man anything; you can only help him find it within himself.",
-      author: "Galileo Galilei",
-      initials: "GG",
-      role: "Astronomer & Natural Philosopher · 1564–1642",
-      era: "PISA · LATE RENAISSANCE",
-      image: "/api/portrait/galileo",
+      era: "DE ORATORE · LIBER II",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Bust_of_Cicero_%281st-cent._BC%29_-_Palazzo_Nuovo_-_Musei_Capitolini_-_Rome_2016.jpg/250px-Bust_of_Cicero_%281st-cent._BC%29_-_Palazzo_Nuovo_-_Musei_Capitolini_-_Rome_2016.jpg",
+      imageSource: "https://commons.wikimedia.org/wiki/File:Bust_of_Cicero_(1st-cent._BC)_-_Palazzo_Nuovo_-_Musei_Capitolini_-_Rome_2016.jpg",
+      authorSource: "https://en.wikipedia.org/wiki/Cicero",
+      quoteSource: "https://la.wikisource.org/wiki/De_oratore/Liber_II",
+      quoteSourceLabel: "Văn bản gốc · Wikisource",
     },
   ];
 
@@ -163,6 +144,8 @@
     sectionFilter: "all",
     showArchivedSections: false,
     attachmentPreviewUrl: "",
+    previewedAttachmentId: "",
+    geminiAttachmentIds: [],
     generationController: null,
     hasApiKey: false,
     geminiModel: "gemini-2.5-flash",
@@ -199,15 +182,19 @@
     welcomePaintingFallback: document.getElementById("welcome-painting-fallback"),
     paintingTitle: document.getElementById("painting-title"),
     paintingArtist: document.getElementById("painting-artist"),
+    paintingSourceLink: document.getElementById("painting-source-link"),
     quoteStage: document.getElementById("quote-stage"),
     quoteEra: document.getElementById("quote-era"),
     quoteOriginal: document.getElementById("quote-original"),
-    quoteEnglish: document.getElementById("quote-english"),
+    quoteTranslation: document.getElementById("quote-translation"),
     quoteAuthorImg: document.getElementById("quote-author-img"),
     quoteAuthorCard: document.querySelector(".quote-author-card"),
     quoteAuthorFallback: document.getElementById("quote-author-fallback"),
     quoteAuthorName: document.getElementById("quote-author-name"),
     quoteAuthorRole: document.getElementById("quote-author-role"),
+    quoteAuthorImageSource: document.getElementById("quote-author-image-source"),
+    quoteSourceLink: document.getElementById("quote-source-link"),
+    quoteAuthorSourceLink: document.getElementById("quote-author-source-link"),
     btnOpenLatestLesson: document.getElementById("btn-open-latest-lesson"),
     btnShuffleQuote: document.getElementById("btn-shuffle-quote"),
     royalRankBadge: document.getElementById("royal-rank-badge"),
@@ -231,6 +218,7 @@
     btnCompleteLesson: document.getElementById("btn-complete-lesson"),
     btnExportMd: document.getElementById("btn-export-md"),
     geminiLink: document.getElementById("gemini-link"),
+    btnViewGeminiTranscript: document.getElementById("btn-view-gemini-transcript"),
     btnAiGenerateLesson: document.getElementById("btn-ai-generate-lesson"),
     readGeminiAnchorWrap: document.getElementById("read-gemini-anchor-wrap"),
     readGeminiAnchor: document.getElementById("read-gemini-anchor"),
@@ -258,6 +246,8 @@
     attachmentViewerFrame: document.getElementById("attachment-viewer-frame"),
     attachmentViewerText: document.getElementById("attachment-viewer-text"),
     btnCloseAttachmentViewer: document.getElementById("btn-close-attachment-viewer"),
+    btnAskGeminiAboutFile: document.getElementById("btn-ask-gemini-about-file"),
+    geminiChatSection: document.getElementById("gemini-chat-section"),
 
     // Direct Gemini Chat
     geminiKeyHint: document.getElementById("gemini-key-hint"),
@@ -332,6 +322,12 @@
     inputImportTarget: document.getElementById("input-import-target"),
     inputImportText: document.getElementById("input-import-text"),
     btnImportCancel: document.getElementById("btn-import-cancel"),
+    geminiTranscriptModal: document.getElementById("gemini-transcript-modal"),
+    geminiTranscriptBody: document.getElementById("gemini-transcript-body"),
+    geminiTranscriptUpdated: document.getElementById("gemini-transcript-updated"),
+    btnCloseGeminiTranscript: document.getElementById("btn-close-gemini-transcript"),
+    btnUpdateGeminiTranscript: document.getElementById("btn-update-gemini-transcript"),
+    btnGenerateFromGeminiTranscript: document.getElementById("btn-generate-from-gemini-transcript"),
 
     // Timer Modal
     timerModal: document.getElementById("timer-modal"),
@@ -378,6 +374,7 @@
       return `\u0000CODE${idx}\u0000`;
     });
     el.btnCloseAttachmentViewer.addEventListener("click", closeAttachmentPreview);
+    el.btnAskGeminiAboutFile.addEventListener("click", askGeminiAboutPreviewedFile);
     el.attachmentViewer.addEventListener("click", (event) => {
       if (event.target === el.attachmentViewer) closeAttachmentPreview();
     });
@@ -814,6 +811,10 @@
           const ok = window.confirm("Bạn có thay đổi chưa lưu. Bạn muốn hủy thay đổi và mở bài học khác?");
           if (!ok) return;
         }
+        if (state.selectedId !== lesson.id) {
+          state.geminiAttachmentIds = [];
+          state.geminiFiles = [];
+        }
         state.selectedId = lesson.id;
         state.mode = "read";
         state.isDirty = false;
@@ -915,6 +916,7 @@
 
   async function openAttachmentPreview(lesson, attachment) {
     const url = `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(attachment.id)}/preview`;
+    state.previewedAttachmentId = attachment.id;
     el.attachmentViewerTitle.textContent = attachment.filename;
     el.attachmentViewerFrame.classList.add("hidden");
     el.attachmentViewerText.classList.add("hidden");
@@ -949,15 +951,40 @@
   function closeAttachmentPreview() {
     el.attachmentViewer.classList.add("hidden");
     el.attachmentViewerFrame.src = "about:blank";
+    state.previewedAttachmentId = "";
     if (state.attachmentPreviewUrl) {
       URL.revokeObjectURL(state.attachmentPreviewUrl);
       state.attachmentPreviewUrl = "";
     }
   }
 
+  function askGeminiAboutPreviewedFile() {
+    const lesson = getSelectedLesson();
+    const attachment = lesson && (lesson.attachments || []).find(
+      (item) => item.id === state.previewedAttachmentId
+    );
+    if (!lesson || !attachment) {
+      showToast("Không tìm thấy file đang mở.");
+      return;
+    }
+
+    state.geminiAttachmentIds = [attachment.id];
+    renderGeminiSelectedFiles();
+    if (!el.geminiPromptInput.value.trim()) {
+      el.geminiPromptInput.value = `Hãy phân tích nội dung file "${attachment.filename}" và giải thích các ý chính bằng tiếng Việt.`;
+    }
+    closeAttachmentPreview();
+    el.geminiChatSection.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.geminiPromptInput.focus();
+  }
+
   function renderGeminiSelectedFiles() {
     el.geminiSelectedFiles.innerHTML = "";
-    if (state.geminiFiles.length === 0) {
+    const lesson = getSelectedLesson();
+    const selectedAttachments = state.geminiAttachmentIds
+      .map((id) => (lesson && lesson.attachments || []).find((attachment) => attachment.id === id))
+      .filter(Boolean);
+    if (state.geminiFiles.length === 0 && selectedAttachments.length === 0) {
       el.geminiSelectedFiles.classList.add("hidden");
       return;
     }
@@ -972,6 +999,21 @@
       rm.title = "Bỏ file này";
       rm.addEventListener("click", () => {
         state.geminiFiles.splice(idx, 1);
+        renderGeminiSelectedFiles();
+      });
+      chip.appendChild(rm);
+      el.geminiSelectedFiles.appendChild(chip);
+    });
+    selectedAttachments.forEach((attachment) => {
+      const chip = document.createElement("span");
+      chip.className = "file-chip";
+      chip.innerHTML = `<span>📎 ${escapeHtml(attachment.filename)} (đã lưu)</span>`;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "×";
+      rm.title = "Bỏ file này";
+      rm.addEventListener("click", () => {
+        state.geminiAttachmentIds = state.geminiAttachmentIds.filter((id) => id !== attachment.id);
         renderGeminiSelectedFiles();
       });
       chip.appendChild(rm);
@@ -1322,6 +1364,8 @@
     renderNotesVisibility();
     renderAttachments(lesson);
     renderGeminiChat(lesson.id);
+    renderGeminiSelectedFiles();
+    renderImportedGeminiTranscript(lesson);
     renderApiStatus();
   }
 
@@ -1375,6 +1419,7 @@
     const applyImg = () => {
       el.paintingTitle.textContent = p.title;
       el.paintingArtist.textContent = p.artist;
+      el.paintingSourceLink.href = p.source;
       el.welcomePaintingFallback.classList.add("hidden");
       el.welcomePaintingImg.classList.remove("hidden");
       el.welcomePaintingImg.alt = `${p.title} - ${p.artist}`;
@@ -1436,9 +1481,14 @@
   function applyQuoteContent(q) {
     el.quoteEra.textContent = q.era;
     renderDustWords(el.quoteOriginal, `“${q.original}”`, "snap-in", 22);
-    renderDustWords(el.quoteEnglish, `“${q.english}”`, "snap-in", 18);
+    renderDustWords(el.quoteTranslation, `“${q.translation}”`, "snap-in", 18);
     el.quoteAuthorName.textContent = q.author;
+    el.quoteAuthorName.href = q.authorSource;
     el.quoteAuthorRole.textContent = q.role;
+    el.quoteAuthorImageSource.href = q.imageSource;
+    el.quoteSourceLink.href = q.quoteSource;
+    el.quoteSourceLink.textContent = q.quoteSourceLabel;
+    el.quoteAuthorSourceLink.href = q.authorSource;
 
     el.quoteAuthorCard.classList.remove("snap-out");
     void el.quoteAuthorCard.offsetWidth;
@@ -1473,7 +1523,7 @@
     isAnimatingQuote = true;
     renderRandomPainting(true);
     triggerDustOut(el.quoteOriginal, 20);
-    triggerDustOut(el.quoteEnglish, 15);
+    triggerDustOut(el.quoteTranslation, 15);
     el.quoteAuthorCard.classList.remove("snap-in");
     void el.quoteAuthorCard.offsetWidth;
     el.quoteAuthorCard.classList.add("snap-out");
@@ -1624,12 +1674,18 @@
     if (!lesson) return;
 
     const prompt = el.geminiPromptInput.value.trim();
-    if (!prompt && state.geminiFiles.length === 0) {
+    const lessonAttachments = lesson.attachments || [];
+    const explicitlySelectedAttachments = state.geminiAttachmentIds
+      .map((id) => lessonAttachments.find((attachment) => attachment.id === id))
+      .filter(Boolean);
+    const persistedAttachments = state.geminiAttachmentIds.length > 0
+      ? explicitlySelectedAttachments
+      : lesson.file_lesson ? lessonAttachments : [];
+    if (!prompt && state.geminiFiles.length === 0 && persistedAttachments.length === 0) {
       showToast("Hãy nhập câu hỏi hoặc chọn file để gửi.");
       return;
     }
 
-    const persistedAttachments = lesson.file_lesson ? (lesson.attachments || []) : [];
     const attachmentIds = persistedAttachments.map((attachment) => attachment.id);
     const fileNames = [
       ...state.geminiFiles.map((file) => file.name),
@@ -1653,6 +1709,7 @@
 
     el.geminiPromptInput.value = "";
     state.geminiFiles = [];
+    state.geminiAttachmentIds = [];
     renderGeminiSelectedFiles();
     el.btnGeminiSend.disabled = true;
     el.btnGeminiSend.textContent = "Đang hỏi...";
@@ -1826,15 +1883,15 @@
     }
   }
 
-  async function generateLessonWithGemini() {
+  async function generateLessonWithGemini(promptOverride = null) {
     if (state.generationController) {
       state.generationController.abort();
       return;
     }
     const lesson = getSelectedLesson();
     if (!lesson) return;
-    let updatePrompt = "";
-    if ((lesson.content || "").trim() || (lesson.study_sections || []).length > 0) {
+    let updatePrompt = promptOverride || "";
+    if (promptOverride === null && ((lesson.content || "").trim() || (lesson.study_sections || []).length > 0)) {
       updatePrompt = window.prompt(
         "Bạn muốn bổ sung hoặc cập nhật phần nào? Nội dung đã học sẽ được giữ nguyên trạng thái (có thể để trống).",
         ""
@@ -1939,8 +1996,35 @@
     }
   }
 
-  function openImportGeminiModal() {
+  function renderImportedGeminiTranscript(lesson) {
+    const transcript = (lesson.gemini_transcript || "").trim();
+    el.geminiTranscriptBody.innerHTML = "";
+    if (transcript) {
+      renderMarkdownInto(el.geminiTranscriptBody, transcript);
+      const updated = formatDate(lesson.gemini_transcript_updated_at);
+      el.geminiTranscriptUpdated.textContent = updated ? `Nhập lần cuối: ${updated}` : "";
+    } else {
+      el.geminiTranscriptBody.textContent =
+        "Chưa có hội thoại được nhập. Hãy sao chép toàn bộ chat từ Gemini.com, chọn “Nhập / cập nhật chat” rồi dán vào đây.";
+      el.geminiTranscriptUpdated.textContent = "Chưa nhập hội thoại";
+    }
+    el.btnGenerateFromGeminiTranscript.disabled = !transcript;
+  }
+
+  function openGeminiTranscriptModal() {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    renderImportedGeminiTranscript(lesson);
+    el.geminiTranscriptModal.classList.remove("hidden");
+  }
+
+  function closeGeminiTranscriptModal() {
+    el.geminiTranscriptModal.classList.add("hidden");
+  }
+
+  function openImportGeminiModal(target = "transcript") {
     el.inputImportText.value = "";
+    el.inputImportTarget.value = target;
     el.importGeminiModal.classList.remove("hidden");
     el.inputImportText.focus();
   }
@@ -1963,12 +2047,18 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, target }),
       });
-      if (!res.ok) throw new Error("Sync failed");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không thể lưu nội dung nhập.");
       closeImportGeminiModal();
       await loadLessons(lesson.id);
-      showToast("Đã đồng bộ nội dung từ Gemini vào bài học!");
-    } catch {
-      showToast("Lỗi khi lưu nội dung đồng bộ.");
+      if (target === "transcript") {
+        openGeminiTranscriptModal();
+        showToast("Đã nhập toàn bộ hội thoại Gemini; bản cũ đã được thay thế.");
+      } else {
+        showToast("Đã lưu nội dung từ Gemini vào bài học.");
+      }
+    } catch (error) {
+      showToast(error.message || "Lỗi khi lưu nội dung đồng bộ.");
     }
   }
 
@@ -2327,16 +2417,33 @@
     });
     el.geminiChatForm.addEventListener("submit", sendGeminiChat);
     el.btnCopyToGemini.addEventListener("click", copyLessonContextToGemini);
-    el.btnImportFromGemini.addEventListener("click", openImportGeminiModal);
+    el.btnImportFromGemini.addEventListener("click", () => openImportGeminiModal());
+    el.btnViewGeminiTranscript.addEventListener("click", openGeminiTranscriptModal);
     el.btnImportCancel.addEventListener("click", closeImportGeminiModal);
     el.importGeminiForm.addEventListener("submit", saveImportFromGemini);
     el.importGeminiModal.addEventListener("click", (e) => {
       if (e.target === el.importGeminiModal) closeImportGeminiModal();
     });
+    el.btnCloseGeminiTranscript.addEventListener("click", closeGeminiTranscriptModal);
+    el.geminiTranscriptModal.addEventListener("click", (e) => {
+      if (e.target === el.geminiTranscriptModal) closeGeminiTranscriptModal();
+    });
+    el.btnUpdateGeminiTranscript.addEventListener("click", () => {
+      closeGeminiTranscriptModal();
+      openImportGeminiModal("transcript");
+    });
+    el.btnGenerateFromGeminiTranscript.addEventListener("click", () => {
+      const lesson = getSelectedLesson();
+      if (!lesson || !(lesson.gemini_transcript || "").trim()) return;
+      closeGeminiTranscriptModal();
+      generateLessonWithGemini(
+        "Dùng toàn bộ đoạn chat Gemini đã nhập làm tài liệu nguồn. Chắt lọc thành bài học có cấu trúc bằng tiếng Việt, không chép nguyên văn các lượt trao đổi. Nếu bài học chưa có nội dung, hãy soạn phần nền tảng cần thiết; nếu đã có nội dung, chỉ bổ sung kiến thức còn thiếu, tránh lặp lại và giữ nguyên trạng thái các phần đã học."
+      );
+    });
 
     el.btnClearChat.addEventListener("click", async () => {
       if (!state.selectedId) return;
-      if (!window.confirm("Xóa toàn bộ lịch sử chat đã lưu của bài học này?")) return;
+      if (!window.confirm("Xóa lịch sử chat Gemini trong ứng dụng? Đoạn chat nhập từ Gemini.com sẽ được giữ nguyên.")) return;
       try {
         const res = await fetch(`/api/lessons/${encodeURIComponent(state.selectedId)}/chat-history`, {
           method: "DELETE",
@@ -2375,7 +2482,7 @@
 
     el.btnPinLesson.addEventListener("click", () => toggleLessonStatus("pinned"));
     el.btnCompleteLesson.addEventListener("click", () => toggleLessonStatus("completed"));
-    el.btnAiGenerateLesson.addEventListener("click", generateLessonWithGemini);
+    el.btnAiGenerateLesson.addEventListener("click", () => generateLessonWithGemini());
     el.btnExportMd.addEventListener("click", exportCurrentMarkdown);
 
     // Keyboard shortcuts: Ctrl+S to save in edit/create mode, Esc to close modals
@@ -2390,6 +2497,8 @@
         closeSubjectModal();
         closeSettingsModal();
         closeImportGeminiModal();
+        closeGeminiTranscriptModal();
+        closeAttachmentPreview();
         closeTimerModal();
       }
     });
