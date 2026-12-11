@@ -3,6 +3,7 @@ import io
 import json
 import mimetypes
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -1346,6 +1347,19 @@ def _match_file_category(candidate, categories: list[str]) -> str | None:
     )
 
 
+def _shuffle_quiz_options(options: list[str], correct_index: int) -> tuple[list[str], int]:
+    if any(
+        re.search(r"tất cả|cả\s+[a-d]\s+và\s+[a-d]|không có đáp án nào", opt, re.IGNORECASE)
+        for opt in options
+    ):
+        return options, correct_index
+    paired = [(opt, idx == correct_index) for idx, opt in enumerate(options)]
+    random.shuffle(paired)
+    shuffled_options = [item[0] for item in paired]
+    new_correct_index = next(idx for idx, item in enumerate(paired) if item[1])
+    return shuffled_options, new_correct_index
+
+
 def _build_file_study_prompt(
     question_count: int,
     kind: str,
@@ -1403,6 +1417,7 @@ def _build_file_study_prompt(
         "số trang. Báo rõ chỗ mờ, thiếu hoặc mâu thuẫn. Nếu file là bài tập, giảng kiến thức nền trước; "
         "nếu hỗn hợp, nối lý thuyết với dạng bài tương ứng. "
         f"Tạo đúng {question_count} câu trắc nghiệm tương tác, mỗi câu có đúng 4 lựa chọn và đúng một đáp án. "
+        "Phải phân bổ đáp án đúng ngẫu nhiên, đồng đều qua cả 4 vị trí 0, 1, 2, 3 (không đặt toàn bộ đáp án ở vị trí 0). "
         f"Dạng câu hỏi: {kind_instructions[kind]} Mức độ: {difficulty_instructions[difficulty]} "
         + (f"Phạm vi / trọng tâm ưu tiên do người học chỉ định: {custom_focus}. " if custom_focus else "")
         + "Câu hỏi phải kiểm tra hiểu biết từ tài liệu, không kiểm tra thông tin không có trong file. "
@@ -1582,15 +1597,19 @@ def create_file_study(lesson_id: str):
                 or not explanation
             ):
                 return jsonify({"error": f"Câu hỏi số {index} chưa có đủ lựa chọn, đáp án hoặc giải thích hợp lệ. Hãy thử lại."}), 502
+            shuffled_opts, shuffled_correct_idx = _shuffle_quiz_options(
+                [option.strip() for option in options],
+                correct_index,
+            )
             question_id = f"q{index}"
             public_questions.append({
                 "id": question_id,
                 "question": prompt,
-                "options": [option.strip() for option in options],
+                "options": shuffled_opts,
             })
             answer_key.append({
                 "id": question_id,
-                "correct_index": correct_index,
+                "correct_index": shuffled_correct_idx,
                 "explanation": explanation,
             })
 
@@ -2557,7 +2576,7 @@ def _build_lesson_quiz_prompt(
         f"2. Không hỏi chung chung hời hợt; các đáp án nhiễu phải hợp lý và phản ánh đúng lỗi hay nhầm của người học.\n"
         f"3. Trường `source_section` ghi rõ tên mục/quy tắc trong bài mà câu hỏi đang kiểm tra (ngắn gọn, ví dụ: '1. Nhóm bất biến — Chi vs Che').\n"
         f"4. Trường `explanation` giải thích chi tiết bằng tiếng Việt: vì sao đáp án đúng chính xác và vì sao các phương án còn lại sai dựa trên bài học.\n"
-        f"5. `correct_index` là số nguyên từ 0 đến 3 tương ứng chỉ số trong `options`.\n\n"
+        f"5. `correct_index` là số nguyên từ 0 đến 3 tương ứng chỉ số trong `options`. Phải phân bổ đều `correct_index` qua cả 0, 1, 2, 3 (tuyệt đối không đặt toàn bộ ở 0).\n\n"
         f"### NỘI DUNG BÀI HỌC:\n{content}"
         f"{notes_block}"
     )
@@ -2632,12 +2651,16 @@ def generate_lesson_quiz(lesson_id: str):
                 or not explanation
             ):
                 continue
+            shuffled_opts, shuffled_correct_idx = _shuffle_quiz_options(
+                [opt.strip() for opt in options],
+                correct_idx,
+            )
             normalized_questions.append({
                 "id": f"lq{idx}",
                 "source_section": source_section,
                 "question": q_text,
-                "options": [opt.strip() for opt in options],
-                "correct_index": correct_idx,
+                "options": shuffled_opts,
+                "correct_index": shuffled_correct_idx,
                 "explanation": explanation,
             })
 

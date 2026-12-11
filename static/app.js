@@ -2213,6 +2213,7 @@ Thông tin yêu cầu:
 - Bài học: ${lesson.title || "Bài học"} (${tags})
 - Độ sâu: ${focusDesc}${extra}
 - Yêu cầu nội dung: Mọi câu hỏi phải lấy từ chi tiết thực tế trong bài (giữ nguyên thuật ngữ, từ vựng, công thức/code), không hỏi chung chung; đáp án nhiễu phải phản ánh đúng lỗi hay nhầm.
+- Phân bổ đáp án: PHẢI phân bổ vị trí đáp án đúng đồng đều, ngẫu nhiên qua cả 4 vị trí 0, 1, 2, 3 (A, B, C, D) — TUYỆT ĐỐI KHÔNG đặt toàn bộ đáp án đúng ở 0 (A). Phần giải thích hãy giải thích theo nội dung, không ghi "phương án A/đầu tiên".
 
 BẮT BUỘC trả về duy nhất 1 code block JSON hợp lệ theo đúng cấu trúc sau để tôi dán trực tiếp vào ứng dụng học tập (không cần thêm giải thích dài dòng bên ngoài JSON):
 \`\`\`json
@@ -2223,7 +2224,7 @@ BẮT BUỘC trả về duy nhất 1 code block JSON hợp lệ theo đúng cấ
       "source_section": "Tên mục / quy tắc đang kiểm tra trong bài",
       "question": "Nội dung câu hỏi chi tiết",
       "options": ["Phương án A", "Phương án B", "Phương án C", "Phương án D"],
-      "correct_index": 0,
+      "correct_index": 2,
       "explanation": "Giải thích chi tiết bằng tiếng Việt vì sao đáp án này đúng và các đáp án khác sai dựa trên bài học."
     }
   ]
@@ -2528,12 +2529,29 @@ ${content}${notesPart}`;
       ) {
         return;
       }
+      const hasPositionalOption = options.some((opt) =>
+        /tất cả|cả\s+[a-d]\s+và\s+[a-d]|không có đáp án nào/i.test(opt)
+      );
+      let finalOptions = options;
+      let finalCorrectIdx = correctIdx;
+      if (!hasPositionalOption) {
+        const paired = options.map((opt, optIndex) => ({ opt, isCorrect: optIndex === correctIdx }));
+        for (let i = paired.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = paired[i];
+          paired[i] = paired[j];
+          paired[j] = tmp;
+        }
+        finalOptions = paired.map((entry) => entry.opt);
+        finalCorrectIdx = paired.findIndex((entry) => entry.isCorrect);
+      }
+
       normalized.push({
         id: `lq${normalized.length + 1}`,
         source_section: String(q.source_section || "").trim() || `Mục ${idx + 1}`,
         question,
-        options,
-        correct_index: correctIdx,
+        options: finalOptions,
+        correct_index: finalCorrectIdx,
         explanation: String(q.explanation || "").trim() || "Xem lại phần lý thuyết tương ứng trong bài học.",
       });
     });
