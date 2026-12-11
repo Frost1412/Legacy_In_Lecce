@@ -277,6 +277,7 @@
     lessonQuizScorePill: document.getElementById("lesson-quiz-score-pill"),
     btnLessonQuizRegenerate: document.getElementById("btn-lesson-quiz-regenerate"),
     btnLessonQuizDelete: document.getElementById("btn-lesson-quiz-delete"),
+    lessonQuizResultBanner: document.getElementById("lesson-quiz-result-banner"),
     lessonQuizQuestions: document.getElementById("lesson-quiz-questions"),
     lessonQuizProgressText: document.getElementById("lesson-quiz-progress-text"),
     btnLessonQuizRetry: document.getElementById("btn-lesson-quiz-retry"),
@@ -284,6 +285,7 @@
     lessonQuizModal: document.getElementById("lesson-quiz-modal"),
     btnCloseLessonQuizModal: document.getElementById("btn-close-lesson-quiz-modal"),
     lessonQuizCountSelect: document.getElementById("lesson-quiz-count-select"),
+    lessonQuizCountCustom: document.getElementById("lesson-quiz-count-custom"),
     lessonQuizFocusSelect: document.getElementById("lesson-quiz-focus-select"),
     lessonQuizCustomInput: document.getElementById("lesson-quiz-custom-input"),
     lessonQuizModalStatus: document.getElementById("lesson-quiz-modal-status"),
@@ -333,9 +335,11 @@
     fileStudyQuizForm: document.getElementById("file-study-quiz-form"),
     fileStudyQuestions: document.getElementById("file-study-questions"),
     fileStudyAnsweredCount: document.getElementById("file-study-answered-count"),
+    btnFileStudyRegenerate: document.getElementById("btn-file-study-regenerate"),
     fileStudySubmitHint: document.getElementById("file-study-submit-hint"),
     fileStudySubmitButton: document.getElementById("btn-file-study-submit"),
     fileStudyResults: document.getElementById("file-study-results"),
+    fileStudyRankBanner: document.getElementById("file-study-rank-banner"),
     fileStudyScore: document.getElementById("file-study-score"),
     fileStudyScoreDetail: document.getElementById("file-study-score-detail"),
     fileStudyFeedback: document.getElementById("file-study-feedback"),
@@ -464,6 +468,7 @@
     questionSetKind: document.getElementById("question-set-kind"),
     questionSetCount: document.getElementById("question-set-count"),
     questionSetDifficulty: document.getElementById("question-set-difficulty"),
+    questionSetCustomFocus: document.getElementById("question-set-custom-focus"),
     btnQuestionSetCancel: document.getElementById("btn-question-set-cancel"),
     btnOpenMaterialLibrary: document.getElementById("btn-open-material-library"),
     materialLibraryCount: document.getElementById("material-library-count"),
@@ -1532,6 +1537,7 @@
     el.questionSetKind.value = "adaptive";
     el.questionSetCount.value = "5";
     el.questionSetDifficulty.value = "adaptive";
+    if (el.questionSetCustomFocus) el.questionSetCustomFocus.value = "";
     el.questionSetModal.classList.remove("hidden");
     el.questionSetKind.focus();
   }
@@ -1563,6 +1569,7 @@
       questionCount: Number(el.questionSetCount.value) || 5,
       kind: el.questionSetKind.value,
       difficulty: el.questionSetDifficulty.value,
+      customFocus: (el.questionSetCustomFocus?.value || "").trim(),
     });
   }
 
@@ -1740,14 +1747,7 @@
       }).format(now);
     }
     if (el.topbarWeekday && el.topbarFullDate) {
-      el.topbarWeekday.textContent = new Intl.DateTimeFormat("vi-VN", {
-        weekday: "long",
-      }).format(now);
-      el.topbarFullDate.textContent = new Intl.DateTimeFormat("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      }).format(now);
+      updateTopbarClock();
     }
     el.homeTodoCount.textContent = String(todo);
     el.homeFocusSessions.textContent = String(state.pomodoroSessions);
@@ -1983,9 +1983,17 @@
     }
   }
 
+  function getSelectedLessonQuizCount() {
+    if (el.lessonQuizCountSelect?.value === "custom") {
+      const val = Number(el.lessonQuizCountCustom?.value || 10);
+      return Number.isFinite(val) ? Math.max(1, Math.min(50, Math.round(val))) : 10;
+    }
+    return Number(el.lessonQuizCountSelect?.value || 8);
+  }
+
   function buildLessonQuizPromptPreview(lesson) {
     if (!lesson) return "";
-    const count = Number(el.lessonQuizCountSelect?.value || 8);
+    const count = getSelectedLessonQuizCount();
     const focusMode = el.lessonQuizFocusSelect?.value || "toan_dien";
     const customFocus = (el.lessonQuizCustomInput?.value || "").trim();
 
@@ -2110,8 +2118,13 @@ ${content}${notesPart}`;
         );
         el.lessonQuizScorePill.textContent = `Kết quả: ${score}/${questions.length} đúng`;
         el.lessonQuizScorePill.classList.remove("hidden");
+        renderLessonQuizResultBanner(lesson, score, questions.length);
       } else {
         el.lessonQuizScorePill.classList.add("hidden");
+        if (el.lessonQuizResultBanner) {
+          el.lessonQuizResultBanner.classList.add("hidden");
+          el.lessonQuizResultBanner.replaceChildren();
+        }
       }
     }
 
@@ -2204,7 +2217,7 @@ ${content}${notesPart}`;
   async function generateLessonQuizFromContent() {
     const lesson = getSelectedLesson();
     if (!lesson) return;
-    const questionCount = Number(el.lessonQuizCountSelect?.value || 8);
+    const questionCount = getSelectedLessonQuizCount();
     const focusMode = el.lessonQuizFocusSelect?.value || "toan_dien";
     const customFocus = (el.lessonQuizCustomInput?.value || "").trim();
 
@@ -2389,6 +2402,169 @@ ${content}${notesPart}`;
     } finally {
       if (el.btnImportLessonQuiz) el.btnImportLessonQuiz.disabled = false;
     }
+  }
+
+  const RENAISSANCE_QUIZ_RANKS = [
+    {
+      tier: 1,
+      minPct: 0,
+      maxPct: 29,
+      rangeLabel: "< 30%",
+      title: "Học Việc (Apprendista)",
+      shortTitle: "Apprendista",
+      icon: "📜",
+      proclamation:
+        "Ánh sáng tri thức nơi thư viện Florence chỉ vừa hé mở trước mắt bạn. Mọi bậc thầy vĩ đại nhất thời Phục Hưng đều từng khởi đầu từ vị trí người học việc — hãy đọc kỹ lại phần giải thích bên dưới và rèn lại tay nghề ở lượt tiếp theo!",
+    },
+    {
+      tier: 2,
+      minPct: 30,
+      maxPct: 49,
+      rangeLabel: "30%–49%",
+      title: "Thị Dân (Cittadino)",
+      shortTitle: "Cittadino",
+      icon: "🏛️",
+      proclamation:
+        "Bạn đã nắm được những quy tắc nền tảng của thành bang tri thức và đang từng bước tiến bộ rõ rệt. Chỉ cần củng cố thêm các ngoại lệ và ví dụ cốt lõi, xưởng chế tác của bạn sẽ sớm bứt phá.",
+    },
+    {
+      tier: 3,
+      minPct: 50,
+      maxPct: 69,
+      rangeLabel: "50%–69%",
+      title: "Nghệ Nhân (Artigiano)",
+      shortTitle: "Artigiano",
+      icon: "🎨",
+      proclamation:
+        "Tay nghề vững vàng! Bạn đã tạo ra được nhiều câu trả lời chuẩn xác như một nghệ nhân thực thụ trong xưởng vẽ Florence. Hãy tinh chỉnh thêm những chi tiết dễ nhầm để vươn lên hàng ngũ hiền triết.",
+    },
+    {
+      tier: 4,
+      minPct: 70,
+      maxPct: 84,
+      rangeLabel: "70%–84%",
+      title: "Học Giả (Umanista)",
+      shortTitle: "Umanista",
+      icon: "✒️",
+      proclamation:
+        "Tư duy sắc bén và am hiểu sâu sắc! Bạn đang tiếp thu tinh hoa kiến thức với phong thái của một bậc hiền triết Nhân Văn tại Florence, vượt qua phần lớn cạm bẫy trong bài.",
+    },
+    {
+      tier: 5,
+      minPct: 85,
+      maxPct: 94,
+      rangeLabel: "85%–94%",
+      title: "Bậc Thầy (Maestro)",
+      shortTitle: "Maestro",
+      icon: "⚜️",
+      proclamation:
+        "Xuất sắc tuyệt vời! Bạn đã chạm tới trình độ tinh hoa, xứng danh những bậc thầy nghệ thuật và khoa học vĩ đại thời Phục Hưng. Vương miện vinh quang tối thượng chỉ còn cách bạn một bước chân nữa!",
+    },
+    {
+      tier: 6,
+      minPct: 95,
+      maxPct: 100,
+      rangeLabel: "95%–100%",
+      title: "Hoàng Đế Phục Hưng (Imperatore del Rinascimento)",
+      shortTitle: "Imperatore",
+      icon: "👑",
+      proclamation:
+        "Vinh quang bất diệt! Với sự chuẩn xác gần như tuyệt đối, bạn đã thống trị hoàn toàn kho tàng tri thức của bài học này và chính thức đăng quang ngôi vị Hoàng Đế Phục Hưng!",
+    },
+  ];
+
+  function renderRenaissanceRankBannerInto(banner, score, total, handlers = {}) {
+    if (!banner || !total) return;
+
+    const pct = Math.round((score / total) * 100);
+    const rankIndex = RENAISSANCE_QUIZ_RANKS.findIndex(
+      (r) => pct >= r.minPct && pct <= r.maxPct
+    );
+    const currentRank = RENAISSANCE_QUIZ_RANKS[rankIndex >= 0 ? rankIndex : 0];
+    const nextRank = rankIndex >= 0 && rankIndex < RENAISSANCE_QUIZ_RANKS.length - 1
+      ? RENAISSANCE_QUIZ_RANKS[rankIndex + 1]
+      : null;
+
+    banner.className = `lesson-quiz-result-banner rank-${currentRank.tier}`;
+
+    let nextHintHtml = "";
+    if (nextRank) {
+      const neededTotal = Math.ceil((nextRank.minPct / 100) * total);
+      const neededMore = Math.max(1, neededTotal - score);
+      nextHintHtml = `Chỉ cần đúng thêm <strong>${neededMore} câu</strong> nữa ở lượt tới, bạn sẽ chính thức được sắc phong lên bậc <strong>${escapeHtml(nextRank.title)}</strong>!`;
+    } else if (pct < 100) {
+      const toPerfect = total - score;
+      nextHintHtml = `Bạn đã bước lên ngai vàng <strong>Hoàng Đế Phục Hưng</strong>! Chỉ còn <strong>${toPerfect} câu</strong> nữa để đạt điểm tuyệt đối 100% — hãy bảo vệ ngôi vị ở lượt thử nâng cao nhé.`;
+    } else {
+      nextHintHtml = `Điểm số tuyệt đối <strong>100%</strong>! Hãy bảo vệ ngai vàng Hoàng Đế Phục Hưng bằng một bộ đề <em>Cực kỳ chi tiết</em> hoặc bài học mới tiếp theo.`;
+    }
+
+    const ladderHtml = RENAISSANCE_QUIZ_RANKS.map((r, idx) => {
+      const stateCls = idx === rankIndex ? "current" : idx < rankIndex ? "reached" : "";
+      return `
+        <div class="quiz-rank-node ${stateCls}" title="${escapeHtml(r.title)} (${r.rangeLabel})">
+          <span class="quiz-rank-node-icon">${r.icon}</span>
+          <span class="quiz-rank-node-name">${escapeHtml(r.shortTitle)}</span>
+          <span class="quiz-rank-node-pct">${r.rangeLabel}</span>
+        </div>
+      `;
+    }).join("");
+
+    const inviteText = nextRank
+      ? "Bạn muốn làm lại ngay để thăng cấp tước hiệu, hay rà soát từng câu sai bên dưới?"
+      : "Bạn muốn tạo bộ đề nâng cao hơn để giữ vững ngai vàng, hay ôn lại các giải thích bên dưới?";
+
+    banner.innerHTML = `
+      <div class="quiz-honor-top">
+        <div class="quiz-honor-title-wrap">
+          <div class="quiz-honor-emblem" aria-hidden="true">${currentRank.icon}</div>
+          <div>
+            <span class="quiz-honor-kicker">BẢNG VÀNG PHONG TƯỚC · RINASCIMENTO</span>
+            <h3 class="quiz-honor-rank-name">${escapeHtml(currentRank.title)}</h3>
+          </div>
+        </div>
+        <div class="quiz-honor-score-box">
+          <span class="quiz-honor-score-value">${score}/${total} (${pct}%)</span>
+          <span class="quiz-honor-score-label">Điểm số chính thức</span>
+        </div>
+      </div>
+      <p class="quiz-honor-proclamation">${escapeHtml(currentRank.proclamation)}</p>
+      <div class="quiz-rank-progression">
+        <div class="quiz-rank-ladder">${ladderHtml}</div>
+        <p class="quiz-rank-next-hint">${nextHintHtml}</p>
+      </div>
+      <div class="quiz-honor-invite">
+        <p class="quiz-honor-invite-text">${inviteText}</p>
+        <div class="quiz-honor-invite-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-quiz-action="retry">⚔️ Làm lại để ${nextRank ? "thăng cấp" : "giữ ngôi"}</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-quiz-action="regenerate">↻ Tạo bộ đề mới</button>
+        </div>
+      </div>
+    `;
+
+    const retryBtn = banner.querySelector('[data-quiz-action="retry"]');
+    if (retryBtn && typeof handlers.onRetry === "function") {
+      retryBtn.addEventListener("click", handlers.onRetry);
+    }
+    const regenBtn = banner.querySelector('[data-quiz-action="regenerate"]');
+    if (regenBtn && typeof handlers.onRegenerate === "function") {
+      regenBtn.addEventListener("click", handlers.onRegenerate);
+    }
+  }
+
+  function renderLessonQuizResultBanner(lesson, score, total) {
+    renderRenaissanceRankBannerInto(el.lessonQuizResultBanner, score, total, {
+      onRetry: () => {
+        state.lessonQuizDraftAnswers = {};
+        state.lessonQuizSubmitted = false;
+        renderLessonQuiz(lesson);
+        requestAnimationFrame(() => {
+          const target = el.lessonQuizQuestions?.firstElementChild || el.lessonQuizSection;
+          target?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      },
+      onRegenerate: openLessonQuizModal,
+    });
   }
 
   async function submitLessonQuizAttempt() {
@@ -2918,42 +3094,73 @@ ${content}${notesPart}`;
   }
 
   function renderFileStudyQuiz(study) {
-    el.fileStudyQuestions.innerHTML = "";
-    (study.questions || []).forEach((question, questionIndex) => {
-      const fieldset = document.createElement("fieldset");
-      fieldset.className = "file-study-question";
-      const legend = document.createElement("legend");
-      legend.innerHTML = `<span class="file-study-question-number">${String(questionIndex + 1).padStart(2, "0")}</span>${escapeHtml(question.question)}`;
-      fieldset.appendChild(legend);
+    if (!state.fileStudyDraftAnswers || state.fileStudyDraftSessionId !== study.session_id) {
+      state.fileStudyDraftAnswers = {};
+      state.fileStudyDraftSessionId = study.session_id || "";
+    }
+    const questions = study.questions || [];
+    const answers = state.fileStudyDraftAnswers;
+    const letters = ["A", "B", "C", "D"];
 
-      question.options.forEach((option, optionIndex) => {
-        const label = document.createElement("label");
-        label.className = "file-study-option";
-        const input = document.createElement("input");
-        input.type = "radio";
-        input.name = question.id;
-        input.value = String(optionIndex);
-        input.required = true;
-        const marker = document.createElement("span");
-        marker.className = "file-study-option-marker";
-        marker.textContent = String.fromCharCode(65 + optionIndex);
-        const text = document.createElement("span");
-        text.className = "file-study-option-text";
-        text.textContent = option;
-        label.append(input, marker, text);
-        fieldset.appendChild(label);
+    el.fileStudyQuestions.replaceChildren();
+    questions.forEach((question, questionIndex) => {
+      const card = document.createElement("article");
+      card.className = "lesson-quiz-item";
+
+      const top = document.createElement("div");
+      top.className = "lesson-quiz-item-top";
+
+      const num = document.createElement("span");
+      num.className = "lesson-quiz-number";
+      num.textContent = `CÂU ${String(questionIndex + 1).padStart(2, "0")}`;
+      top.appendChild(num);
+
+      const srcLabel = study.topic || study.source_filename || "Tài liệu";
+      const src = document.createElement("span");
+      src.className = "lesson-quiz-source-tag";
+      src.textContent = srcLabel;
+      top.appendChild(src);
+
+      const qText = document.createElement("div");
+      qText.className = "lesson-quiz-question-text";
+      qText.innerHTML = formatInline(escapeHtml(question.question || ""));
+
+      const optsWrap = document.createElement("div");
+      optsWrap.className = "lesson-quiz-options";
+      const chosen = answers[question.id];
+
+      (question.options || []).forEach((option, optionIndex) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lesson-quiz-option";
+        if (chosen === optionIndex) btn.classList.add("selected");
+
+        const letter = document.createElement("span");
+        letter.className = "lesson-quiz-option-letter";
+        letter.textContent = letters[optionIndex] || String(optionIndex + 1);
+
+        const label = document.createElement("span");
+        label.innerHTML = formatInline(escapeHtml(option));
+
+        btn.append(letter, label);
+        btn.addEventListener("click", () => {
+          state.fileStudyDraftAnswers[question.id] = optionIndex;
+          renderFileStudyQuiz(study);
+        });
+        optsWrap.appendChild(btn);
       });
-      el.fileStudyQuestions.appendChild(fieldset);
+
+      card.append(top, qText, optsWrap);
+      el.fileStudyQuestions.appendChild(card);
     });
 
-    updateFileStudyAnswerProgress(study.questions.length);
-    el.fileStudyQuizForm.querySelectorAll('input[type="radio"]').forEach((input) => {
-      input.addEventListener("change", () => updateFileStudyAnswerProgress(study.questions.length));
-    });
+    typesetMath(el.fileStudyQuestions);
+    updateFileStudyAnswerProgress(questions.length);
   }
 
   function updateFileStudyAnswerProgress(total) {
-    const answered = el.fileStudyQuestions.querySelectorAll("input[type='radio']:checked").length;
+    const answers = state.fileStudyDraftAnswers || {};
+    const answered = Object.values(answers).filter((v) => Number.isInteger(v)).length;
     el.fileStudyAnsweredCount.textContent = `${answered}/${total} đã trả lời`;
     const complete = total > 0 && answered === total;
     el.fileStudySubmitButton.disabled = !complete;
@@ -2967,25 +3174,82 @@ ${content}${notesPart}`;
     if (!result) return;
     el.fileStudyScore.textContent = `${result.score}%`;
     el.fileStudyScoreDetail.textContent = `${result.correct_count}/${result.question_count} câu đúng`;
-    el.fileStudyFeedback.innerHTML = "";
+    const lesson = getSelectedLesson();
+    const sourceAttachment = lesson && (lesson.attachments || []).find((a) => a.id === study.attachment_id);
+    renderRenaissanceRankBannerInto(
+      el.fileStudyRankBanner,
+      Number(result.correct_count || 0),
+      Number(result.question_count || (study.questions || []).length || 1),
+      {
+        onRetry: startFileStudyQuiz,
+        onRegenerate: () => {
+          if (lesson && sourceAttachment) {
+            openQuestionSetModal(lesson, sourceAttachment);
+          }
+        },
+      }
+    );
+
+    el.fileStudyFeedback.replaceChildren();
     const questionsById = new Map((study.questions || []).map((question) => [question.id, question]));
+    const letters = ["A", "B", "C", "D"];
     result.results.forEach((item, index) => {
       const question = questionsById.get(item.question_id);
       if (!question) return;
-      const feedback = document.createElement("article");
-      feedback.className = `file-study-feedback-item ${item.is_correct ? "correct" : "incorrect"}`;
-      const heading = document.createElement("strong");
-      heading.textContent = `${String(index + 1).padStart(2, "0")} · ${item.is_correct ? "Chính xác" : "Cần xem lại"}`;
-      const prompt = document.createElement("p");
-      prompt.textContent = question.question;
-      const answer = document.createElement("p");
-      answer.className = "file-study-correct-answer";
-      answer.textContent = `Đáp án: ${question.options[item.correct_index]}`;
-      const explanation = document.createElement("p");
-      explanation.textContent = item.explanation;
-      feedback.append(heading, prompt, answer, explanation);
-      el.fileStudyFeedback.appendChild(feedback);
+
+      const card = document.createElement("article");
+      card.className = "lesson-quiz-item";
+
+      const top = document.createElement("div");
+      top.className = "lesson-quiz-item-top";
+
+      const num = document.createElement("span");
+      num.className = "lesson-quiz-number";
+      num.textContent = `CÂU ${String(index + 1).padStart(2, "0")}`;
+
+      const statusTag = document.createElement("span");
+      statusTag.className = `folio-status-chip ${item.is_correct ? "is-reviewed" : "is-pending"}`;
+      statusTag.textContent = item.is_correct ? "✓ Chính xác" : "✗ Cần xem lại";
+      top.append(num, statusTag);
+
+      const qText = document.createElement("div");
+      qText.className = "lesson-quiz-question-text";
+      qText.innerHTML = formatInline(escapeHtml(question.question || ""));
+
+      const optsWrap = document.createElement("div");
+      optsWrap.className = "lesson-quiz-options";
+      const userChoice = Number.isInteger(item.selected_index) ? item.selected_index : null;
+      (question.options || []).forEach((optText, optIdx) => {
+        const optBtn = document.createElement("button");
+        optBtn.type = "button";
+        optBtn.disabled = true;
+        optBtn.className = "lesson-quiz-option";
+        if (optIdx === item.correct_index) optBtn.classList.add("is-correct");
+        else if (userChoice === optIdx) optBtn.classList.add("is-wrong");
+
+        const letter = document.createElement("span");
+        letter.className = "lesson-quiz-option-letter";
+        letter.textContent = letters[optIdx] || String(optIdx + 1);
+
+        const label = document.createElement("span");
+        label.innerHTML = formatInline(escapeHtml(optText));
+
+        optBtn.append(letter, label);
+        optsWrap.appendChild(optBtn);
+      });
+
+      card.append(top, qText, optsWrap);
+
+      if (item.explanation) {
+        const exp = document.createElement("div");
+        exp.className = "lesson-quiz-explanation";
+        exp.innerHTML = `<strong>Giải thích:</strong> ${formatInline(escapeHtml(item.explanation))}`;
+        card.appendChild(exp);
+      }
+
+      el.fileStudyFeedback.appendChild(card);
     });
+    typesetMath(el.fileStudyFeedback);
   }
 
   async function generateFileStudy(lesson, attachment, options = {}) {
@@ -3018,6 +3282,7 @@ ${content}${notesPart}`;
           question_count: options.questionCount || 5,
           kind: options.kind || "adaptive",
           difficulty: options.difficulty || "adaptive",
+          custom_focus: options.customFocus || "",
         }),
       });
       const data = await response.json();
@@ -3041,14 +3306,19 @@ ${content}${notesPart}`;
 
   function startFileStudyQuiz() {
     const lesson = getSelectedLesson();
-    state.fileStudyQuizSessionId = lesson && lesson.file_study
+    state.fileStudyDraftAnswers = {};
+    state.fileStudyDraftSessionId = lesson && lesson.file_study
       ? lesson.file_study.session_id
       : "";
+    state.fileStudyQuizSessionId = state.fileStudyDraftSessionId;
     if (lesson) {
       renderFileStudy(lesson);
       renderLessonReadingProgress(lesson);
     }
-    el.fileStudyQuiz.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(() => {
+      const target = el.fileStudyQuestions?.firstElementChild || el.fileStudyQuiz;
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   async function submitFileStudyQuiz(event) {
@@ -3057,13 +3327,13 @@ ${content}${notesPart}`;
     const study = lesson && lesson.file_study;
     if (!lesson || !study || !study.questions) return;
     const answers = {};
+    const draft = state.fileStudyDraftAnswers || {};
     for (const question of study.questions) {
-      const selected = el.fileStudyQuizForm.querySelector(`input[name="${question.id}"]:checked`);
-      if (!selected) {
+      if (!Number.isInteger(draft[question.id])) {
         showToast("Hãy trả lời tất cả câu hỏi trước khi nộp.");
         return;
       }
-      answers[question.id] = Number(selected.value);
+      answers[question.id] = draft[question.id];
     }
     el.fileStudySubmitButton.disabled = true;
     el.fileStudySubmitButton.textContent = "Đang chấm...";
@@ -3077,7 +3347,13 @@ ${content}${notesPart}`;
       if (!response.ok) throw new Error(data.error || "Không thể chấm bài.");
       state.fileStudyQuizSessionId = "";
       await loadLessons(lesson.id);
-      el.fileStudyResults.scrollIntoView({ behavior: "smooth", block: "center" });
+      const graded = getSelectedLesson()?.file_study?.result;
+      if (graded) {
+        showToast(`Đã chấm điểm: ${graded.correct_count}/${graded.question_count} câu đúng!`);
+      }
+      requestAnimationFrame(() => {
+        el.fileStudyResults?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch (error) {
       showToast(error.message || "Không thể chấm bài.");
       el.fileStudySubmitButton.disabled = false;
@@ -3504,7 +3780,7 @@ ${content}${notesPart}`;
           showToast(state.fileStudyError);
           return;
         }
-        generateFileStudy(lesson, attachment, options.studyOptions || {});
+        openQuestionSetModal(lesson, attachment);
       } else {
         showToast(`Đã tạo bài học riêng từ "${file.name}".`);
       }
@@ -4089,6 +4365,24 @@ ${content}${notesPart}`;
     });
   }
 
+  function updateTopbarClock() {
+    if (!el.topbarWeekday || !el.topbarFullDate) return;
+    const now = new Date();
+    el.topbarWeekday.textContent = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(now);
+    const dateStr = new Intl.DateTimeFormat("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }).format(now);
+    const timeStr = new Intl.DateTimeFormat("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).format(now);
+    el.topbarFullDate.textContent = `${dateStr} · ${timeStr}`;
+  }
+
   function initPreferences() {
     const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || "light";
     const savedFont = localStorage.getItem(STORAGE_KEYS.fontSize) || "md";
@@ -4102,14 +4396,9 @@ ${content}${notesPart}`;
     applyFontSize(savedFont);
     renderNotesVisibility();
     renderTimer();
-    if (el.topbarWeekday && el.topbarFullDate) {
-      const now = new Date();
-      el.topbarWeekday.textContent = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(now);
-      el.topbarFullDate.textContent = new Intl.DateTimeFormat("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      }).format(now);
+    updateTopbarClock();
+    if (!state.clockInterval) {
+      state.clockInterval = setInterval(updateTopbarClock, 1000);
     }
   }
 
@@ -4457,6 +4746,16 @@ ${content}${notesPart}`;
       if (lesson && attachment) openAttachmentPreview(lesson, attachment);
     });
     el.fileStudyStartButton.addEventListener("click", startFileStudyQuiz);
+    if (el.btnFileStudyRegenerate) {
+      el.btnFileStudyRegenerate.addEventListener("click", () => {
+        const lesson = getSelectedLesson();
+        const study = lesson && lesson.file_study;
+        const attachment = lesson && (lesson.attachments || []).find(
+          (item) => item.id === (study && study.attachment_id || state.fileStudyAttachmentId)
+        ) || (lesson && lesson.attachments && lesson.attachments[0]);
+        if (lesson && attachment) openQuestionSetModal(lesson, attachment);
+      });
+    }
     el.fileStudyQuizForm.addEventListener("submit", submitFileStudyQuiz);
     el.fileStudyRetryButton.addEventListener("click", startFileStudyQuiz);
     el.fileStudyUnderstoodButton.addEventListener("click", completeFileStudyAndContinue);
@@ -4598,10 +4897,17 @@ ${content}${notesPart}`;
         }
       });
     }
-    [el.lessonQuizCountSelect, el.lessonQuizFocusSelect, el.lessonQuizCustomInput].forEach((ctrl) => {
+    [el.lessonQuizCountSelect, el.lessonQuizCountCustom, el.lessonQuizFocusSelect, el.lessonQuizCustomInput].forEach((ctrl) => {
       if (!ctrl) return;
       const evt = ctrl.tagName === "INPUT" ? "input" : "change";
-      ctrl.addEventListener(evt, refreshLessonQuizPromptPreview);
+      ctrl.addEventListener(evt, () => {
+        if (ctrl === el.lessonQuizCountSelect && el.lessonQuizCountCustom) {
+          const isCustom = el.lessonQuizCountSelect.value === "custom";
+          el.lessonQuizCountCustom.classList.toggle("hidden", !isCustom);
+          if (isCustom) el.lessonQuizCountCustom.focus();
+        }
+        refreshLessonQuizPromptPreview();
+      });
     });
     if (el.btnLessonQuizSubmit) {
       el.btnLessonQuizSubmit.addEventListener("click", submitLessonQuizAttempt);

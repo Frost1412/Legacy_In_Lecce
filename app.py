@@ -1318,6 +1318,7 @@ def _build_file_study_prompt(
     kind: str,
     difficulty: str,
     available_categories: list[str],
+    custom_focus: str = "",
 ) -> str:
     kind_instructions = {
         "adaptive": "Tự nhận dạng tài liệu là lý thuyết, bài tập hay hỗn hợp và chọn câu hỏi phù hợp.",
@@ -1370,7 +1371,8 @@ def _build_file_study_prompt(
         "nếu hỗn hợp, nối lý thuyết với dạng bài tương ứng. "
         f"Tạo đúng {question_count} câu trắc nghiệm tương tác, mỗi câu có đúng 4 lựa chọn và đúng một đáp án. "
         f"Dạng câu hỏi: {kind_instructions[kind]} Mức độ: {difficulty_instructions[difficulty]} "
-        "Câu hỏi phải kiểm tra hiểu biết từ tài liệu, không kiểm tra thông tin không có trong file. "
+        + (f"Phạm vi / trọng tâm ưu tiên do người học chỉ định: {custom_focus}. " if custom_focus else "")
+        + "Câu hỏi phải kiểm tra hiểu biết từ tài liệu, không kiểm tra thông tin không có trong file. "
         "Đáp án/giải thích chỉ dùng để chấm sau khi người học nộp bài."
     )
 
@@ -1463,6 +1465,7 @@ def create_file_study(lesson_id: str):
     difficulty = str(payload.get("difficulty", "adaptive"))
     if difficulty not in {"adaptive", "basic", "intermediate", "advanced"}:
         return jsonify({"error": "Mức độ câu hỏi không hợp lệ."}), 400
+    custom_focus = str(payload.get("custom_focus", "")).strip()[:400]
 
     lessons = _read_lessons()
     lesson = next((item for item in lessons if item.get("id") == lesson_id), None)
@@ -1492,6 +1495,7 @@ def create_file_study(lesson_id: str):
         kind,
         difficulty,
         available_categories,
+        custom_focus,
     )
 
     try:
@@ -2538,7 +2542,7 @@ def generate_lesson_quiz(lesson_id: str):
         question_count = int(payload.get("question_count", 8))
     except (TypeError, ValueError):
         question_count = 8
-    question_count = max(3, min(15, question_count))
+    question_count = max(1, min(50, question_count))
 
     focus_mode = str(payload.get("focus_mode", "toan_dien")).strip().lower()
     if focus_mode not in {"toan_dien", "chi_tiet", "van_dung"}:
@@ -2635,7 +2639,7 @@ def import_lesson_quiz(lesson_id: str):
         return jsonify({"error": "Không tìm thấy danh sách câu hỏi hợp lệ."}), 400
 
     normalized_questions = []
-    for idx, q in enumerate(raw_questions[:30], start=1):
+    for idx, q in enumerate(raw_questions[:50], start=1):
         if not isinstance(q, dict):
             continue
         q_text = str(q.get("question", "")).strip()

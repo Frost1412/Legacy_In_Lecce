@@ -546,7 +546,10 @@
                   <span class="file-study-eyebrow">PHẦN HAI · KIỂM TRA MỨC ĐỘ HIỂU</span>
                   <h3 id="file-study-quiz-title">Bài luyện tập</h3>
                 </div>
-                <span id="file-study-answered-count" class="file-study-answered-count">0/0 đã trả lời</span>
+                <div class="file-study-quiz-head-actions" style="margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <span id="file-study-answered-count" class="file-study-answered-count">0/0 đã trả lời</span>
+                  <button id="btn-file-study-regenerate" class="btn btn-secondary btn-sm" type="button">↻ Đổi cấu hình / Tạo bộ mới</button>
+                </div>
               </div>
               <form id="file-study-quiz-form">
                 <div id="file-study-questions" class="file-study-questions"></div>
@@ -557,6 +560,7 @@
               </form>
             </section>
             <section id="file-study-results" class="file-study-results hidden" aria-live="polite">
+              <div id="file-study-rank-banner" class="lesson-quiz-result-banner hidden" aria-live="polite"></div>
               <div class="file-study-result-score">
                 <span class="file-study-eyebrow">KẾT QUẢ LUYỆN TẬP</span>
                 <strong id="file-study-score"></strong>
@@ -592,6 +596,7 @@
               <button id="btn-lesson-quiz-delete" class="btn btn-danger-outline btn-sm" type="button">Xóa bộ câu hỏi</button>
             </div>
           </div>
+          <div id="lesson-quiz-result-banner" class="lesson-quiz-result-banner hidden" aria-live="polite"></div>
           <div id="lesson-quiz-questions" class="lesson-quiz-questions"></div>
           <div class="lesson-quiz-footer">
             <span id="lesson-quiz-progress-text" class="lesson-quiz-progress-text"></span>
@@ -985,6 +990,10 @@
           </select>
         </div>
       </div>
+      <div class="form-group">
+        <label for="question-set-custom-focus">Phạm vi / Trọng tâm tùy chọn</label>
+        <input id="question-set-custom-focus" type="text" placeholder="Ví dụ: Chỉ hỏi Chương 2, phần công thức, hoặc các ngoại lệ hay nhầm..." />
+      </div>
       <div class="lesson-update-prompt-note">
         <span aria-hidden="true">✦</span>
         Đáp án và giải thích được đặt riêng ở cuối để bạn có thể tự làm trước.
@@ -1034,7 +1043,9 @@
             <option value="8" selected>8 câu (Tiêu chuẩn)</option>
             <option value="12">12 câu (Chi tiết)</option>
             <option value="15">15 câu (Bao quát toàn bài)</option>
+            <option value="custom">Tùy chỉnh số câu...</option>
           </select>
+          <input id="lesson-quiz-count-custom" class="hidden" type="number" min="1" max="50" value="10" placeholder="Nhập số câu (1–50)" style="margin-top: 8px;" />
         </div>
         <div class="form-group">
           <label for="lesson-quiz-focus-select">Độ sâu &amp; Trọng tâm</label>
