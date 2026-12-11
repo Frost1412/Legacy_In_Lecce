@@ -105,6 +105,19 @@ PAINTING_WIKI_PAGES = {
     "creation-of-adam": "The_Creation_of_Adam",
     "last-supper": "The_Last_Supper_(Leonardo)",
     "primavera": "Primavera_(Botticelli)",
+    "wedding-at-cana": "The_Wedding_at_Cana",
+    "sacred-profane-love": "Sacred_and_Profane_Love",
+    "the-ambassadors": "The_Ambassadors_(Holbein)",
+    "hunters-in-the-snow": "The_Hunters_in_the_Snow",
+    "the-tempest": "The_Tempest_(Giorgione)",
+}
+
+PORTRAIT_WIKI_PAGES = {
+    "galileo": "Galileo_Galilei",
+    "erasmus": "Erasmus",
+    "montaigne": "Michel_de_Montaigne",
+    "bacon": "Francis_Bacon",
+    "petrarch": "Petrarch",
 }
 
 TEXT_EXTENSIONS = {
@@ -2409,17 +2422,17 @@ def romantic_frame_border():
     return jsonify({"error": "Chưa có khung ảnh"}), 404
 
 
-@app.route("/api/painting/<slug>", methods=["GET"])
-def get_renaissance_painting(slug: str):
-    if slug not in PAINTING_WIKI_PAGES:
-        return jsonify({"error": "Unknown painting"}), 404
+def _serve_wiki_image(slug: str, wiki_map: dict[str, str], target_dir: str, prefix: str = ""):
+    if slug not in wiki_map:
+        return jsonify({"error": "Unknown image"}), 404
 
-    os.makedirs(PAINTING_DIR, exist_ok=True)
-    cached_path = os.path.join(PAINTING_DIR, f"{slug}.jpg")
+    os.makedirs(target_dir, exist_ok=True)
+    filename = f"{prefix}{slug}.jpg"
+    cached_path = os.path.join(target_dir, filename)
     if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
-        return send_from_directory(PAINTING_DIR, f"{slug}.jpg")
+        return send_from_directory(target_dir, filename)
 
-    wiki_title = PAINTING_WIKI_PAGES[slug]
+    wiki_title = wiki_map[slug]
     summary_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{wiki_title}"
     headers = {"User-Agent": "CodexRegiaStudiolo/1.0 (local-study-app)"}
 
@@ -2427,18 +2440,28 @@ def get_renaissance_painting(slug: str):
         req = urllib.request.Request(summary_url, headers=headers)
         with urllib.request.urlopen(req, timeout=10) as resp:
             meta = json.loads(resp.read().decode("utf-8"))
-        img_url = (meta.get("originalimage") or {}).get("source") or (meta.get("thumbnail") or {}).get("source")
+        img_url = (meta.get("thumbnail") or {}).get("source") or (meta.get("originalimage") or {}).get("source")
         if not img_url:
-            return jsonify({"error": "No painting found"}), 404
+            return jsonify({"error": "No image found"}), 404
 
         img_req = urllib.request.Request(img_url, headers=headers)
         with urllib.request.urlopen(img_req, timeout=15) as img_resp:
             img_bytes = img_resp.read()
         with open(cached_path, "wb") as f:
             f.write(img_bytes)
-        return send_from_directory(PAINTING_DIR, f"{slug}.jpg")
+        return send_from_directory(target_dir, filename)
     except Exception:
-        return jsonify({"error": "Painting unavailable"}), 404
+        return jsonify({"error": "Image unavailable"}), 404
+
+
+@app.route("/api/painting/<slug>", methods=["GET"])
+def get_renaissance_painting(slug: str):
+    return _serve_wiki_image(slug, PAINTING_WIKI_PAGES, PAINTING_DIR)
+
+
+@app.route("/api/portrait/<slug>", methods=["GET"])
+def get_renaissance_portrait(slug: str):
+    return _serve_wiki_image(slug, PORTRAIT_WIKI_PAGES, PAINTING_DIR, prefix="portrait-")
 
 
 def _lesson_quiz_response_schema(question_count: int) -> dict:
