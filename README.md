@@ -1,34 +1,47 @@
-# ⚜️ CODEX REGIA — Royal Studiolo (Learning Master)
+# ⚜️ CODEX REGIA — Royal Studiolo
+### *Khi Thư Viện Hoàng Gia Thời Phục Hưng Thức Tỉnh Thành Một Cuốn Grimoire Sống Động*
 
-> **Biến bàn học cá nhân thành một cuốn Grimoire Phục Hưng sống động — nơi mỗi bài giảng, dòng code, công thức và thử thách trắc nghiệm đều dẫn lối bạn từ người *Học Việc* lên ngôi *Hoàng Đế Tri Thức*.**
+> **"Tri thức không phải những trang giấy ngủ yên — đó là ngọn lửa khai phóng giữa thành Florence, nơi mỗi bài giảng là một bản thảo cổ, mỗi bài kiểm tra là một nghi thức phong tước, và chính bạn là vị Quân Vương kiến tạo nên đế chế học thuật của riêng mình."**
 
-Bước chân vào **CODEX REGIA — Royal Studiolo**, bạn không chỉ mở một ứng dụng ghi chú cục bộ, mà đang khai mở thư viện hoàng gia của riêng mình giữa lòng thành Florence. Được rèn bằng **Python (Flask)** và **HTML/CSS/JavaScript thuần**, ứng dụng lưu trữ toàn bộ kho tàng tri thức ngay trên máy tính qua JSON cục bộ — giúp bạn vừa đọc sâu, thực hành tương tác, đồng bộ với Gemini, vừa bảo vệ nguyên vẹn thành quả qua từng ngày chinh phục.
+**CODEX REGIA — Royal Studiolo** (*Learning Master*) là ứng dụng web học tập cá nhân chạy hoàn toàn cục bộ trên máy tính bằng **Python (Flask)** và **HTML/CSS/JavaScript thuần**. Lấy cảm hứng từ vẻ lộng lẫy của **Thời kỳ Phục Hưng Ý (thế kỷ XV–XVI)** giao thoa cùng đường nét hình học sắc sảo, huyền thuật của **Metaphor: ReFantazio**, ứng dụng biến từng buổi tự học thường ngày thành một hành trình chinh phục đầy khí thế — nhưng vẫn giữ trọn sự tối giản, độ tương phản cao và kỷ luật bảo vệ dữ liệu tuyệt đối.
 
 ---
 
-## 🗺️ Bản Đồ Hành Trình (Quest Overview & Key Features)
+## 📜 Lời Tựa: Thánh Đường Tri Thức Của Riêng Bạn (Prologue)
 
-### 📜 Bản Vẽ I: Cuốn Grimoire Sống Động & Phòng Chống Bấm Nhầm
-- **Trang Bìa Hoàng Gia (`Codex Cover`):** Khai màn bằng tranh danh họa Phục Hưng, danh ngôn song ngữ xoay vòng, bảng tổng hợp Phẩm chất & Cấp bậc (*Novice Scribe → Grand Magister*), chuỗi ngày học (`Streak`), và lối vào nhanh *"Tiếp tục từ trang đã đánh dấu"*.
-- **Thanh Định Vị Trang (`Folio Breadcrumb`) & Lưu Trạng Thái F5:** Luôn hiển thị `← Trang bìa › Môn học › Bài học · Trạng thái ôn · Chỉ đọc/Đang sửa`; tự động giữ nguyên bài học và vị trí cuộn ngay cả khi bạn nhấn **F5** refresh trang.
-- **Chế Độ Chỉ Đọc Mặc Định (`Read-Only Lock`):** Mọi bài học đều được khóa bảo vệ khi mở; chỉ chuyển sang chỉnh sửa khi bấm **Mở khóa sửa**, và xóa bài luôn qua **xác nhận 2 bước**.
-- **Hiển Thị Chuẩn Học Thuật:** Hỗ trợ đầy đủ Markdown, bảng biểu nhiều dòng, khối code có nút **Copy code**, công thức toán **LaTeX / MathJax**, đồng hồ Pomodoro tùy chỉnh, **Space Black (Dark Mode) / Light Mode**, cỡ chữ `Nhỏ / Vừa / Lớn`, nút **Ẩn ghi chú** để tự ôn và đồng hồ **`HH:MM:SS`** thời gian thực trên topbar.
+Trong thế giới của **CODEX REGIA**, mọi mảnh ghép tri thức — từ đoạn code Python OOP, công thức Thống kê LaTeX, cho tới bảng chia động từ Tiếng Ý hay tập tài liệu PDF/Word/Excel hàng chục trang — đều được quy tụ về một **Studiolo Hoàng Gia** duy nhất:
 
-### ✦ Bản Vẽ II: Rèn Luyện Từ Tài Liệu (`✦ Học từ file`)
-- Hỗ trợ tải lên trực tiếp **PDF, ảnh, DOCX, XLSX, PPTX và các file văn bản** (tối đa `25 MB` mỗi lượt), kèm trình xem trước ngay trên trang và **Kho tài liệu** lọc theo lĩnh vực, loại nội dung, ngày tải lên.
-- Sau khi chọn file, hệ thống mở ngay bảng cấu hình để bạn chọn **Dạng nội dung** (*Tự nhận dạng / Lý thuyết / Bài tập / Kết hợp*), **Số câu (`3–20`)**, **Mức độ**, và **Phạm vi / Trọng tâm tùy chọn**.
-- AI nhận diện chủ đề từ nội dung thật, soạn phần **Ôn tập lý thuyết** chi tiết trước rồi mới mở **Bài luyện tập** tương tác; đáp án được giữ riêng trong `data/file_study_sessions/` và chỉ chấm điểm sau khi nộp bài.
+- **Bảo mật & Tự chủ tuyệt đối:** Toàn bộ bài học, ghi chú, tệp đính kèm và lịch sử ôn tập được lưu ngay trên máy dưới dạng JSON (`data/study_notes.json`) — dễ sao lưu, không phụ thuộc đám mây.
+- **Kỷ luật thép chống mất dữ liệu:** Mọi bài học mặc định mở ở **Chế độ Chỉ Đọc (`Read-Only Lock`)**; muốn chỉnh sửa phải bấm **Mở khóa sửa**, và mọi thao tác xóa đều đi qua hộp thoại xác nhận đồng bộ giao diện hoàng gia (**`#codex-confirm-modal`** hoặc **xác nhận 2 bước** khi xóa bài học).
 
-### ⚡ Bản Vẽ III: Nhập Tri Thức Gemini & Tạo Đề Siêu Tốc
-- **Liên Kết & Nhập Chat Gemini:** Lưu link đoạn chat Gemini mặc định dùng chung cho nhiều bài kèm **Mốc tra cứu**, dán toàn bộ hội thoại từ `Gemini.com` (**Xem đoạn chat → Nhập / cập nhật chat**) hoặc hỏi đáp Gemini API ngay trong bài học và chèn thẳng vào nội dung/ghi chú.
-- **Tạo Câu Hỏi Ôn Tập Từ Bài Học (`✦ Tạo câu hỏi ôn tập`):** Hoạt động theo quy trình **2 bước không cần chờ API**:
-  1. Chọn số lượng câu (mốc `5/8/12/15` hoặc **tùy chỉnh từ `1–50` câu**), độ sâu và trọng tâm riêng để lấy **Prompt hoàn chỉnh** chỉ trong 1 cú click.
-  2. Dán kết quả JSON mà Gemini trả về vào ô **Bước 2** để tạo ngay bộ đề trắc nghiệm tương tác kèm nhãn mục nguồn (`source_section`) và giải thích chi tiết (vẫn giữ tùy chọn `⚡ Hoặc tạo qua API` khi cần).
+---
 
-### 👑 Bản Vẽ IV: Nghi Thức Phong Tước Phục Hưng (6 Cấp Bậc)
-Áp dụng thống nhất cho cả **bài luyện tập từ file** lẫn **câu hỏi từ nội dung bài học**. Sau khi bấm **Nộp bài & chấm điểm**, hệ thống tự cuộn lên Bảng Vàng Thành Tích và sắc phong tước hiệu theo tỷ lệ điểm:
+## 🗺️ Tứ Đại Bản Vẽ Hoàng Gia (Quest Overview & Key Features)
 
-| Tỷ lệ đúng | Tước hiệu Phục Hưng | Biểu tượng |
+### 🏛️ Bản Vẽ I: Phòng Trưng Bày Phục Hưng & Cuốn Grimoire Sống Động
+- **10 Tuyệt Tác Phục Hưng & 10 Danh Ngôn Bất Hủ:** Mỗi lần mở **Trang Bìa Hoàng Gia (`Codex Cover`)**, bạn được chào đón bởi một kiệt tác tranh ngang (của *Raffaello, Botticelli, Michelangelo, Leonardo da Vinci, Paolo Veronese, Tiziano, Hans Holbein, Pieter Bruegel, Giorgione*) cùng trích dẫn song ngữ đã xác thực nguồn từ *da Vinci, Machiavelli, Dante, Seneca, Cicero, Galileo Galilei, Erasmus, Montaigne, Francis Bacon, Petrarch* — tự động tải và cache ảnh chân dung/tranh cục bộ qua `/api/painting/<slug>` & `/api/portrait/<slug>`.
+- **Hiệu Ứng Lật Trang & Thanh Định Vị (`Folio Breadcrumb`):** Chuyển cảnh mượt mà giữa Trang Bìa, Bài học và Chế độ Sửa; thanh định vị luôn hiển thị `← Trang bìa › Môn học › Bài học`, kèm **Huy hiệu Tước Hiệu Phục Hưng** đã đạt, trạng thái `Đã ôn / Chưa ôn`, `Chỉ đọc / Đang sửa`, và thanh **Lộ trình · Folio** bên lề trái.
+- **Bền Bỉ Qua Mọi Lần Refresh (`F5 Persistence`):** Trạng thái bài học đang mở (`#lesson=...` / `#cover`) và vị trí cuộn được tự động ghi nhớ — nhấn **F5** không bao giờ bị văng về Trang Bìa.
+- **Không Gian Đọc Tối Ưu:** Hỗ trợ **Space Black (Dark Mode) / Light Mode**, cỡ chữ `Nhỏ / Vừa / Lớn`, nút **Ẩn ghi chú** để tự nhẩm bài, đồng hồ Pomodoro cộng EXP (*Novice Scribe → Grand Magister*), chuỗi ngày học (`Streak`), đồng hồ thời gian thực **`HH:MM:SS`** trên topbar, và widget hiển thị nhạc nền đang phát qua **Windows Media Session**.
+
+### ✍️ Bản Vẽ II: Trình Biên Dịch Học Thuật Chuẩn Xác
+- Hỗ trợ **Markdown chuyên sâu**, bảng biểu nhiều dòng nhập từ Gemini (tự gộp ô xuống dòng và xử lý thẻ `<br>`), in nghiêng lồng trong in đậm (`**... (*...*)**`), khối code kèm nút **Copy code**, và công thức toán **LaTeX / MathJax**.
+- Tự động chuẩn hóa các ký hiệu mũi tên `$\rightarrow$`, `$\leftarrow$`, `$\leftrightarrow$`, `$\Rightarrow$` (kể cả khi Gemini đặt nhầm vào trong `` `code` ``) thành mũi tên sắc nét `→`, `←`, `↔`, `⇒`.
+- Theo dõi **Tiến độ từng phần (`#study-sections`)**: đánh dấu từng mục *Đã học / Chưa học*, gỡ tạm phần đã thuộc khỏi nội dung chính mà vẫn bảo toàn tiến độ để khôi phục bất kỳ lúc nào.
+
+### ✦ Bản Vẽ III: Lò Rèn Tài Liệu (`✦ Học từ file`) & Kho Lưu Trữ (`Archivio`)
+- Gộp gọn thành **1 luồng duy nhất** mạnh mẽ: tải lên **PDF, ảnh, DOCX, XLSX, PPTX và file văn bản** (tối đa `25 MB`), xem trước trực tiếp ngay trên trang và quản lý tập trung trong **Kho tài liệu** (lọc theo lĩnh vực, loại nội dung, ngày tải lên).
+- Ngay khi tải file lên, bảng cấu hình mở ra cho phép bạn chọn **Dạng nội dung** (*Tự nhận dạng / Lý thuyết / Bài tập / Kết hợp*), **Số câu (`3–20`)**, **Mức độ**, và **Phạm vi / Trọng tâm tùy chọn**.
+- AI nhận diện chủ đề từ nội dung thật, giảng giải **Phần I (Lý thuyết)** trước khi mở **Phần II (Bài luyện tập)**. Hỗ trợ giới hạn đầu ra lớn (`24576` tokens, tự động thử lại `32768` nếu chạm ngưỡng `MAX_TOKENS`) và giữ đáp án tách biệt hoàn toàn trong `data/file_study_sessions/`.
+
+### ⚡ Bản Vẽ IV: Đấu Trường Tri Thức & Nghi Thức Phong Tước 6 Bậc
+- **Tạo Đề Ôn Siêu Tốc Từ Bài Học Gemini (`✦ Tạo câu hỏi ôn tập`):**
+  1. **Bước 1 (0ms chờ):** Chọn số lượng (`5 / 8 / 12 / 15` hoặc **tùy chỉnh từ `1–50` câu**), độ sâu và trọng tâm riêng để nhận **Prompt hoàn chỉnh** chỉ với 1 nút bấm **Copy Prompt**.
+  2. **Bước 2 (Tức thì):** Dán JSON trả về từ Gemini vào khung nhận đề (hoặc dùng tùy chọn phụ **⚡ Tạo qua API**). Hệ thống **tự động xáo trộn ngẫu nhiên 4 lựa chọn A/B/C/D** bằng thuật toán Fisher-Yates để loại bỏ hoàn toàn tình trạng đáp án luôn rơi vào câu A.
+- **Nghi Thức Phong Tước Phục Hưng (áp dụng cho cả Bài từ File & Bài từ Gemini):**
+  Ngay khi bấm **Chấm điểm**, trang tự động cuộn mượt lên **Bảng Vàng Phong Tước** và sắc phong tước hiệu theo tỷ lệ điểm:
+
+| Tỷ lệ chính xác | Tước hiệu Hoàng Gia | Huy hiệu |
 | :--- | :--- | :---: |
 | Dưới 30% | **Học Việc** (*Apprendista*) | 📜 |
 | 30% – 49% | **Thị Dân** (*Cittadino*) | 🏛️ |
@@ -37,25 +50,25 @@ Bước chân vào **CODEX REGIA — Royal Studiolo**, bạn không chỉ mở m
 | 85% – 94% | **Bậc Thầy** (*Maestro*) | ⚜️ |
 | 95% – 100% | **Hoàng Đế Phục Hưng** (*Imperatore del Rinascimento*) | 👑 |
 
-Đi kèm thanh tiến trình 6 bậc, tính chính xác còn thiếu bao nhiêu câu để thăng hạng, và nút **Làm lại** cuộn thẳng về `CÂU 01`.
+- Kèm **Thanh Tiến Trình Thăng Cấp** tính chính xác còn thiếu bao nhiêu câu để lên bậc tiếp theo, nút **Làm lại** cuộn thẳng về `CÂU 01`, và nút **`✓ Đã hiểu — hoàn tất & học bài tiếp`** ở cuối bài để xác nhận hoàn thành và bước sang thử thách kế tiếp.
 
 ---
 
 ## 🎒 Chuẩn Bị Hành Trang (Installation & Setup)
 
 ### Yêu cầu hệ thống (Loadout)
-- **Hệ điều hành:** Windows (tính năng hiển thị nhạc nền Windows Media Session cần Windows 10 phiên bản 1809 trở lên).
-- **Python:** Phiên bản `3.10` trở lên.
-- **Tùy chọn AI:** Gemini API Key (cấu hình trong nút **Cài đặt Gemini** trên web hoặc qua biến môi trường `GEMINI_API_KEY`). Cần kết nối Internet khi tải MathJax và ảnh tranh/chân dung từ Wikimedia Commons.
+- **Hệ điều hành:** Windows (tính năng Windows Media Session cần Windows 10 bản 1809 trở lên).
+- **Python:** `3.10` trở lên.
+- **Tùy chọn AI & Media:** Gemini API Key (nhập tại **Cài đặt Gemini** hoặc biến môi trường `GEMINI_API_KEY`). Cần Internet để tải MathJax và cache ảnh Wikimedia/Wikipedia lần đầu.
 
-### Khởi hành nhanh (1-Click Launch)
-Mở hoặc chạy trực tiếp file batch đi kèm tại thư mục gốc dự án:
+### Khởi hành một chạm (1-Click Launch)
+Chạy trực tiếp file batch tại thư mục gốc dự án:
 
 ```bat
 start_learning_master.bat
 ```
 
-Script sẽ tự động tìm Python 3.10+, khởi tạo môi trường ảo `.venv`, cài đặt các gói trong `requirements.txt` (`Flask`, `winsdk` cho Python `< 3.11` hoặc `winrt-Windows.Media.Control` cho Python `3.11+`), rồi khởi chạy server tại `http://127.0.0.1:5000`. Hãy giữ cửa sổ terminal mở trong suốt quá trình học.
+Script tự động tìm Python 3.10+, dựng `.venv`, đồng bộ gói trong `requirements.txt` (`Flask`, `winsdk` cho Python `< 3.11` hoặc `winrt-Windows.Media.Control` cho Python `3.11+`), rồi mở server tại `http://127.0.0.1:5000`. Hãy giữ cửa sổ terminal chạy nền trong lúc học.
 
 ### Hoặc khởi chạy thủ công bằng Python
 ```bat
@@ -64,23 +77,21 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-*(Mặc định Flask chạy ở chế độ production không bật debug; chỉ đặt `LEARNING_MASTER_DEBUG=1` khi phát triển.)*
+*(Flask chạy ở chế độ production mặc định; đặt `LEARNING_MASTER_DEBUG=1` chỉ khi cần bật debug/reloader lúc phát triển.)*
 
 ---
 
-## ⚔️ Cách Vào Cuộc (Usage / Gameplay Loop)
+## ⚔️ Vòng Lặp Chinh Phục (Usage / Gameplay Loop)
 
-1. **Thiết lập Thành Bang:** Tạo danh sách **Lĩnh vực / Môn học** ở thanh bên trái và dán link Gemini mặc định trong **Cài đặt Gemini**.
-2. **Nạp Tri Thức:**
-   - Bấm **`+ Tạo bài học mới`** để soạn thủ công hoặc import bài giảng/chat từ Gemini.
-   - Hoặc bấm **`✦ Học từ file`** để tải PDF, Word, Excel, PowerPoint, ảnh lên và cấu hình phạm vi + số câu ngay trước khi AI phân tích.
-3. **Đọc Sâu & Giữ Nhịp:** Bật đồng hồ Pomodoro trên topbar, theo dõi từng mục bằng nút **Đã học / Chưa học** (có thể gỡ tạm phần đã thuộc mà vẫn giữ tiến độ), hoặc bật **Ẩn ghi chú** để tự nhẩm lại kiến thức.
-4. **Thử Thách & Thăng Tước:** Tạo bộ câu hỏi ôn tập, hoàn thành toàn bộ câu hỏi và bấm **Chấm điểm** để nhận tước hiệu Phục Hưng; nếu chưa hài lòng, bấm **Làm lại** để hệ thống đưa thẳng về câu đầu tiên và leo bậc tiếp theo.
-5. **Kiểm Thử Hệ Thống (Unit Tests):**
+1. **Dựng Thành Bang:** Tạo các **Lĩnh vực / Môn học** ở thanh bên trái và lưu link chat Gemini mặc định trong **Cài đặt Gemini**.
+2. **Nạp Bản Thảo:** Bấm **`+ Tạo bài học mới`** để import bài giảng/chat từ Gemini, hoặc bấm **`✦ Học từ file`** để tải tài liệu và cấu hình số câu/phạm vi ôn tập.
+3. **Tu Luyện Tập Trung:** Bật đồng hồ Pomodoro trên topbar, đánh dấu hoàn thành từng mục kiến thức, hoặc bật **Ẩn ghi chú** để tự kiểm tra trí nhớ.
+4. **Thí Luyện & Đăng Quang:** Tạo bộ câu hỏi ôn tập, nộp bài để nhận **Tước hiệu Phục Hưng**, rà soát giải thích chi tiết hoặc bấm **Làm lại** để leo thẳng lên **Hoàng Đế Phục Hưng**, rồi bấm **`✓ Đã hiểu — hoàn tất & học bài tiếp`**.
+5. **Kiểm Thử Xưởng Chế Tác (Unit Tests):**
    ```bat
    test_learning_master.bat
    ```
-   Hoặc chạy trực tiếp bằng unittest:
+   Hoặc chạy trực tiếp:
    ```bat
    ".venv\Scripts\python.exe" -m unittest discover -s tests -v
    ```
@@ -91,31 +102,33 @@ py -3 -m venv .venv
 
 ```text
 e:\Learning Master\
-├── app.py                        # Máy chủ Flask, API bài học, file-study, Gemini & media session
+├── app.py                        # Máy chủ Flask, API bài học, file-study, Gemini, Wikipedia cache & media
 ├── requirements.txt              # Danh sách thư viện Python (Flask, winsdk / winrt)
 ├── start_learning_master.bat     # Script khởi chạy nhanh một chạm trên Windows
-├── test_learning_master.bat      # Script chạy bộ unit test tự động
-├── config.json                   # Cấu hình cục bộ (API key, model, bookmark đọc dở - không commit)
+├── test_learning_master.bat      # Script chạy bộ kiểm thử đơn vị (unittest)
+├── config.json                   # Cấu hình cục bộ (API key, model, link Gemini, bookmark - không commit)
+├── CHANGELOG.md                  # Nhật ký kiểm thử & nâng cấp 4 pha
 ├── templates/
-│   └── index.html                # Khung giao diện CODEX REGIA — Royal Studiolo
+│   └── index.html                # Giao diện CODEX REGIA — Royal Studiolo
 ├── static/
-│   ├── style.css                 # Hệ thống giao diện Phục Hưng × Metaphor, Space Black & Light Mode
-│   └── app.js                    # Logic Grimoire, Markdown/LaTeX parser, Pomodoro, Quiz & Rank
+│   ├── style.css                 # Hệ thống thiết kế Phục Hưng × Metaphor, Space Black & Light Mode
+│   └── app.js                    # Logic Grimoire, Markdown/LaTeX parser, Quiz Shuffle, Rank & Pomodoro
 ├── data/
-│   ├── study_notes.json          # Cơ sở dữ liệu bài học, ghi chú, quiz & tiến độ cục bộ
+│   ├── study_notes.json          # Kho bài học, ghi chú, quiz & tiến độ cục bộ
 │   ├── uploads/                  # Tài liệu & ảnh đính kèm theo từng bài học
-│   └── file_study_sessions/      # Kho đáp án riêng cho các phiên luyện tập từ file
+│   ├── paintings/                # Cache cục bộ tranh Phục Hưng & chân dung danh nhân
+│   └── file_study_sessions/      # Đáp án riêng của các phiên luyện tập từ file
 └── tests/                        # Bộ kiểm thử đơn vị (unittest)
 ```
 
-> **Bảo mật dữ liệu:** `config.json` và toàn bộ thư mục `data/` đều được giữ cục bộ trên máy và nằm trong `.gitignore` — không bao giờ chia sẻ hay commit API key cá nhân lên kho lưu trữ công khai.
+> **Cam kết bảo mật:** `config.json` và thư mục `data/` đã được đưa vào `.gitignore` để bảo vệ API key và dữ liệu học tập cá nhân của bạn.
 
 ---
 
-## 🤝 Lời Hiệu Triệu & Đóng Góp (Contributing & Closing)
+## 🤝 Lời Hiệu Triệu (Contributing & Closing)
 
-Ngọn lửa Phục Hưng chỉ thực sự bùng sáng khi có những người bạn đồng hành cùng mài giũa từng chi tiết. Nếu bạn phát hiện lỗi hiển thị, muốn đề xuất thêm loại tài liệu mới, hay muốn tinh chỉnh trải nghiệm của cuốn Grimoire này:
-- Mở issue hoặc gửi Pull Request mô tả rõ bước tái hiện và thay đổi đề xuất.
-- Chạy `test_learning_master.bat` trước khi gửi thay đổi để đảm bảo mọi mạch logic cũ vẫn vận hành trơn tru.
+Mỗi kiệt tác đều cần những người thợ mài giũa không ngừng. Nếu bạn muốn bổ sung thêm tính năng, tinh chỉnh giao diện hay tối ưu thuật toán phân tích:
+- Hãy chạy `test_learning_master.bat` trước khi gửi thay đổi để đảm bảo mọi mạch logic cốt lõi vẫn vận hành hoàn hảo.
+- Gửi mô tả chi tiết luồng tái hiện khi báo lỗi để giữ cho cuốn Grimoire luôn sắc bén và không lỗi vặt.
 
-**Chúc bạn giữ vững nhịp học mỗi ngày và sớm đăng quang ngôi vị *Imperatore del Rinascimento* trong khu vườn tri thức của chính mình!** 👑
+**Chúc ngọn lửa tri thức trong *Royal Studiolo* của bạn luôn rực sáng — hãy tiến bước và khắc tên mình lên ngai vàng *Imperatore del Rinascimento*!** 👑⚜️
