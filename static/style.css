@@ -6499,6 +6499,88 @@ body {
   color: #8a6414;
 }
 
+/* ============================================================
+   PHASE 1-3 AUDIT POLISH: ACCESSIBLE SUBJECT PILLS, RANK CREST, MOBILE TOPBAR
+   ============================================================ */
+.tag-pill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 6px 0 0 !important;
+}
+
+.tag-pill-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 4px 5px 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tag-pill-row .tag-pill-del {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.tag-pill-row .tag-pill-del:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+.folio-rank-chip {
+  border-color: rgba(212, 175, 55, 0.45);
+  background: rgba(212, 175, 55, 0.13);
+  color: var(--accent-gold, #d4af37);
+}
+
+[data-theme="light"] .folio-rank-chip {
+  color: #8a6414;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .topbar-controls {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .topbar-controls::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar-controls > * {
+    flex-shrink: 0;
+  }
+  #system-media-widget {
+    display: none;
+  }
+}
+
 
 
 
