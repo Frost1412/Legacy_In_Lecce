@@ -5119,7 +5119,9 @@ body {
 .lesson-reading-progress.is-vertical .lesson-reading-progress-milestone span {
   position: absolute;
   top: 50%;
-  left: 34px;
+  left: auto;
+  right: calc(100% - 4px);
+  z-index: 20;
   max-width: 180px;
   transform: translateY(-50%);
 }

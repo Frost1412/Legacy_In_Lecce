@@ -669,7 +669,14 @@
     const codeTokens = [];
     const mathTokens = [];
 
-    let text = escapedLine.replace(/`([^`]+)`/g, (_, code) => {
+    // Normalize standalone LaTeX arrow tokens commonly emitted by Gemini (including inside inline code spans)
+    let normalizedArrows = escapedLine
+      .replace(/\\?\$\s*\\(?:rightarrow|to)\s*\\?\$/g, "→")
+      .replace(/\\?\$\s*\\leftarrow\s*\\?\$/g, "←")
+      .replace(/\\?\$\s*\\leftrightarrow\s*\\?\$/g, "↔")
+      .replace(/\\?\$\s*\\Rightarrow\s*\\?\$/g, "⇒");
+
+    let text = normalizedArrows.replace(/`([^`]+)`/g, (_, code) => {
       const idx = codeTokens.length;
       codeTokens.push(`<code>${code}</code>`);
       return `\u0000CODE${idx}\u0000`;
@@ -696,8 +703,8 @@
       return label;
     });
 
-    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    text = text.replace(/\*\*([\s\S]+?)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/\*([^*\n]+?)\*/g, "<em>$1</em>");
     text = text.replace(/&lt;br\s*\/?&gt;/gi, "<br />");
     text = text.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)]);
     text = text.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]);
@@ -2059,7 +2066,7 @@
       const row = document.createElement("div");
       row.className = `study-section-row${section.archived ? " archived" : ""}`;
       const title = document.createElement("strong");
-      title.textContent = section.title;
+      title.innerHTML = formatInline(escapeHtml(section.title));
       const status = document.createElement("span");
       status.className = "study-section-status";
       status.textContent = section.archived ? "Đã gỡ · tiến độ được giữ" : section.learned ? "Đã học" : "Chưa học";
