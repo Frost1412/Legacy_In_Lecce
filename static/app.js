@@ -215,6 +215,8 @@
     paintingArtist: document.getElementById("painting-artist"),
     paintingSourceLink: document.getElementById("painting-source-link"),
     homeDate: document.getElementById("home-date"),
+    topbarWeekday: document.getElementById("topbar-weekday"),
+    topbarFullDate: document.getElementById("topbar-full-date"),
     homeFocusKicker: document.getElementById("home-focus-kicker"),
     homeNextTitle: document.getElementById("home-next-title"),
     homeNextMeta: document.getElementById("home-next-meta"),
@@ -380,6 +382,7 @@
     btnToggleTheme: document.getElementById("btn-toggle-theme"),
     themeIcon: document.getElementById("theme-icon"),
     themeText: document.getElementById("theme-text"),
+    btnScrollTop: document.getElementById("btn-scroll-top"),
 
     // Delete Modal
     deleteModal: document.getElementById("delete-modal"),
@@ -1669,12 +1672,25 @@
     el.statPomodoro.textContent = String(state.pomodoroSessions);
     el.statTodo.textContent = String(todo);
     el.statPinned.textContent = String(pinned);
-    el.homeDate.textContent = new Intl.DateTimeFormat("vi-VN", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(new Date());
+    const now = new Date();
+    if (el.homeDate) {
+      el.homeDate.textContent = new Intl.DateTimeFormat("vi-VN", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(now);
+    }
+    if (el.topbarWeekday && el.topbarFullDate) {
+      el.topbarWeekday.textContent = new Intl.DateTimeFormat("vi-VN", {
+        weekday: "long",
+      }).format(now);
+      el.topbarFullDate.textContent = new Intl.DateTimeFormat("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      }).format(now);
+    }
     el.homeTodoCount.textContent = String(todo);
     el.homeFocusSessions.textContent = String(state.pomodoroSessions);
 
@@ -2106,14 +2122,36 @@
     let currentLabel = "Bắt đầu";
     let activeMilestoneIndex = 0;
     const readingCursor = pane.scrollTop + Math.min(120, pane.clientHeight * 0.2);
-    state.readingProgressTargets.forEach((milestone, index) => {
+    const rawPositions = state.readingProgressTargets.map((milestone) => {
       const targetTop = milestone.target.getBoundingClientRect().top - paneRect.top + pane.scrollTop;
+      return {
+        targetTop,
+        pos: Math.max(0, Math.min(100, ((targetTop - start) / range) * 100)),
+      };
+    });
+
+    // Prevent vertical milestone markers (e.g., IV, V, VI) from overlapping each other
+    if (useVertical && rawPositions.length > 1) {
+      const minGap = Math.min(11, 88 / (rawPositions.length - 1));
+      for (let i = 1; i < rawPositions.length; i += 1) {
+        if (rawPositions[i].pos - rawPositions[i - 1].pos < minGap) {
+          rawPositions[i].pos = rawPositions[i - 1].pos + minGap;
+        }
+      }
+      if (rawPositions[rawPositions.length - 1].pos > 100) {
+        rawPositions[rawPositions.length - 1].pos = 100;
+        for (let i = rawPositions.length - 2; i >= 0; i -= 1) {
+          if (rawPositions[i + 1].pos - rawPositions[i].pos < minGap) {
+            rawPositions[i].pos = Math.max(0, rawPositions[i + 1].pos - minGap);
+          }
+        }
+      }
+    }
+
+    state.readingProgressTargets.forEach((milestone, index) => {
       const button = buttons[index];
       if (!button) return;
-      const position = Math.max(
-        0,
-        Math.min(100, ((targetTop - start) / range) * 100)
-      );
+      const { targetTop, pos: position } = rawPositions[index];
       button.style.setProperty("--milestone-progress", `${position}%`);
       const isPassed = targetTop <= readingCursor;
       button.classList.toggle("passed", isPassed);
@@ -3437,6 +3475,15 @@
     applyFontSize(savedFont);
     renderNotesVisibility();
     renderTimer();
+    if (el.topbarWeekday && el.topbarFullDate) {
+      const now = new Date();
+      el.topbarWeekday.textContent = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(now);
+      el.topbarFullDate.textContent = new Intl.DateTimeFormat("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      }).format(now);
+    }
   }
 
   function bindEvents() {
@@ -3544,8 +3591,16 @@
       }).catch(() => {});
     };
 
+    const updateScrollTopVisibility = () => {
+      if (!el.btnScrollTop) return;
+      const paneScroll = el.readerPane ? el.readerPane.scrollTop : 0;
+      const winScroll = window.scrollY || document.documentElement.scrollTop || 0;
+      el.btnScrollTop.classList.toggle("hidden", Math.max(paneScroll, winScroll) < 150);
+    };
+
     el.readerPane.addEventListener("scroll", () => {
       updateLessonReadingProgress();
+      updateScrollTopVisibility();
       if (state.selectedId && state.mode === "read") {
         const lessonId = state.selectedId;
         clearTimeout(bookmarkScrollTimer);
@@ -3561,6 +3616,15 @@
         updateLessonReadingProgress();
       }
     });
+    window.addEventListener("scroll", updateScrollTopVisibility, { passive: true });
+    if (el.btnScrollTop) {
+      el.btnScrollTop.addEventListener("click", () => {
+        if (el.readerPane) {
+          el.readerPane.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
     window.addEventListener("resize", updateLessonReadingProgress);
 
     window.addEventListener("beforeunload", () => {

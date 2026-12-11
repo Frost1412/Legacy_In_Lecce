@@ -5414,19 +5414,22 @@ body {
 /* Scroll-to-Top Floating Button */
 .scroll-top-btn {
   position: fixed;
-  bottom: 24px;
-  right: 26px;
-  z-index: 25;
-  padding: 8px 14px;
-  border-radius: 3px;
+  bottom: 22px;
+  right: 24px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border-radius: 4px;
   border: 1px solid var(--accent-gold);
   background-color: var(--bg-surface);
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 4px 4px 0 rgba(212, 175, 55, 0.2), var(--shadow-md);
+  box-shadow: 4px 4px 0 rgba(212, 175, 55, 0.22), var(--shadow-md);
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
@@ -5616,6 +5619,97 @@ body {
   color: var(--accent-gold) !important;
   opacity: 1;
 }
+
+/* Topbar Date Badge (Large, High-Contrast Calendar Display) */
+.topbar-date-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 10px;
+  padding: 5px 12px 5px 8px;
+  background-color: var(--bg-sidebar);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent-gold);
+  border-radius: 4px;
+}
+
+.topbar-weekday {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  background-color: var(--accent);
+  color: #ffffff;
+  transform: skewX(-8deg);
+}
+
+[data-theme="dark"] .topbar-weekday {
+  color: #09090c;
+}
+
+.topbar-full-date {
+  font-family: var(--font-ui);
+  font-size: 0.96rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.home-date-line {
+  font-size: 1.05rem !important;
+  color: var(--text-primary) !important;
+  font-weight: 500;
+}
+
+@media (max-width: 1120px) {
+  .topbar-date-badge {
+    display: none;
+  }
+}
+
+/* =========================================================
+   SIDEBAR & LESSON LIST FIXES (ZERO OVERLAP + MORE ROOM)
+   ========================================================= */
+#lesson-list {
+  display: block !important;
+  flex: 1 1 0% !important;
+  min-height: 200px !important;
+  overflow-y: auto !important;
+}
+
+#lesson-list .lesson-item {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+  padding: 10px 11px !important;
+}
+
+.tag-filter-list {
+  max-height: 156px !important;
+}
+
+.tag-pill {
+  min-height: 30px !important;
+  padding: 4px 10px !important;
+}
+
+.sidebar-search input {
+  font-size: 0.84rem !important;
+}
+
+#btn-new-file-lesson,
+#btn-create-exercises-from-file {
+  white-space: nowrap !important;
+  font-size: 0.74rem !important;
+  padding: 6px 4px !important;
+}
+
+
 
 
 

@@ -24,6 +24,11 @@
           <span class="brand-sub">ROYAL STUDIOLO</span>
         </div>
       </div>
+
+      <div id="topbar-date-badge" class="topbar-date-badge" aria-label="Thứ và ngày hiện tại">
+        <span id="topbar-weekday" class="topbar-weekday"></span>
+        <span id="topbar-full-date" class="topbar-full-date"></span>
+      </div>
     </div>
 
     <div class="topbar-controls">
@@ -98,11 +103,11 @@
         </button>
         <input id="file-lesson-input" type="file" class="hidden" />
         <button id="btn-new-file-lesson" class="btn btn-secondary btn-full" type="button" title="Tạo bài học có trình đọc PDF, Word, Excel, PowerPoint, ảnh và văn bản">
-          + Tạo bài học từ file
+          + Bài từ file
         </button>
         <input id="exercise-file-input" type="file" class="hidden" />
         <button id="btn-create-exercises-from-file" class="btn btn-secondary btn-full btn-exercise-file" type="button" title="Tải tài liệu lên, để AI đọc và tự tạo bộ bài tập hoặc câu hỏi từ nội dung file">
-          ✦ Tạo bài tập từ file
+          ✦ Bài tập file
         </button>
         <button id="btn-open-material-library" class="btn btn-secondary btn-full" type="button">
           Kho tài liệu <span id="material-library-count" class="material-library-count">0</span>
@@ -114,9 +119,9 @@
         <input
           id="search-input"
           type="search"
-          placeholder="Tìm tiêu đề, lĩnh vực, nội dung..."
+          placeholder="Tìm tiêu đề, môn, nội dung..."
           autocomplete="off"
-          aria-label="Tìm tiêu đề, lĩnh vực, nội dung"
+          aria-label="Tìm tiêu đề, môn, nội dung"
         />
       </div>
 
@@ -1015,6 +1020,12 @@
       <div id="material-library-list" class="material-library-list"></div>
     </section>
   </div>
+
+  <!-- Floating Scroll-to-Top Button -->
+  <button id="btn-scroll-top" class="scroll-top-btn hidden" type="button" aria-label="Quay lại đầu trang" title="Quay lại đầu trang">
+    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+    <span>Đầu trang</span>
+  </button>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
