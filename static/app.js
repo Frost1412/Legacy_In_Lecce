@@ -194,8 +194,6 @@
     btnNewLesson: document.getElementById("btn-new-lesson"),
     btnNewFileLesson: document.getElementById("btn-new-file-lesson"),
     fileLessonInput: document.getElementById("file-lesson-input"),
-    btnCreateExercisesFromFile: document.getElementById("btn-create-exercises-from-file"),
-    exerciseFileInput: document.getElementById("exercise-file-input"),
     searchInput: document.getElementById("search-input"),
     btnAddSubject: document.getElementById("btn-add-subject"),
     tagFilters: document.getElementById("tag-filters"),
@@ -4595,24 +4593,12 @@ ${content}${notesPart}`;
     });
     el.btnNewFileLesson.addEventListener("click", () => {
       if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        const ok = window.confirm("Bạn có thay đổi chưa lưu. Tiếp tục tạo bài học từ file?");
+        const ok = window.confirm("Bạn có thay đổi chưa lưu. Tiếp tục học từ file?");
         if (!ok) return;
       }
       el.fileLessonInput.click();
     });
-    el.btnCreateExercisesFromFile.addEventListener("click", () => {
-      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        const ok = window.confirm("Bạn có thay đổi chưa lưu. Tiếp tục tạo bài tập từ file?");
-        if (!ok) return;
-      }
-      el.exerciseFileInput.click();
-    });
     el.fileLessonInput.addEventListener("change", (event) => {
-      const file = event.target.files && event.target.files[0];
-      if (file) createFileLesson(file, { generateQuestions: true });
-      event.target.value = "";
-    });
-    el.exerciseFileInput.addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
       if (file) createFileLesson(file, { generateQuestions: true });
       event.target.value = "";
@@ -4735,7 +4721,7 @@ ${content}${notesPart}`;
         showToast("Không tìm thấy file nguồn. Hãy tải file lên trước.");
         return;
       }
-      generateFileStudy(lesson, attachment);
+      openQuestionSetModal(lesson, attachment);
     });
     el.fileStudyViewSource.addEventListener("click", () => {
       const lesson = getSelectedLesson();
