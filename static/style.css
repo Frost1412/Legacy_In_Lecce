@@ -5702,11 +5702,12 @@ body {
   font-size: 0.84rem !important;
 }
 
-#btn-new-file-lesson,
-#btn-create-exercises-from-file {
+#btn-new-file-lesson {
+  grid-column: 1 / -1;
+  width: 100%;
   white-space: nowrap !important;
-  font-size: 0.74rem !important;
-  padding: 6px 4px !important;
+  font-size: 0.84rem !important;
+  padding: 8px 12px !important;
 }
 
 /* ============================================================
