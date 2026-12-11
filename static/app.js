@@ -254,6 +254,12 @@
     brandHome: document.querySelector(".brand"),
     readerPane: document.querySelector(".reader-pane"),
     readView: document.getElementById("read-view"),
+    folioBreadcrumb: document.getElementById("folio-breadcrumb"),
+    btnBackToCover: document.getElementById("btn-back-to-cover"),
+    breadcrumbSubject: document.getElementById("breadcrumb-subject"),
+    breadcrumbLesson: document.getElementById("breadcrumb-lesson"),
+    breadcrumbReviewStatus: document.getElementById("breadcrumb-review-status"),
+    breadcrumbLockStatus: document.getElementById("breadcrumb-lock-status"),
     geminiRefBar: document.getElementById("gemini-ref-bar"),
     notesSection: document.getElementById("notes-section"),
     editView: document.getElementById("edit-view"),
@@ -264,6 +270,30 @@
     geminiLink: document.getElementById("gemini-link"),
     btnViewGeminiTranscript: document.getElementById("btn-view-gemini-transcript"),
     btnAiGenerateLesson: document.getElementById("btn-ai-generate-lesson"),
+    btnGenerateLessonQuiz: document.getElementById("btn-generate-lesson-quiz"),
+    lessonQuizSection: document.getElementById("lesson-quiz-section"),
+    lessonQuizTitle: document.getElementById("lesson-quiz-title"),
+    lessonQuizMeta: document.getElementById("lesson-quiz-meta"),
+    lessonQuizScorePill: document.getElementById("lesson-quiz-score-pill"),
+    btnLessonQuizRegenerate: document.getElementById("btn-lesson-quiz-regenerate"),
+    btnLessonQuizDelete: document.getElementById("btn-lesson-quiz-delete"),
+    lessonQuizQuestions: document.getElementById("lesson-quiz-questions"),
+    lessonQuizProgressText: document.getElementById("lesson-quiz-progress-text"),
+    btnLessonQuizRetry: document.getElementById("btn-lesson-quiz-retry"),
+    btnLessonQuizSubmit: document.getElementById("btn-lesson-quiz-submit"),
+    lessonQuizModal: document.getElementById("lesson-quiz-modal"),
+    btnCloseLessonQuizModal: document.getElementById("btn-close-lesson-quiz-modal"),
+    lessonQuizCountSelect: document.getElementById("lesson-quiz-count-select"),
+    lessonQuizFocusSelect: document.getElementById("lesson-quiz-focus-select"),
+    lessonQuizCustomInput: document.getElementById("lesson-quiz-custom-input"),
+    lessonQuizModalStatus: document.getElementById("lesson-quiz-modal-status"),
+    lessonQuizPromptPreview: document.getElementById("lesson-quiz-prompt-preview"),
+    btnCopyLessonQuizPrompt: document.getElementById("btn-copy-lesson-quiz-prompt"),
+    btnOpenGeminiForQuiz: document.getElementById("btn-open-gemini-for-quiz"),
+    lessonQuizPasteInput: document.getElementById("lesson-quiz-paste-input"),
+    btnImportLessonQuiz: document.getElementById("btn-import-lesson-quiz"),
+    btnCancelLessonQuiz: document.getElementById("btn-cancel-lesson-quiz"),
+    btnConfirmLessonQuiz: document.getElementById("btn-confirm-lesson-quiz"),
     readGeminiAnchorWrap: document.getElementById("read-gemini-anchor-wrap"),
     readGeminiAnchor: document.getElementById("read-gemini-anchor"),
     btnEdit: document.getElementById("btn-edit"),
@@ -528,6 +558,7 @@
 
     text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    text = text.replace(/&lt;br\s*\/?&gt;/gi, "<br />");
     text = text.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)]);
     text = text.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]);
     return text;
@@ -643,9 +674,34 @@
         const headers = parseRow(trimmed);
         i += 2;
         const rows = [];
-        while (i < lines.length && lines[i].trim().startsWith("|")) {
-          rows.push(parseRow(lines[i].trim()));
+        while (i < lines.length) {
+          const rowLine = lines[i].trim();
+          if (!rowLine.startsWith("|")) break;
+
+          let rowBuffer = rowLine;
           i += 1;
+
+          // Support Gemini/HTML-imported table cells that span multiple lines before closing '|'
+          while (i < lines.length && !rowBuffer.endsWith("|")) {
+            const nextTrim = lines[i].trim();
+            if (
+              /^\u0000(BLOCK|FORMULA)\d+\u0000$/.test(nextTrim) ||
+              /^(#{1,4})\s+/.test(nextTrim) ||
+              /^([-*_]){3,}$/.test(nextTrim) ||
+              (nextTrim.startsWith("|") && !rowBuffer.includes("|"))
+            ) {
+              break;
+            }
+            if (nextTrim.startsWith("|") && rowBuffer.split("|").length >= headers.length + 1) {
+              break;
+            }
+            if (nextTrim) {
+              rowBuffer += (rowBuffer.endsWith("<br>") || rowBuffer.endsWith("<br/>") || rowBuffer.endsWith("<br />") ? " " : "<br />") + nextTrim;
+            }
+            i += 1;
+          }
+
+          rows.push(parseRow(rowBuffer));
         }
 
         const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
@@ -825,6 +881,7 @@
       renderLessonList();
     });
     el.tagFilters.appendChild(allBtn);
+    allBtn.addEventListener("click", () => syncNavigationState());
 
     state.tags.forEach((tag) => {
       const count = state.lessons.filter((l) =>
@@ -861,6 +918,7 @@
         state.activeTag = tag;
         renderTagFilters();
         renderLessonList();
+        syncNavigationState();
       });
       el.tagFilters.appendChild(btn);
     });
@@ -1888,27 +1946,582 @@
     }
   }
 
+  function triggerGrimoireTransition(element, className = "grimoire-enter") {
+    if (!element) return;
+    element.classList.remove("grimoire-enter", "grimoire-cover-enter");
+    void element.offsetWidth;
+    element.classList.add(className);
+    const cleanup = () => {
+      element.classList.remove("grimoire-enter", "grimoire-cover-enter");
+      if (element === el.readView) {
+        updateLessonReadingProgress();
+      }
+    };
+    element.addEventListener("animationend", cleanup, { once: true });
+    setTimeout(cleanup, 320);
+  }
+
+  function renderFolioBreadcrumb(lesson) {
+    if (!el.folioBreadcrumb || !lesson) return;
+    const subjectText = (lesson.tags && lesson.tags.length > 0)
+      ? lesson.tags.join(" · ")
+      : "Chung";
+    if (el.breadcrumbSubject) el.breadcrumbSubject.textContent = subjectText;
+    if (el.breadcrumbLesson) {
+      el.breadcrumbLesson.textContent = lesson.title || "Bài học chưa đặt tên";
+      el.breadcrumbLesson.title = lesson.title || "";
+    }
+    if (el.breadcrumbReviewStatus) {
+      const done = Boolean(lesson.completed);
+      el.breadcrumbReviewStatus.textContent = done ? "✓ Đã ôn" : "○ Chưa ôn";
+      el.breadcrumbReviewStatus.className = `folio-status-chip ${done ? "is-reviewed" : "is-pending"}`;
+    }
+    if (el.breadcrumbLockStatus) {
+      const editing = state.mode === "edit" || state.mode === "create";
+      el.breadcrumbLockStatus.textContent = editing ? "🔓 Đang sửa" : "🔒 Chỉ đọc";
+      el.breadcrumbLockStatus.className = `folio-status-chip ${editing ? "is-editing" : "is-locked"}`;
+    }
+  }
+
+  function buildLessonQuizPromptPreview(lesson) {
+    if (!lesson) return "";
+    const count = Number(el.lessonQuizCountSelect?.value || 8);
+    const focusMode = el.lessonQuizFocusSelect?.value || "toan_dien";
+    const customFocus = (el.lessonQuizCustomInput?.value || "").trim();
+
+    const focusDesc = {
+      toan_dien: "Toàn diện — phân bố đều qua mọi mục, bảng biểu, ví dụ và các điểm dễ nhầm lẫn trong bài.",
+      chi_tiet: "Cực kỳ chi tiết — soi kỹ từng ngoại lệ, bảng đối chiếu, ghi chú nhỏ và bẫy thường gặp.",
+      van_dung: "Vận dụng thực tế — đặt tình huống, điền khuyết hoặc phân tích câu mẫu/code theo đúng lý thuyết.",
+    }[focusMode] || "Toàn diện";
+
+    const tags = (lesson.tags || []).join(", ") || "Chung";
+    const content = (lesson.content || "").trim();
+    const notes = (lesson.notes || "").trim();
+    const extra = customFocus ? `\n- Trọng tâm ưu tiên: ${customFocus}` : "";
+    const notesPart = notes ? `\n\n### GHI CHÚ CÁ NHÂN:\n${notes}` : "";
+
+    return `Bạn là trợ giảng chuyên sâu. Hãy đọc thật kỹ toàn bộ NỘI DUNG BÀI HỌC bên dưới và tạo đúng ${count} câu hỏi trắc nghiệm 4 lựa chọn bám sát từng chi tiết nhỏ trong bài.
+
+Thông tin yêu cầu:
+- Bài học: ${lesson.title || "Bài học"} (${tags})
+- Độ sâu: ${focusDesc}${extra}
+- Yêu cầu nội dung: Mọi câu hỏi phải lấy từ chi tiết thực tế trong bài (giữ nguyên thuật ngữ, từ vựng, công thức/code), không hỏi chung chung; đáp án nhiễu phải phản ánh đúng lỗi hay nhầm.
+
+BẮT BUỘC trả về duy nhất 1 code block JSON hợp lệ theo đúng cấu trúc sau để tôi dán trực tiếp vào ứng dụng học tập (không cần thêm giải thích dài dòng bên ngoài JSON):
+\`\`\`json
+{
+  "quiz_title": "Ôn tập: ${lesson.title || "Bài học"}",
+  "questions": [
+    {
+      "source_section": "Tên mục / quy tắc đang kiểm tra trong bài",
+      "question": "Nội dung câu hỏi chi tiết",
+      "options": ["Phương án A", "Phương án B", "Phương án C", "Phương án D"],
+      "correct_index": 0,
+      "explanation": "Giải thích chi tiết bằng tiếng Việt vì sao đáp án này đúng và các đáp án khác sai dựa trên bài học."
+    }
+  ]
+}
+\`\`\`
+Lưu ý: \`correct_index\` là số nguyên 0, 1, 2 hoặc 3 tương ứng với vị trí trong \`options\`.
+
+### NỘI DUNG BÀI HỌC:
+${content}${notesPart}`;
+  }
+
+  function refreshLessonQuizPromptPreview() {
+    const lesson = getSelectedLesson();
+    if (!lesson || !el.lessonQuizPromptPreview) return;
+    el.lessonQuizPromptPreview.value = buildLessonQuizPromptPreview(lesson);
+    if (el.btnOpenGeminiForQuiz) {
+      el.btnOpenGeminiForQuiz.href = lesson.gemini_url || state.defaultGeminiUrl || "https://gemini.google.com/app";
+    }
+  }
+
+  function openLessonQuizModal() {
+    const lesson = getSelectedLesson();
+    if (!lesson || !el.lessonQuizModal) return;
+    if (el.lessonQuizModalStatus) {
+      el.lessonQuizModalStatus.classList.add("hidden");
+      el.lessonQuizModalStatus.textContent = "";
+    }
+    if (el.lessonQuizPasteInput) el.lessonQuizPasteInput.value = "";
+    if (el.btnConfirmLessonQuiz) el.btnConfirmLessonQuiz.disabled = false;
+    if (el.btnImportLessonQuiz) el.btnImportLessonQuiz.disabled = false;
+    refreshLessonQuizPromptPreview();
+    el.lessonQuizModal.classList.remove("hidden");
+  }
+
+  function closeLessonQuizModal() {
+    if (!el.lessonQuizModal) return;
+    el.lessonQuizModal.classList.add("hidden");
+  }
+
+  function renderLessonQuiz(lesson) {
+    if (!el.lessonQuizSection) return;
+    const quiz = lesson && lesson.lesson_quiz;
+    const questions = quiz && Array.isArray(quiz.questions) ? quiz.questions : [];
+    const hasQuiz = questions.length > 0;
+    el.lessonQuizSection.classList.toggle("hidden", !hasQuiz);
+
+    if (el.btnGenerateLessonQuiz) {
+      el.btnGenerateLessonQuiz.textContent = hasQuiz
+        ? "✦ Tạo lại câu hỏi ôn tập"
+        : "✦ Tạo câu hỏi ôn tập";
+    }
+
+    if (!hasQuiz) return;
+
+    if (state.lessonQuizActiveLessonId !== lesson.id || state.lessonQuizCreatedAt !== quiz.created_at) {
+      state.lessonQuizActiveLessonId = lesson.id;
+      state.lessonQuizCreatedAt = quiz.created_at || "";
+      const attempt = quiz.last_attempt;
+      if (attempt && attempt.answers && typeof attempt.answers === "object") {
+        state.lessonQuizDraftAnswers = { ...attempt.answers };
+        state.lessonQuizSubmitted = true;
+      } else {
+        state.lessonQuizDraftAnswers = {};
+        state.lessonQuizSubmitted = false;
+      }
+    }
+
+    const focusLabels = {
+      toan_dien: "Toàn diện",
+      chi_tiet: "Cực kỳ chi tiết",
+      van_dung: "Vận dụng thực tế",
+    };
+    if (el.lessonQuizTitle) {
+      el.lessonQuizTitle.textContent = quiz.quiz_title || "Câu hỏi ôn tập chi tiết";
+    }
+    if (el.lessonQuizMeta) {
+      const modeLabel = focusLabels[quiz.focus_mode] || "Toàn diện";
+      el.lessonQuizMeta.textContent = `${questions.length} câu hỏi · Chế độ: ${modeLabel}`;
+    }
+
+    const answers = state.lessonQuizDraftAnswers || {};
+    const submitted = Boolean(state.lessonQuizSubmitted);
+    const answeredCount = questions.filter((q) => Number.isInteger(answers[q.id])).length;
+
+    if (el.lessonQuizScorePill) {
+      if (submitted) {
+        const score = questions.reduce(
+          (acc, q) => acc + (answers[q.id] === q.correct_index ? 1 : 0),
+          0
+        );
+        el.lessonQuizScorePill.textContent = `Kết quả: ${score}/${questions.length} đúng`;
+        el.lessonQuizScorePill.classList.remove("hidden");
+      } else {
+        el.lessonQuizScorePill.classList.add("hidden");
+      }
+    }
+
+    if (el.lessonQuizProgressText) {
+      el.lessonQuizProgressText.textContent = submitted
+        ? "Đã chấm điểm. Xem giải thích chi tiết bên trên hoặc bấm Làm lại."
+        : `Đã chọn ${answeredCount}/${questions.length} câu`;
+    }
+
+    if (el.btnLessonQuizSubmit) {
+      el.btnLessonQuizSubmit.classList.toggle("hidden", submitted);
+      el.btnLessonQuizSubmit.disabled = answeredCount < questions.length;
+    }
+    if (el.btnLessonQuizRetry) {
+      el.btnLessonQuizRetry.classList.toggle("hidden", !submitted);
+    }
+
+    el.lessonQuizQuestions.replaceChildren();
+    const letters = ["A", "B", "C", "D"];
+    questions.forEach((q, idx) => {
+      const card = document.createElement("article");
+      card.className = "lesson-quiz-item";
+
+      const top = document.createElement("div");
+      top.className = "lesson-quiz-item-top";
+
+      const num = document.createElement("span");
+      num.className = "lesson-quiz-number";
+      num.textContent = `CÂU ${String(idx + 1).padStart(2, "0")}`;
+      top.appendChild(num);
+
+      if (q.source_section) {
+        const src = document.createElement("span");
+        src.className = "lesson-quiz-source-tag";
+        src.textContent = q.source_section;
+        top.appendChild(src);
+      }
+
+      const qText = document.createElement("div");
+      qText.className = "lesson-quiz-question-text";
+      qText.innerHTML = formatInline(escapeHtml(q.question || ""));
+
+      const optsWrap = document.createElement("div");
+      optsWrap.className = "lesson-quiz-options";
+      const chosen = answers[q.id];
+
+      (q.options || []).forEach((optText, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lesson-quiz-option";
+        btn.disabled = submitted;
+
+        if (chosen === optIdx) btn.classList.add("selected");
+        if (submitted) {
+          if (optIdx === q.correct_index) btn.classList.add("is-correct");
+          else if (chosen === optIdx) btn.classList.add("is-wrong");
+        }
+
+        const letter = document.createElement("span");
+        letter.className = "lesson-quiz-option-letter";
+        letter.textContent = letters[optIdx] || String(optIdx + 1);
+
+        const label = document.createElement("span");
+        label.innerHTML = formatInline(escapeHtml(optText));
+
+        btn.append(letter, label);
+        btn.addEventListener("click", () => {
+          if (state.lessonQuizSubmitted) return;
+          state.lessonQuizDraftAnswers[q.id] = optIdx;
+          renderLessonQuiz(lesson);
+        });
+        optsWrap.appendChild(btn);
+      });
+
+      card.append(top, qText, optsWrap);
+
+      if (submitted && q.explanation) {
+        const exp = document.createElement("div");
+        exp.className = "lesson-quiz-explanation";
+        exp.innerHTML = `<strong>Giải thích:</strong> ${formatInline(escapeHtml(q.explanation))}`;
+        card.appendChild(exp);
+      }
+
+      el.lessonQuizQuestions.appendChild(card);
+    });
+
+    typesetMath(el.lessonQuizQuestions);
+  }
+
+  async function generateLessonQuizFromContent() {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    const questionCount = Number(el.lessonQuizCountSelect?.value || 8);
+    const focusMode = el.lessonQuizFocusSelect?.value || "toan_dien";
+    const customFocus = (el.lessonQuizCustomInput?.value || "").trim();
+
+    if (el.btnConfirmLessonQuiz) el.btnConfirmLessonQuiz.disabled = true;
+    if (el.lessonQuizModalStatus) {
+      el.lessonQuizModalStatus.textContent = `Gemini đang đọc chi tiết bài "${lesson.title}" và soạn ${questionCount} câu hỏi ôn tập...`;
+      el.lessonQuizModalStatus.classList.remove("hidden");
+    }
+
+    try {
+      const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/generate-quiz`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question_count: questionCount,
+          focus_mode: focusMode,
+          custom_focus: customFocus,
+        }),
+      });
+      const rawText = await response.text();
+      let data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        if (response.status === 404) {
+          throw new Error("Server Flask chưa nạp API mới (HTTP 404). Hãy tắt và chạy lại server (app.py / file .bat) rồi thử lại.");
+        }
+        throw new Error(`Server trả về phản hồi không hợp lệ (HTTP ${response.status}).`);
+      }
+      if (!response.ok) throw new Error(data.error || "Không thể tạo bộ câu hỏi.");
+
+      closeLessonQuizModal();
+      state.lessonQuizDraftAnswers = {};
+      state.lessonQuizSubmitted = false;
+      await loadLessons(lesson.id);
+      showToast(`Đã tạo ${data.lesson?.lesson_quiz?.questions?.length || questionCount} câu hỏi ôn tập từ bài học!`);
+      requestAnimationFrame(() => {
+        el.lessonQuizSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } catch (error) {
+      if (el.lessonQuizModalStatus) {
+        el.lessonQuizModalStatus.textContent = error.message || "Không thể tạo câu hỏi.";
+        el.lessonQuizModalStatus.classList.remove("hidden");
+      }
+    } finally {
+      if (el.btnConfirmLessonQuiz) el.btnConfirmLessonQuiz.disabled = false;
+    }
+  }
+
+  function parsePastedLessonQuiz(rawText, lesson, focusMode, customFocus) {
+    let cleaned = String(rawText || "").trim();
+    if (!cleaned) {
+      throw new Error("Bạn chưa dán nội dung câu hỏi từ Gemini vào ô Bước 2.");
+    }
+
+    const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenceMatch && fenceMatch[1]) {
+      cleaned = fenceMatch[1].trim();
+    } else {
+      const firstObj = cleaned.indexOf("{");
+      const lastObj = cleaned.lastIndexOf("}");
+      const firstArr = cleaned.indexOf("[");
+      const lastArr = cleaned.lastIndexOf("]");
+      if (firstObj !== -1 && lastObj > firstObj && (firstArr === -1 || firstObj < firstArr)) {
+        cleaned = cleaned.slice(firstObj, lastObj + 1);
+      } else if (firstArr !== -1 && lastArr > firstArr) {
+        cleaned = cleaned.slice(firstArr, lastArr + 1);
+      }
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch {
+      throw new Error("Không đọc được định dạng JSON từ nội dung đã dán. Hãy đảm bảo bạn copy trọn vẹn khối ```json ... ``` mà Gemini trả về.");
+    }
+
+    const rawQuestions = Array.isArray(parsed) ? parsed : parsed?.questions;
+    if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
+      throw new Error("Không tìm thấy danh sách câu hỏi (`questions`) trong nội dung đã dán.");
+    }
+
+    const letterMap = { A: 0, B: 1, C: 2, D: 3 };
+    const normalized = [];
+    rawQuestions.forEach((q, idx) => {
+      if (!q || typeof q !== "object") return;
+      const question = String(q.question || "").trim();
+      const options = Array.isArray(q.options) ? q.options.map((o) => String(o || "").trim()) : [];
+      let correctIdx = q.correct_index;
+      if (typeof correctIdx === "string") {
+        const up = correctIdx.trim().toUpperCase();
+        if (up in letterMap) correctIdx = letterMap[up];
+        else if (/^[0-3]$/.test(up)) correctIdx = Number(up);
+      }
+      if (
+        !question ||
+        options.length !== 4 ||
+        options.some((o) => !o) ||
+        !Number.isInteger(correctIdx) ||
+        correctIdx < 0 ||
+        correctIdx > 3
+      ) {
+        return;
+      }
+      normalized.push({
+        id: `lq${normalized.length + 1}`,
+        source_section: String(q.source_section || "").trim() || `Mục ${idx + 1}`,
+        question,
+        options,
+        correct_index: correctIdx,
+        explanation: String(q.explanation || "").trim() || "Xem lại phần lý thuyết tương ứng trong bài học.",
+      });
+    });
+
+    if (!normalized.length) {
+      throw new Error("Không có câu hỏi nào đủ 4 đáp án hợp lệ. Hãy kiểm tra lại JSON từ Gemini.");
+    }
+
+    return {
+      quiz_title: (!Array.isArray(parsed) && String(parsed?.quiz_title || "").trim()) || `Ôn tập: ${lesson.title || "Bài học"}`,
+      focus_mode: focusMode,
+      custom_focus: customFocus,
+      questions: normalized,
+    };
+  }
+
+  async function importLessonQuizFromPaste() {
+    const lesson = getSelectedLesson();
+    if (!lesson) return;
+    const focusMode = el.lessonQuizFocusSelect?.value || "toan_dien";
+    const customFocus = (el.lessonQuizCustomInput?.value || "").trim();
+
+    let quizPayload;
+    try {
+      quizPayload = parsePastedLessonQuiz(
+        el.lessonQuizPasteInput?.value || "",
+        lesson,
+        focusMode,
+        customFocus
+      );
+    } catch (error) {
+      if (el.lessonQuizModalStatus) {
+        el.lessonQuizModalStatus.textContent = error.message;
+        el.lessonQuizModalStatus.classList.remove("hidden");
+      }
+      return;
+    }
+
+    if (el.btnImportLessonQuiz) el.btnImportLessonQuiz.disabled = true;
+    try {
+      const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/import-quiz`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lesson_quiz: quizPayload }),
+      });
+      const rawText = await response.text();
+      let data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error(
+          response.status === 404
+            ? "Server Flask chưa nạp API mới (HTTP 404). Hãy tắt và chạy lại server rồi thử lại."
+            : `Server trả về phản hồi không hợp lệ (HTTP ${response.status}).`
+        );
+      }
+      if (!response.ok) throw new Error(data.error || "Không thể lưu bộ câu hỏi.");
+
+      closeLessonQuizModal();
+      state.lessonQuizDraftAnswers = {};
+      state.lessonQuizSubmitted = false;
+      await loadLessons(lesson.id);
+      showToast(`Đã tạo ngay ${quizPayload.questions.length} câu hỏi ôn tập từ Gemini!`);
+      requestAnimationFrame(() => {
+        el.lessonQuizSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } catch (error) {
+      if (el.lessonQuizModalStatus) {
+        el.lessonQuizModalStatus.textContent = error.message || "Không thể lưu bộ câu hỏi.";
+        el.lessonQuizModalStatus.classList.remove("hidden");
+      }
+    } finally {
+      if (el.btnImportLessonQuiz) el.btnImportLessonQuiz.disabled = false;
+    }
+  }
+
+  async function submitLessonQuizAttempt() {
+    const lesson = getSelectedLesson();
+    if (!lesson || !lesson.lesson_quiz) return;
+    state.lessonQuizSubmitted = true;
+    renderLessonQuiz(lesson);
+
+    const questions = lesson.lesson_quiz.questions || [];
+    const answers = state.lessonQuizDraftAnswers || {};
+    const score = questions.reduce((acc, q) => acc + (answers[q.id] === q.correct_index ? 1 : 0), 0);
+    showToast(`Đã chấm điểm: ${score}/${questions.length} câu đúng!`);
+    requestAnimationFrame(() => {
+      el.lessonQuizSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    try {
+      const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/quiz-attempt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers: state.lessonQuizDraftAnswers || {} }),
+      });
+      const data = await response.json();
+      if (response.ok && data.lesson) {
+        const idx = state.lessons.findIndex((item) => item.id === lesson.id);
+        if (idx >= 0) state.lessons[idx] = data.lesson;
+      }
+    } catch {
+      // Grading already shown locally
+    }
+  }
+
+  async function deleteLessonQuiz() {
+    const lesson = getSelectedLesson();
+    if (!lesson || !lesson.lesson_quiz) return;
+    if (!window.confirm("Xóa bộ câu hỏi ôn tập hiện tại của bài học này?")) return;
+
+    try {
+      const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/lesson-quiz`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Không thể xóa bộ câu hỏi.");
+      state.lessonQuizDraftAnswers = {};
+      state.lessonQuizSubmitted = false;
+      await loadLessons(lesson.id);
+      showToast("Đã xóa bộ câu hỏi ôn tập.");
+    } catch (error) {
+      showToast(error.message || "Không thể xóa bộ câu hỏi.");
+    }
+  }
+
+  function syncNavigationState() {
+    try {
+      const navPayload = {
+        selectedId: state.selectedId || null,
+        activeTag: state.activeTag || "ALL",
+        statusFilter: state.statusFilter || "all",
+      };
+      sessionStorage.setItem("lm_nav_state", JSON.stringify(navPayload));
+      const targetHash = state.selectedId
+        ? `#lesson=${encodeURIComponent(state.selectedId)}`
+        : "#cover";
+      if (window.location.hash !== targetHash && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", targetHash);
+      }
+    } catch {
+      // Ignore storage/history errors
+    }
+  }
+
+  function readPersistedNavigationState() {
+    let saved = {};
+    try {
+      const raw = sessionStorage.getItem("lm_nav_state");
+      if (raw) saved = JSON.parse(raw) || {};
+    } catch {
+      saved = {};
+    }
+    const hash = window.location.hash || "";
+    if (hash === "#cover") {
+      saved.selectedId = null;
+    } else if (hash.startsWith("#lesson=")) {
+      const idFromHash = decodeURIComponent(hash.slice("#lesson=".length)).trim();
+      if (idFromHash) saved.selectedId = idFromHash;
+    }
+    return saved;
+  }
+
   function renderMainPane() {
     const lesson = getSelectedLesson();
 
     if (state.mode === "edit" || state.mode === "create") {
+      const viewChanged = state.lastRenderedView !== "edit";
+      state.lastRenderedView = "edit";
       el.emptyState.classList.add("hidden");
       el.readView.classList.add("hidden");
       el.editView.classList.remove("hidden");
+      if (viewChanged) {
+        triggerGrimoireTransition(el.editView, "grimoire-enter");
+      }
       return;
     }
 
     if (!lesson) {
+      const viewChanged = state.lastRenderedView !== "cover";
+      state.lastRenderedView = "cover";
+      state.lastRenderedLessonId = null;
       el.emptyState.classList.remove("hidden");
       el.readView.classList.add("hidden");
       el.editView.classList.add("hidden");
+      if (viewChanged && !state.skipNextTransition) {
+        triggerGrimoireTransition(el.emptyState, "grimoire-cover-enter");
+      }
+      state.skipNextTransition = false;
+      syncNavigationState();
       renderRoyalProgressReport();
       return;
     }
 
+    const lessonChanged = state.lastRenderedView !== "read" || state.lastRenderedLessonId !== lesson.id;
+    state.lastRenderedView = "read";
+    state.lastRenderedLessonId = lesson.id;
+
     el.emptyState.classList.add("hidden");
     el.editView.classList.add("hidden");
     el.readView.classList.remove("hidden");
+    renderFolioBreadcrumb(lesson);
+    if (lessonChanged && !state.skipNextTransition) {
+      triggerGrimoireTransition(el.readView, "grimoire-enter");
+    }
+    state.skipNextTransition = false;
+    syncNavigationState();
 
     el.readTitle.textContent = lesson.title;
     el.readTags.innerHTML = "";
@@ -1950,6 +2563,7 @@
 
     renderMarkdownInto(el.readContent, lesson.content || "");
     renderFileStudy(lesson);
+    renderLessonQuiz(lesson);
     renderStudySections(lesson);
     renderMarkdownInto(el.readNotes, lesson.notes || "*Chưa có ghi chú cá nhân.*");
     renderNotesVisibility();
@@ -2715,7 +3329,7 @@
     }, 20000);
   }
 
-  async function loadLessons(preferSelectedId = null, keepWelcome = false) {
+  async function loadLessons(preferSelectedId = null, keepWelcome = false, isInitialLoad = false) {
     try {
       const res = await fetch("/api/lessons");
       if (!res.ok) throw new Error("Failed to load lessons");
@@ -2738,6 +3352,8 @@
         state.selectedId = null;
       } else if (preferSelectedId && state.lessons.some((l) => l.id === preferSelectedId)) {
         state.selectedId = preferSelectedId;
+      } else if (isInitialLoad) {
+        state.selectedId = null;
       } else if (!state.selectedId || !state.lessons.some((l) => l.id === state.selectedId)) {
         state.selectedId = state.lessons.length > 0 ? state.lessons[0].id : null;
       }
@@ -2746,11 +3362,22 @@
         state.activeTag = "ALL";
       }
 
+      if (isInitialLoad) {
+        state.skipNextTransition = true;
+      }
       renderApiStatus();
       renderTagFilters();
       renderLessonList();
       renderMainPane();
       renderMaterialLibrary();
+      if (isInitialLoad && state.selectedId && el.readerPane) {
+        const savedScroll = Number(state.lessonBookmarks[state.selectedId] || state.lastScroll || 0);
+        if (savedScroll > 0) {
+          requestAnimationFrame(() => {
+            el.readerPane.scrollTop = savedScroll;
+          });
+        }
+      }
     } catch (err) {
       console.error(err);
       showToast("Lỗi tải dữ liệu từ server.");
@@ -3634,9 +4261,7 @@
       }
     });
 
-    el.brandHome.style.cursor = "pointer";
-    el.brandHome.title = "Về trang chào mừng";
-    el.brandHome.addEventListener("click", () => {
+    const goToCodexCover = () => {
       if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
         if (!window.confirm("Bạn có thay đổi chưa lưu. Quay về trang chào mừng?")) return;
       }
@@ -3647,7 +4272,16 @@
       resetQuoteAutoRotate();
       renderLessonList();
       renderMainPane();
-    });
+      if (el.readerPane) el.readerPane.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    el.brandHome.style.cursor = "pointer";
+    el.brandHome.title = "Về trang chào mừng";
+    el.brandHome.addEventListener("click", goToCodexCover);
+
+    if (el.btnBackToCover) {
+      el.btnBackToCover.addEventListener("click", goToCodexCover);
+    }
 
     el.btnToggleSidebar.addEventListener("click", () => {
       if (window.innerWidth <= 860) {
@@ -3922,6 +4556,72 @@
     el.btnPinLesson.addEventListener("click", () => toggleLessonStatus("pinned"));
     el.btnCompleteLesson.addEventListener("click", () => toggleLessonStatus("completed"));
     el.btnAiGenerateLesson.addEventListener("click", () => generateLessonWithGemini());
+    if (el.btnGenerateLessonQuiz) {
+      el.btnGenerateLessonQuiz.addEventListener("click", openLessonQuizModal);
+    }
+    if (el.btnLessonQuizRegenerate) {
+      el.btnLessonQuizRegenerate.addEventListener("click", openLessonQuizModal);
+    }
+    if (el.btnCloseLessonQuizModal) {
+      el.btnCloseLessonQuizModal.addEventListener("click", closeLessonQuizModal);
+    }
+    if (el.btnCancelLessonQuiz) {
+      el.btnCancelLessonQuiz.addEventListener("click", closeLessonQuizModal);
+    }
+    if (el.lessonQuizModal) {
+      el.lessonQuizModal.addEventListener("click", (e) => {
+        if (e.target === el.lessonQuizModal) closeLessonQuizModal();
+      });
+    }
+    if (el.btnConfirmLessonQuiz) {
+      el.btnConfirmLessonQuiz.addEventListener("click", generateLessonQuizFromContent);
+    }
+    if (el.btnImportLessonQuiz) {
+      el.btnImportLessonQuiz.addEventListener("click", importLessonQuizFromPaste);
+    }
+    if (el.btnCopyLessonQuizPrompt) {
+      el.btnCopyLessonQuizPrompt.addEventListener("click", async () => {
+        const text = el.lessonQuizPromptPreview?.value || "";
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = el.btnCopyLessonQuizPrompt.textContent;
+          el.btnCopyLessonQuizPrompt.textContent = "✓ Đã copy Prompt!";
+          showToast("Đã copy Prompt! Hãy dán sang Gemini rồi copy kết quả JSON vào Bước 2.");
+          setTimeout(() => {
+            if (el.btnCopyLessonQuizPrompt) el.btnCopyLessonQuizPrompt.textContent = orig;
+          }, 2000);
+        } catch {
+          el.lessonQuizPromptPreview?.select();
+          document.execCommand("copy");
+          showToast("Đã copy Prompt!");
+        }
+      });
+    }
+    [el.lessonQuizCountSelect, el.lessonQuizFocusSelect, el.lessonQuizCustomInput].forEach((ctrl) => {
+      if (!ctrl) return;
+      const evt = ctrl.tagName === "INPUT" ? "input" : "change";
+      ctrl.addEventListener(evt, refreshLessonQuizPromptPreview);
+    });
+    if (el.btnLessonQuizSubmit) {
+      el.btnLessonQuizSubmit.addEventListener("click", submitLessonQuizAttempt);
+    }
+    if (el.btnLessonQuizRetry) {
+      el.btnLessonQuizRetry.addEventListener("click", () => {
+        const lesson = getSelectedLesson();
+        if (!lesson) return;
+        state.lessonQuizDraftAnswers = {};
+        state.lessonQuizSubmitted = false;
+        renderLessonQuiz(lesson);
+        requestAnimationFrame(() => {
+          const target = el.lessonQuizQuestions?.firstElementChild || el.lessonQuizSection;
+          target?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    }
+    if (el.btnLessonQuizDelete) {
+      el.btnLessonQuizDelete.addEventListener("click", deleteLessonQuiz);
+    }
     el.btnExportMd.addEventListener("click", exportCurrentMarkdown);
 
     // Keyboard shortcuts: Ctrl+S to save in edit/create mode, Esc to close modals
@@ -3941,6 +4641,7 @@
         closeTimerModal();
         closeLessonUpdatePrompt();
         closeQuestionSetModal();
+        closeLessonQuizModal();
       }
     });
 
@@ -3970,5 +4671,14 @@
   bindEvents();
   pollSystemMedia();
   state.mediaInterval = setInterval(pollSystemMedia, 12000);
-  loadLessons(null, true);
+  {
+    const savedNav = readPersistedNavigationState();
+    if (savedNav.activeTag) state.activeTag = savedNav.activeTag;
+    if (savedNav.statusFilter && ["all", "todo", "pinned"].includes(savedNav.statusFilter)) {
+      state.statusFilter = savedNav.statusFilter;
+      el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === state.statusFilter));
+    }
+    const initialLessonId = savedNav.selectedId || null;
+    loadLessons(initialLessonId, !initialLessonId, true);
+  }
 })();

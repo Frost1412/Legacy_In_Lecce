@@ -97,7 +97,7 @@ ROMANTIC_PHOTO_PATH = os.path.join(BASE_DIR, "static", "romantic_frame.jpg")
 SEED_ROMANTIC_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796895836491_9a443f2f.jpg"
 ORNATE_FRAME_PATH = os.path.join(BASE_DIR, "static", "ornate_gold_frame.jpg")
 SEED_ORNATE_FRAME_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796896108619_381879a8.jpg"
-_file_lock = threading.Lock()
+_file_lock = threading.RLock()
 
 PAINTING_WIKI_PAGES = {
     "school-of-athens": "The_School_of_Athens",
@@ -2435,6 +2435,306 @@ def get_renaissance_painting(slug: str):
         return send_from_directory(PAINTING_DIR, f"{slug}.jpg")
     except Exception:
         return jsonify({"error": "Painting unavailable"}), 404
+
+
+def _lesson_quiz_response_schema(question_count: int) -> dict:
+    return {
+        "type": "OBJECT",
+        "properties": {
+            "quiz_title": {"type": "STRING"},
+            "questions": {
+                "type": "ARRAY",
+                "minItems": question_count,
+                "maxItems": question_count,
+                "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "source_section": {"type": "STRING"},
+                        "question": {"type": "STRING"},
+                        "options": {
+                            "type": "ARRAY",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": {"type": "STRING"},
+                        },
+                        "correct_index": {"type": "INTEGER"},
+                        "explanation": {"type": "STRING"},
+                    },
+                    "required": ["source_section", "question", "options", "correct_index", "explanation"],
+                },
+            },
+        },
+        "required": ["quiz_title", "questions"],
+    }
+
+
+def _build_lesson_quiz_prompt(
+    lesson: dict,
+    question_count: int,
+    focus_mode: str,
+    custom_focus: str,
+) -> str:
+    focus_instructions = {
+        "toan_dien": (
+            "Phân bố đều câu hỏi qua toàn bộ các mục, bảng biểu, ví dụ và điểm dễ nhầm lẫn trong bài lý thuyết."
+        ),
+        "chi_tiet": (
+            "Đi sâu vào các chi tiết tinh tế, ngoại lệ, sự khác biệt nhỏ giữa các khái niệm/từ khóa, "
+            "ghi chú phụ và bẫy thường gặp trong bài học."
+        ),
+        "van_dung": (
+            "Ưu tiên câu hỏi tình huống, ví dụ thực tế, điền khuyết/chọn cách dùng đúng hoặc phân tích đoạn code/câu mẫu dựa trên lý thuyết."
+        ),
+    }
+    focus_guide = focus_instructions.get(focus_mode, focus_instructions["toan_dien"])
+    title = str(lesson.get("title", "")).strip() or "Bài học"
+    tags = ", ".join(lesson.get("tags") or []) or "Chung"
+    content = str(lesson.get("content", "")).strip()
+    notes = str(lesson.get("notes", "")).strip()
+    if len(content) > 60000:
+        content = content[:60000] + "\n... (nội dung dài đã được rút gọn)"
+    if len(notes) > 15000:
+        notes = notes[:15000] + "\n..."
+
+    extra = f"\n- Yêu cầu trọng tâm riêng của người học: {custom_focus}" if custom_focus else ""
+    notes_block = f"\n\n### GHI CHÚ CÁ NHÂN CỦA NGƯỜI HỌC:\n{notes}" if notes else ""
+
+    return (
+        f"Bạn là trợ giảng chuyên sâu đang tạo bộ câu hỏi ôn tập từ một bài lý thuyết chi tiết đã import từ Gemini.\n"
+        f"- Tiêu đề bài học: {title}\n"
+        f"- Môn học / Thẻ: {tags}\n"
+        f"- Số lượng câu hỏi bắt buộc: đúng {question_count} câu hỏi trắc nghiệm 4 lựa chọn.\n"
+        f"- Định hướng ra đề: {focus_guide}{extra}\n\n"
+        f"Quy tắc bắt buộc:\n"
+        f"1. Mọi câu hỏi phải bám sát chi tiết có trong NỘI DUNG BÀI HỌC và GHI CHÚ bên dưới (giữ nguyên thuật ngữ chuyên môn, từ vựng ngoại ngữ, công thức LaTeX hoặc đoạn code nếu có).\n"
+        f"2. Không hỏi chung chung hời hợt; các đáp án nhiễu phải hợp lý và phản ánh đúng lỗi hay nhầm của người học.\n"
+        f"3. Trường `source_section` ghi rõ tên mục/quy tắc trong bài mà câu hỏi đang kiểm tra (ngắn gọn, ví dụ: '1. Nhóm bất biến — Chi vs Che').\n"
+        f"4. Trường `explanation` giải thích chi tiết bằng tiếng Việt: vì sao đáp án đúng chính xác và vì sao các phương án còn lại sai dựa trên bài học.\n"
+        f"5. `correct_index` là số nguyên từ 0 đến 3 tương ứng chỉ số trong `options`.\n\n"
+        f"### NỘI DUNG BÀI HỌC:\n{content}"
+        f"{notes_block}"
+    )
+
+
+@app.route("/api/lessons/<lesson_id>/generate-quiz", methods=["POST"])
+def generate_lesson_quiz(lesson_id: str):
+    cfg = _read_config()
+    api_key = (cfg.get("gemini_api_key") or "").strip()
+    if not api_key:
+        return jsonify({"error": "Chưa cấu hình Gemini API key. Hãy mở 'Cài đặt Gemini' để nhập API key."}), 400
+
+    lessons = _read_lessons()
+    lesson = next((item for item in lessons if item.get("id") == lesson_id), None)
+    if not lesson:
+        return jsonify({"error": "Không tìm thấy bài học."}), 404
+
+    content_text = (lesson.get("content") or "").strip()
+    notes_text = (lesson.get("notes") or "").strip()
+    if len(content_text) + len(notes_text) < 40:
+        return jsonify({"error": "Nội dung bài học còn quá ngắn để tạo câu hỏi chi tiết. Hãy thêm hoặc import lý thuyết trước."}), 400
+
+    payload = request.get_json(silent=True) or {}
+    try:
+        question_count = int(payload.get("question_count", 8))
+    except (TypeError, ValueError):
+        question_count = 8
+    question_count = max(3, min(15, question_count))
+
+    focus_mode = str(payload.get("focus_mode", "toan_dien")).strip().lower()
+    if focus_mode not in {"toan_dien", "chi_tiet", "van_dung"}:
+        focus_mode = "toan_dien"
+    custom_focus = str(payload.get("custom_focus", "")).strip()[:400]
+
+    prompt = _build_lesson_quiz_prompt(lesson, question_count, focus_mode, custom_focus)
+    try:
+        response_text = _call_gemini(
+            api_key,
+            cfg.get("gemini_model", "gemini-3.8-flash"),
+            [{"text": prompt}],
+            response_mime_type="application/json",
+            response_json_schema=_lesson_quiz_response_schema(question_count),
+            max_output_tokens=8192,
+            timeout_seconds=FILE_STUDY_GEMINI_TIMEOUT_SECONDS,
+        )
+        if not response_text:
+            return jsonify({"error": "Gemini không trả về bộ câu hỏi."}), 502
+
+        generated = _parse_gemini_json(response_text)
+        raw_questions = generated.get("questions")
+        if not isinstance(raw_questions, list) or not raw_questions:
+            return jsonify({"error": "AI chưa trả về danh sách câu hỏi hợp lệ. Hãy thử lại."}), 502
+
+        normalized_questions = []
+        for idx, q in enumerate(raw_questions[:question_count], start=1):
+            if not isinstance(q, dict):
+                continue
+            q_text = str(q.get("question", "")).strip()
+            options = q.get("options")
+            correct_idx = q.get("correct_index")
+            explanation = str(q.get("explanation", "")).strip()
+            source_section = str(q.get("source_section", "")).strip() or f"Mục {idx}"
+            if (
+                not q_text
+                or not isinstance(options, list)
+                or len(options) != 4
+                or any(not isinstance(opt, str) or not opt.strip() for opt in options)
+                or isinstance(correct_idx, bool)
+                or not isinstance(correct_idx, int)
+                or correct_idx < 0
+                or correct_idx >= 4
+                or not explanation
+            ):
+                continue
+            normalized_questions.append({
+                "id": f"lq{idx}",
+                "source_section": source_section,
+                "question": q_text,
+                "options": [opt.strip() for opt in options],
+                "correct_index": correct_idx,
+                "explanation": explanation,
+            })
+
+        if not normalized_questions:
+            return jsonify({"error": "Bộ câu hỏi AI tạo ra chưa đạt chuẩn. Hãy thử lại."}), 502
+
+        lesson_quiz = {
+            "quiz_title": str(generated.get("quiz_title", "")).strip() or f"Ôn tập: {lesson.get('title', 'Bài học')}",
+            "focus_mode": focus_mode,
+            "custom_focus": custom_focus,
+            "created_at": _now_iso(),
+            "questions": normalized_questions,
+            "last_attempt": None,
+        }
+
+        with _file_lock:
+            latest_lessons = _read_lessons()
+            target = next((item for item in latest_lessons if item.get("id") == lesson_id), None)
+            if not target:
+                return jsonify({"error": "Bài học không còn tồn tại."}), 404
+            target["lesson_quiz"] = lesson_quiz
+            target["updated_at"] = _now_iso()
+            _write_lessons(latest_lessons)
+
+        return jsonify({"lesson": target}), 200
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        return jsonify({"error": f"Lỗi Gemini API ({exc.code}): {err_body[:240]}"}), 502
+    except Exception as exc:
+        return jsonify({"error": f"Không thể tạo câu hỏi từ bài học: {exc}"}), 500
+
+
+@app.route("/api/lessons/<lesson_id>/import-quiz", methods=["POST"])
+def import_lesson_quiz(lesson_id: str):
+    payload = request.get_json(silent=True) or {}
+    quiz_data = payload.get("lesson_quiz")
+    if not isinstance(quiz_data, dict):
+        return jsonify({"error": "Dữ liệu bộ câu hỏi không hợp lệ."}), 400
+
+    raw_questions = quiz_data.get("questions")
+    if not isinstance(raw_questions, list) or not raw_questions:
+        return jsonify({"error": "Không tìm thấy danh sách câu hỏi hợp lệ."}), 400
+
+    normalized_questions = []
+    for idx, q in enumerate(raw_questions[:30], start=1):
+        if not isinstance(q, dict):
+            continue
+        q_text = str(q.get("question", "")).strip()
+        options = q.get("options")
+        correct_idx = q.get("correct_index")
+        explanation = str(q.get("explanation", "")).strip() or "Xem lại phần lý thuyết tương ứng trong bài học."
+        source_section = str(q.get("source_section", "")).strip() or f"Mục {idx}"
+        if (
+            not q_text
+            or not isinstance(options, list)
+            or len(options) != 4
+            or any(not isinstance(opt, str) or not opt.strip() for opt in options)
+            or isinstance(correct_idx, bool)
+            or not isinstance(correct_idx, int)
+            or correct_idx < 0
+            or correct_idx >= 4
+        ):
+            continue
+        normalized_questions.append({
+            "id": f"lq{idx}",
+            "source_section": source_section,
+            "question": q_text,
+            "options": [opt.strip() for opt in options],
+            "correct_index": correct_idx,
+            "explanation": explanation,
+        })
+
+    if not normalized_questions:
+        return jsonify({"error": "Không có câu hỏi nào đạt chuẩn 4 lựa chọn."}), 400
+
+    focus_mode = str(quiz_data.get("focus_mode", "toan_dien")).strip().lower()
+    if focus_mode not in {"toan_dien", "chi_tiet", "van_dung"}:
+        focus_mode = "toan_dien"
+
+    with _file_lock:
+        lessons = _read_lessons()
+        target = next((item for item in lessons if item.get("id") == lesson_id), None)
+        if not target:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+
+        target["lesson_quiz"] = {
+            "quiz_title": str(quiz_data.get("quiz_title", "")).strip() or f"Ôn tập: {target.get('title', 'Bài học')}",
+            "focus_mode": focus_mode,
+            "custom_focus": str(quiz_data.get("custom_focus", "")).strip()[:400],
+            "created_at": _now_iso(),
+            "questions": normalized_questions,
+            "last_attempt": None,
+        }
+        target["updated_at"] = _now_iso()
+        _write_lessons(lessons)
+
+    return jsonify({"lesson": target}), 200
+
+
+@app.route("/api/lessons/<lesson_id>/quiz-attempt", methods=["POST"])
+def save_lesson_quiz_attempt(lesson_id: str):
+    payload = request.get_json(silent=True) or {}
+    answers = payload.get("answers")
+    if not isinstance(answers, dict):
+        return jsonify({"error": "Dữ liệu câu trả lời không hợp lệ."}), 400
+
+    with _file_lock:
+        lessons = _read_lessons()
+        target = next((item for item in lessons if item.get("id") == lesson_id), None)
+        if not target or not isinstance(target.get("lesson_quiz"), dict):
+            return jsonify({"error": "Không tìm thấy bộ câu hỏi của bài học."}), 404
+
+        questions = target["lesson_quiz"].get("questions") or []
+        correct_count = 0
+        cleaned_answers = {}
+        for q in questions:
+            qid = q.get("id")
+            if qid in answers and isinstance(answers[qid], int) and 0 <= answers[qid] < 4:
+                cleaned_answers[qid] = answers[qid]
+                if answers[qid] == q.get("correct_index"):
+                    correct_count += 1
+
+        target["lesson_quiz"]["last_attempt"] = {
+            "answers": cleaned_answers,
+            "score": correct_count,
+            "total": len(questions),
+            "submitted_at": _now_iso(),
+        }
+        _write_lessons(lessons)
+
+    return jsonify({"lesson": target}), 200
+
+
+@app.route("/api/lessons/<lesson_id>/lesson-quiz", methods=["DELETE"])
+def delete_lesson_quiz(lesson_id: str):
+    with _file_lock:
+        lessons = _read_lessons()
+        target = next((item for item in lessons if item.get("id") == lesson_id), None)
+        if not target:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        target.pop("lesson_quiz", None)
+        _write_lessons(lessons)
+
+    return jsonify({"lesson": target}), 200
 
 
 if __name__ == "__main__":

@@ -436,6 +436,22 @@
           </div>
         </nav>
 
+        <nav id="folio-breadcrumb" class="folio-breadcrumb" aria-label="Vị trí trang">
+          <div class="folio-breadcrumb-trail">
+            <button id="btn-back-to-cover" class="btn-folio-back" type="button" title="Quay về Trang Bìa Hoàng Gia">
+              ← Trang bìa
+            </button>
+            <span class="folio-sep" aria-hidden="true">›</span>
+            <span id="breadcrumb-subject" class="folio-crumb-subject"></span>
+            <span class="folio-sep" aria-hidden="true">›</span>
+            <span id="breadcrumb-lesson" class="folio-crumb-lesson"></span>
+          </div>
+          <div class="folio-breadcrumb-status">
+            <span id="breadcrumb-review-status" class="folio-status-chip"></span>
+            <span id="breadcrumb-lock-status" class="folio-status-chip"></span>
+          </div>
+        </nav>
+
         <header class="lesson-header">
           <h1 id="read-title" class="lesson-title"></h1>
           <div class="lesson-meta-row">
@@ -464,6 +480,9 @@
             <button id="btn-ai-generate-lesson" class="btn btn-primary btn-sm" type="button" title="Dùng Gemini để soạn hoặc cập nhật bài học từ nội dung và các file đính kèm">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
               Soạn / cập nhật bằng Gemini
+            </button>
+            <button id="btn-generate-lesson-quiz" class="btn btn-secondary btn-sm" type="button" title="Tạo bộ câu hỏi ôn tập chi tiết trực tiếp từ nội dung lý thuyết của bài học này">
+              ✦ Tạo câu hỏi ôn tập
             </button>
             <div id="read-gemini-anchor-wrap" class="gemini-anchor-pill">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -559,6 +578,29 @@
         </section>
 
         <section id="read-content" class="markdown-body"></section>
+
+        <section id="lesson-quiz-section" class="lesson-quiz-card hidden" aria-label="Câu hỏi ôn tập từ nội dung bài học">
+          <div class="lesson-quiz-header">
+            <div>
+              <span class="file-study-eyebrow">EXERCITIUM · TỪ NỘI DUNG BÀI HỌC</span>
+              <h2 id="lesson-quiz-title">Câu hỏi ôn tập chi tiết</h2>
+              <span id="lesson-quiz-meta" class="lesson-quiz-meta"></span>
+            </div>
+            <div class="lesson-quiz-header-actions">
+              <span id="lesson-quiz-score-pill" class="lesson-quiz-score-pill hidden"></span>
+              <button id="btn-lesson-quiz-regenerate" class="btn btn-secondary btn-sm" type="button">↻ Tạo bộ mới</button>
+              <button id="btn-lesson-quiz-delete" class="btn btn-danger-outline btn-sm" type="button">Xóa bộ câu hỏi</button>
+            </div>
+          </div>
+          <div id="lesson-quiz-questions" class="lesson-quiz-questions"></div>
+          <div class="lesson-quiz-footer">
+            <span id="lesson-quiz-progress-text" class="lesson-quiz-progress-text"></span>
+            <div class="lesson-quiz-footer-actions">
+              <button id="btn-lesson-quiz-retry" class="btn btn-secondary btn-sm hidden" type="button">Làm lại</button>
+              <button id="btn-lesson-quiz-submit" class="btn btn-primary btn-sm" type="button" disabled>Chấm điểm &amp; Xem giải thích</button>
+            </div>
+          </div>
+        </section>
 
         <section id="study-sections" class="study-sections-card hidden">
           <div class="section-header-row">
@@ -969,6 +1011,71 @@
         <button id="btn-generate-from-gemini-transcript" class="btn btn-primary" type="button">Tạo / cập nhật bài học từ chat</button>
       </div>
     </div>
+  </div>
+
+  <div id="lesson-quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lesson-quiz-modal-title">
+    <section class="modal-card lesson-quiz-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="lesson-update-prompt-kicker">CODEX · PROMPT &amp; IMPORT ĐỀ ÔN</span>
+          <h3 id="lesson-quiz-modal-title">Tạo câu hỏi ôn tập từ bài học</h3>
+        </div>
+        <button id="btn-close-lesson-quiz-modal" class="btn btn-secondary btn-sm" type="button">Đóng</button>
+      </div>
+      <p class="modal-subtitle">
+        Chọn cấu hình bên dưới để lấy Prompt hoàn chỉnh, hỏi trực tiếp trên Gemini rồi dán kết quả vào ô Bước 2 — không cần chờ API.
+      </p>
+
+      <div class="lesson-quiz-config-grid">
+        <div class="form-group">
+          <label for="lesson-quiz-count-select">Số lượng câu hỏi</label>
+          <select id="lesson-quiz-count-select" class="select-input">
+            <option value="5">5 câu (Ôn nhanh)</option>
+            <option value="8" selected>8 câu (Tiêu chuẩn)</option>
+            <option value="12">12 câu (Chi tiết)</option>
+            <option value="15">15 câu (Bao quát toàn bài)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="lesson-quiz-focus-select">Độ sâu &amp; Trọng tâm</label>
+          <select id="lesson-quiz-focus-select" class="select-input">
+            <option value="toan_dien" selected>Toàn diện — Khái niệm, ví dụ &amp; bẫy</option>
+            <option value="chi_tiet">Cực kỳ chi tiết — Ngoại lệ, bảng &amp; ghi chú</option>
+            <option value="van_dung">Vận dụng — Tình huống &amp; chọn cách dùng đúng</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="lesson-quiz-custom-input">Trọng tâm riêng (tùy chọn)</label>
+        <input id="lesson-quiz-custom-input" type="text" placeholder="Ví dụ: Tập trung phân biệt che vs chi, quanto vs quanti..." />
+      </div>
+
+      <div class="lesson-quiz-step-box">
+        <div class="lesson-quiz-step-head">
+          <span class="lesson-quiz-step-badge">BƯỚC 1 · COPY PROMPT SANG GEMINI</span>
+          <div class="lesson-quiz-step-actions">
+            <button id="btn-copy-lesson-quiz-prompt" class="btn btn-primary btn-sm" type="button">📋 Copy Prompt</button>
+            <a id="btn-open-gemini-for-quiz" class="btn btn-gemini btn-sm" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">↗ Mở Gemini</a>
+          </div>
+        </div>
+        <textarea id="lesson-quiz-prompt-preview" class="lesson-quiz-prompt-box" rows="5" readonly></textarea>
+      </div>
+
+      <div class="lesson-quiz-step-box">
+        <div class="lesson-quiz-step-head">
+          <span class="lesson-quiz-step-badge">BƯỚC 2 · DÁN KẾT QUẢ TỪ GEMINI VÀO ĐÂY</span>
+        </div>
+        <textarea id="lesson-quiz-paste-input" class="lesson-quiz-paste-box" rows="6" placeholder="Dán nguyên đoạn trả lời (JSON hoặc code block ```json ... ```) mà Gemini vừa tạo vào đây..."></textarea>
+      </div>
+
+      <div id="lesson-quiz-modal-status" class="lesson-quiz-modal-status hidden" role="status"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-lesson-quiz" class="btn btn-secondary" type="button">Hủy</button>
+        <button id="btn-confirm-lesson-quiz" class="btn btn-secondary btn-sm" type="button" title="Tùy chọn: Gọi API trực tiếp nếu bạn muốn chờ tự động">⚡ Hoặc tạo qua API</button>
+        <button id="btn-import-lesson-quiz" class="btn btn-primary" type="button">✦ Tạo đề từ nội dung đã dán</button>
+      </div>
+    </section>
   </div>
 
   <div id="material-library-modal" class="modal-backdrop material-library-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="material-library-title">
