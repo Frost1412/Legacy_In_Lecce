@@ -256,6 +256,7 @@
     btnBackToCover: document.getElementById("btn-back-to-cover"),
     breadcrumbSubject: document.getElementById("breadcrumb-subject"),
     breadcrumbLesson: document.getElementById("breadcrumb-lesson"),
+    breadcrumbRankStatus: document.getElementById("breadcrumb-rank-status"),
     breadcrumbReviewStatus: document.getElementById("breadcrumb-review-status"),
     breadcrumbLockStatus: document.getElementById("breadcrumb-lock-status"),
     geminiRefBar: document.getElementById("gemini-ref-bar"),
@@ -932,39 +933,41 @@
         (l.tags || []).some((t) => t.toLowerCase() === tag.toLowerCase())
       ).length;
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `tag-pill${state.activeTag === tag ? " active" : ""}`;
+      const row = document.createElement("div");
+      row.className = `tag-pill tag-pill-row${state.activeTag === tag ? " active" : ""}`;
+
+      const selectBtn = document.createElement("button");
+      selectBtn.type = "button";
+      selectBtn.className = "tag-pill-select";
 
       const labelSpan = document.createElement("span");
       labelSpan.className = "tag-pill-name";
       labelSpan.textContent = tag;
 
-      const rightSpan = document.createElement("span");
-      rightSpan.className = "tag-pill-right";
-
       const countSpan = document.createElement("span");
       countSpan.className = "tag-pill-count";
       countSpan.textContent = String(count);
 
-      const delSpan = document.createElement("span");
-      delSpan.className = "tag-pill-del";
-      delSpan.textContent = "×";
-      delSpan.title = `Xóa môn học "${tag}"`;
-      delSpan.addEventListener("click", (e) => {
-        e.stopPropagation();
-        deleteSubject(tag);
-      });
-
-      rightSpan.append(countSpan, delSpan);
-      btn.append(labelSpan, rightSpan);
-      btn.addEventListener("click", () => {
+      selectBtn.append(labelSpan, countSpan);
+      selectBtn.addEventListener("click", () => {
         state.activeTag = tag;
         renderTagFilters();
         renderLessonList();
         syncNavigationState();
       });
-      el.tagFilters.appendChild(btn);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "tag-pill-del";
+      delBtn.textContent = "×";
+      delBtn.title = `Xóa môn học "${tag}"`;
+      delBtn.setAttribute("aria-label", `Xóa môn học ${tag}`);
+      delBtn.addEventListener("click", () => {
+        deleteSubject(tag);
+      });
+
+      row.append(selectBtn, delBtn);
+      el.tagFilters.appendChild(row);
     });
   }
 
@@ -2043,6 +2046,26 @@
     if (el.breadcrumbLesson) {
       el.breadcrumbLesson.textContent = lesson.title || "Bài học chưa đặt tên";
       el.breadcrumbLesson.title = lesson.title || "";
+    }
+    if (el.breadcrumbRankStatus) {
+      let pct = null;
+      const attempt = lesson.lesson_quiz && lesson.lesson_quiz.last_attempt;
+      const fileResult = lesson.file_study && lesson.file_study.result;
+      if (attempt && Number(attempt.total) > 0) {
+        pct = Math.round((Number(attempt.score || 0) / Number(attempt.total)) * 100);
+      } else if (fileResult && Number(fileResult.question_count) > 0) {
+        pct = Math.round((Number(fileResult.correct_count || 0) / Number(fileResult.question_count)) * 100);
+      }
+      const rank = pct !== null
+        ? RENAISSANCE_QUIZ_RANKS.find((r) => pct >= r.minPct && pct <= r.maxPct)
+        : null;
+      if (rank) {
+        el.breadcrumbRankStatus.textContent = `${rank.icon} ${rank.shortTitle} · ${pct}%`;
+        el.breadcrumbRankStatus.title = `${rank.title} (${pct}%)`;
+        el.breadcrumbRankStatus.classList.remove("hidden");
+      } else {
+        el.breadcrumbRankStatus.classList.add("hidden");
+      }
     }
     if (el.breadcrumbReviewStatus) {
       const done = Boolean(lesson.completed);
