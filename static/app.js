@@ -279,6 +279,7 @@
     lessonQuizQuestions: document.getElementById("lesson-quiz-questions"),
     lessonQuizProgressText: document.getElementById("lesson-quiz-progress-text"),
     btnLessonQuizRetry: document.getElementById("btn-lesson-quiz-retry"),
+    btnLessonQuizUnderstood: document.getElementById("btn-lesson-quiz-understood"),
     btnLessonQuizSubmit: document.getElementById("btn-lesson-quiz-submit"),
     lessonQuizModal: document.getElementById("lesson-quiz-modal"),
     btnCloseLessonQuizModal: document.getElementById("btn-close-lesson-quiz-modal"),
@@ -349,6 +350,7 @@
     studySectionsList: document.getElementById("study-sections-list"),
     sectionFilterButtons: document.querySelectorAll("[data-section-filter]"),
     btnToggleArchivedSections: document.getElementById("btn-toggle-archived-sections"),
+    btnStudySectionsUnderstood: document.getElementById("btn-study-sections-understood"),
     readNotes: document.getElementById("read-notes"),
     notesHiddenNotice: document.getElementById("notes-hidden-notice"),
     btnRevealNotesInline: document.getElementById("btn-reveal-notes-inline"),
@@ -480,6 +482,12 @@
     btnResetMaterialFilters: document.getElementById("btn-reset-material-filters"),
     materialLibraryList: document.getElementById("material-library-list"),
 
+    codexConfirmModal: document.getElementById("codex-confirm-modal"),
+    codexConfirmKicker: document.getElementById("codex-confirm-kicker"),
+    codexConfirmTitle: document.getElementById("codex-confirm-title"),
+    codexConfirmMessage: document.getElementById("codex-confirm-message"),
+    btnCodexConfirmCancel: document.getElementById("btn-codex-confirm-cancel"),
+    btnCodexConfirmOk: document.getElementById("btn-codex-confirm-ok"),
     toast: document.getElementById("toast"),
   };
 
@@ -492,6 +500,39 @@
     toastTimer = setTimeout(() => {
       el.toast.classList.add("hidden");
     }, 2600);
+  }
+
+  function askCodexConfirm({
+    kicker = "CODEX · XÁC NHẬN",
+    title = "Xác nhận thao tác",
+    message = "",
+    confirmLabel = "Xác nhận",
+    danger = false,
+  } = {}) {
+    if (!el.codexConfirmModal) {
+      return Promise.resolve(window.confirm(message || title));
+    }
+    if (el.codexConfirmKicker) el.codexConfirmKicker.textContent = kicker;
+    if (el.codexConfirmTitle) el.codexConfirmTitle.textContent = title;
+    if (el.codexConfirmMessage) el.codexConfirmMessage.textContent = message;
+    if (el.btnCodexConfirmOk) {
+      el.btnCodexConfirmOk.textContent = confirmLabel;
+      el.btnCodexConfirmOk.className = `btn ${danger ? "btn-danger-outline" : "btn-primary"}`;
+    }
+    el.codexConfirmModal.classList.remove("hidden");
+    el.btnCodexConfirmCancel?.focus();
+    return new Promise((resolve) => {
+      state.codexConfirmResolver = resolve;
+    });
+  }
+
+  function closeCodexConfirm(confirmed = false) {
+    if (!el.codexConfirmModal) return;
+    el.codexConfirmModal.classList.add("hidden");
+    if (!state.codexConfirmResolver) return;
+    const resolve = state.codexConfirmResolver;
+    state.codexConfirmResolver = null;
+    resolve(Boolean(confirmed));
   }
 
   function askLessonUpdatePrompt() {
@@ -1016,9 +1057,15 @@
         item.appendChild(tagsDiv);
       }
 
-      item.addEventListener("click", () => {
+      item.addEventListener("click", async () => {
         if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-          const ok = window.confirm("Bạn có thay đổi chưa lưu. Bạn muốn hủy thay đổi và mở bài học khác?");
+          const ok = await askCodexConfirm({
+            kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
+            title: "Hủy thay đổi để chuyển bài?",
+            message: "Bạn có thay đổi chưa lưu. Bạn muốn hủy thay đổi và mở bài học khác?",
+            confirmLabel: "Chuyển bài",
+            danger: true,
+          });
           if (!ok) return;
         }
         if (state.selectedId !== lesson.id) {
@@ -1154,7 +1201,14 @@
       delBtn.className = "btn btn-danger-outline btn-sm";
       delBtn.textContent = "Xóa";
       delBtn.addEventListener("click", async () => {
-        if (!window.confirm(`Xóa file "${att.filename}" khỏi bài học?`)) return;
+        const ok = await askCodexConfirm({
+          kicker: "CODEX · TÀI LIỆU ĐÍNH KÈM",
+          title: `Xóa file "${att.filename}"?`,
+          message: "Tệp này sẽ bị gỡ khỏi bài học hiện tại.",
+          confirmLabel: "Xóa file",
+          danger: true,
+        });
+        if (!ok) return;
         try {
           const res = await fetch(
             `/api/lessons/${encodeURIComponent(lesson.id)}/attachments/${encodeURIComponent(att.id)}`,
@@ -1342,9 +1396,16 @@
     el.btnOpenMaterialLibrary.focus();
   }
 
-  function openMaterialEntry(entry, action) {
+  async function openMaterialEntry(entry, action) {
     if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-      if (!window.confirm("Bạn có thay đổi chưa lưu. Hủy thay đổi và mở tài liệu này?")) return;
+      const ok = await askCodexConfirm({
+        kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
+        title: "Hủy thay đổi để mở tài liệu?",
+        message: "Bạn có thay đổi chưa lưu. Bỏ thay đổi và mở tài liệu này?",
+        confirmLabel: "Mở tài liệu",
+        danger: true,
+      });
+      if (!ok) return;
     }
     state.selectedId = entry.lesson.id;
     state.mode = "read";
@@ -1360,7 +1421,14 @@
   }
 
   async function deleteMaterialEntry(entry) {
-    if (!window.confirm(`Xóa file "${entry.attachment.filename}" khỏi bài học "${entry.lesson.title}"?`)) return;
+    const ok = await askCodexConfirm({
+      kicker: "CODEX · KHO TÀI LIỆU",
+      title: `Xóa file "${entry.attachment.filename}"?`,
+      message: `Tài liệu này sẽ bị xóa khỏi bài học "${entry.lesson.title}".`,
+      confirmLabel: "Xóa file",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       const response = await fetch(
         `/api/lessons/${encodeURIComponent(entry.lesson.id)}/attachments/${encodeURIComponent(entry.attachment.id)}`,
@@ -1862,6 +1930,13 @@
     const learnedCount = sections.filter((section) => section.learned).length;
     el.studySectionsProgress.textContent = `${learnedCount}/${sections.length} phần đã học`;
     el.btnToggleArchivedSections.textContent = state.showArchivedSections ? "Ẩn phần đã gỡ" : "Phần đã gỡ";
+    if (el.btnStudySectionsUnderstood) {
+      const canConfirm = sections.length > 0 && (learnedCount === sections.length || lesson.completed);
+      el.btnStudySectionsUnderstood.classList.toggle("hidden", !canConfirm);
+      el.btnStudySectionsUnderstood.textContent = lesson.completed
+        ? "✓ Đã hiểu — học bài tiếp"
+        : "✓ Đã hiểu — hoàn tất bài";
+    }
     el.studySectionsList.innerHTML = "";
     el.studySections.classList.toggle("hidden", sections.length === 0);
 
@@ -2128,7 +2203,9 @@ ${content}${notesPart}`;
 
     if (el.lessonQuizProgressText) {
       el.lessonQuizProgressText.textContent = submitted
-        ? "Đã chấm điểm. Xem giải thích chi tiết bên trên hoặc bấm Làm lại."
+        ? (lesson.completed
+          ? "Bài học đã được xác nhận là đã ôn. Bạn có thể làm lại hoặc chuyển sang bài tiếp theo."
+          : "Đã chấm điểm. Bấm 'Đã hiểu — hoàn tất' để xác nhận đã học xong bài này.")
         : `Đã chọn ${answeredCount}/${questions.length} câu`;
     }
 
@@ -2138,6 +2215,12 @@ ${content}${notesPart}`;
     }
     if (el.btnLessonQuizRetry) {
       el.btnLessonQuizRetry.classList.toggle("hidden", !submitted);
+    }
+    if (el.btnLessonQuizUnderstood) {
+      el.btnLessonQuizUnderstood.classList.toggle("hidden", !submitted);
+      el.btnLessonQuizUnderstood.textContent = lesson.completed
+        ? "✓ Đã hiểu — chuyển sang bài tiếp theo"
+        : "✓ Đã hiểu — hoàn tất & học bài tiếp";
     }
 
     el.lessonQuizQuestions.replaceChildren();
@@ -2534,8 +2617,9 @@ ${content}${notesPart}`;
       <div class="quiz-honor-invite">
         <p class="quiz-honor-invite-text">${inviteText}</p>
         <div class="quiz-honor-invite-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-quiz-action="retry">⚔️ Làm lại để ${nextRank ? "thăng cấp" : "giữ ngôi"}</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-quiz-action="retry">⚔️ Làm lại để ${nextRank ? "thăng cấp" : "giữ ngôi"}</button>
           <button type="button" class="btn btn-secondary btn-sm" data-quiz-action="regenerate">↻ Tạo bộ đề mới</button>
+          ${typeof handlers.onUnderstood === "function" ? `<button type="button" class="btn btn-primary btn-sm" data-quiz-action="understood">${escapeHtml(handlers.understoodLabel || "✓ Đã hiểu — hoàn tất & học bài tiếp")}</button>` : ""}
         </div>
       </div>
     `;
@@ -2548,10 +2632,17 @@ ${content}${notesPart}`;
     if (regenBtn && typeof handlers.onRegenerate === "function") {
       regenBtn.addEventListener("click", handlers.onRegenerate);
     }
+    const understoodBtn = banner.querySelector('[data-quiz-action="understood"]');
+    if (understoodBtn && typeof handlers.onUnderstood === "function") {
+      understoodBtn.addEventListener("click", () => handlers.onUnderstood(understoodBtn));
+    }
   }
 
   function renderLessonQuizResultBanner(lesson, score, total) {
     renderRenaissanceRankBannerInto(el.lessonQuizResultBanner, score, total, {
+      understoodLabel: lesson.completed
+        ? "✓ Đã hiểu — chuyển sang bài tiếp theo"
+        : "✓ Đã hiểu — hoàn tất & học bài tiếp",
       onRetry: () => {
         state.lessonQuizDraftAnswers = {};
         state.lessonQuizSubmitted = false;
@@ -2562,6 +2653,7 @@ ${content}${notesPart}`;
         });
       },
       onRegenerate: openLessonQuizModal,
+      onUnderstood: (btn) => completeLessonAndContinue(lesson, btn),
     });
   }
 
@@ -2598,7 +2690,14 @@ ${content}${notesPart}`;
   async function deleteLessonQuiz() {
     const lesson = getSelectedLesson();
     if (!lesson || !lesson.lesson_quiz) return;
-    if (!window.confirm("Xóa bộ câu hỏi ôn tập hiện tại của bài học này?")) return;
+    const ok = await askCodexConfirm({
+      kicker: "CODEX · BỘ CÂU HỎI ÔN TẬP",
+      title: "Xóa bộ câu hỏi ôn tập?",
+      message: "Bộ câu hỏi và kết quả chấm điểm hiện tại của bài học này sẽ bị xóa.",
+      confirmLabel: "Xóa bộ câu hỏi",
+      danger: true,
+    });
+    if (!ok) return;
 
     try {
       const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/lesson-quiz`, {
@@ -3360,12 +3459,13 @@ ${content}${notesPart}`;
     }
   }
 
-  async function completeFileStudyAndContinue() {
-    const lesson = getSelectedLesson();
-    if (!lesson || !lesson.file_study || !lesson.file_study.result) return;
-
-    el.fileStudyUnderstoodButton.disabled = true;
-    el.fileStudyUnderstoodButton.textContent = "Đang lưu tiến độ...";
+  async function completeLessonAndContinue(lesson, triggerBtn = null) {
+    if (!lesson) return;
+    const btn = triggerBtn || el.fileStudyUnderstoodButton;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang lưu tiến độ...";
+    }
     try {
       const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/status`, {
         method: "PATCH",
@@ -3421,12 +3521,20 @@ ${content}${notesPart}`;
     } catch (error) {
       showToast(error.message || "Không thể xác nhận hoàn thành bài học.");
     } finally {
-      el.fileStudyUnderstoodButton.disabled = false;
-      const selectedLesson = getSelectedLesson();
-      el.fileStudyUnderstoodButton.textContent = selectedLesson && selectedLesson.completed
-        ? "Đã hiểu — chuyển sang bài tiếp theo"
-        : "Đã hiểu — hoàn tất & học bài tiếp";
+      if (btn) {
+        btn.disabled = false;
+        const selectedLesson = getSelectedLesson();
+        btn.textContent = selectedLesson && selectedLesson.completed
+          ? "✓ Đã hiểu — chuyển sang bài tiếp theo"
+          : "✓ Đã hiểu — hoàn tất & học bài tiếp";
+      }
     }
+  }
+
+  async function completeFileStudyAndContinue() {
+    const lesson = getSelectedLesson();
+    if (!lesson || !lesson.file_study || !lesson.file_study.result) return;
+    await completeLessonAndContinue(lesson, el.fileStudyUnderstoodButton);
   }
 
   function openEditMode(isCreate) {
@@ -3954,9 +4062,13 @@ ${content}${notesPart}`;
   }
 
   async function deleteSubject(name) {
-    const ok = window.confirm(
-      `Xóa môn học "${name}"?\nLưu ý: Thẻ này cũng sẽ được gỡ khỏi các bài học đang gắn nó.`
-    );
+    const ok = await askCodexConfirm({
+      kicker: "CODEX · QUẢN LÝ MÔN HỌC",
+      title: `Xóa môn học "${name}"?`,
+      message: "Lưu ý: Thẻ môn học này cũng sẽ được gỡ khỏi các bài học đang gắn nó.",
+      confirmLabel: "Xóa môn học",
+      danger: true,
+    });
     if (!ok) return;
 
     try {
@@ -4548,9 +4660,16 @@ ${content}${notesPart}`;
       }
     });
 
-    const goToCodexCover = () => {
+    const goToCodexCover = async () => {
       if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        if (!window.confirm("Bạn có thay đổi chưa lưu. Quay về trang chào mừng?")) return;
+        const ok = await askCodexConfirm({
+          kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
+          title: "Quay về Trang Bìa?",
+          message: "Bạn có thay đổi chưa lưu. Quay về trang chào mừng và bỏ thay đổi này?",
+          confirmLabel: "Về Trang Bìa",
+          danger: true,
+        });
+        if (!ok) return;
       }
       state.selectedId = null;
       state.mode = "read";
@@ -4584,16 +4703,28 @@ ${content}${notesPart}`;
       renderLessonList();
     });
 
-    el.btnNewLesson.addEventListener("click", () => {
+    el.btnNewLesson.addEventListener("click", async () => {
       if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        const ok = window.confirm("Bạn có thay đổi chưa lưu. Bạn muốn tạo bài học mới?");
+        const ok = await askCodexConfirm({
+          kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
+          title: "Tạo bài học mới?",
+          message: "Bạn có thay đổi chưa lưu. Bỏ thay đổi hiện tại để tạo bài học mới?",
+          confirmLabel: "Tiếp tục",
+          danger: true,
+        });
         if (!ok) return;
       }
       openEditMode(true);
     });
-    el.btnNewFileLesson.addEventListener("click", () => {
+    el.btnNewFileLesson.addEventListener("click", async () => {
       if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        const ok = window.confirm("Bạn có thay đổi chưa lưu. Tiếp tục học từ file?");
+        const ok = await askCodexConfirm({
+          kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
+          title: "Học từ file mới?",
+          message: "Bạn có thay đổi chưa lưu. Bỏ thay đổi hiện tại và chọn file?",
+          confirmLabel: "Tiếp tục",
+          danger: true,
+        });
         if (!ok) return;
       }
       el.fileLessonInput.click();
@@ -4606,9 +4737,16 @@ ${content}${notesPart}`;
 
     el.btnEdit.addEventListener("click", () => openEditMode(false));
 
-    el.btnCancel.addEventListener("click", () => {
-      if (state.isDirty && !window.confirm("Hủy bỏ các thay đổi chưa lưu?")) {
-        return;
+    el.btnCancel.addEventListener("click", async () => {
+      if (state.isDirty) {
+        const ok = await askCodexConfirm({
+          kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
+          title: "Hủy bỏ các thay đổi?",
+          message: "Các nội dung bạn vừa chỉnh sửa sẽ không được lưu và trang sẽ khóa lại chế độ Chỉ Đọc.",
+          confirmLabel: "Hủy thay đổi",
+          danger: true,
+        });
+        if (!ok) return;
       }
       state.mode = "read";
       state.isDirty = false;
@@ -4801,7 +4939,14 @@ ${content}${notesPart}`;
 
     el.btnClearChat.addEventListener("click", async () => {
       if (!state.selectedId) return;
-      if (!window.confirm("Xóa lịch sử chat Gemini trong ứng dụng? Đoạn chat nhập từ Gemini.com sẽ được giữ nguyên.")) return;
+      const ok = await askCodexConfirm({
+        kicker: "CODEX · LỊCH SỬ CHAT",
+        title: "Xóa lịch sử chat Gemini trong ứng dụng?",
+        message: "Đoạn chat đã nhập từ Gemini.com vẫn được giữ nguyên.",
+        confirmLabel: "Xóa lịch sử",
+        danger: true,
+      });
+      if (!ok) return;
       try {
         const res = await fetch(`/api/lessons/${encodeURIComponent(state.selectedId)}/chat-history`, {
           method: "DELETE",
@@ -4846,6 +4991,17 @@ ${content}${notesPart}`;
     }
     if (el.btnLessonQuizRegenerate) {
       el.btnLessonQuizRegenerate.addEventListener("click", openLessonQuizModal);
+    }
+    if (el.btnCodexConfirmCancel) {
+      el.btnCodexConfirmCancel.addEventListener("click", () => closeCodexConfirm(false));
+    }
+    if (el.btnCodexConfirmOk) {
+      el.btnCodexConfirmOk.addEventListener("click", () => closeCodexConfirm(true));
+    }
+    if (el.codexConfirmModal) {
+      el.codexConfirmModal.addEventListener("click", (e) => {
+        if (e.target === el.codexConfirmModal) closeCodexConfirm(false);
+      });
     }
     if (el.btnCloseLessonQuizModal) {
       el.btnCloseLessonQuizModal.addEventListener("click", closeLessonQuizModal);
@@ -4911,6 +5067,18 @@ ${content}${notesPart}`;
         });
       });
     }
+    if (el.btnLessonQuizUnderstood) {
+      el.btnLessonQuizUnderstood.addEventListener("click", () => {
+        const lesson = getSelectedLesson();
+        if (lesson) completeLessonAndContinue(lesson, el.btnLessonQuizUnderstood);
+      });
+    }
+    if (el.btnStudySectionsUnderstood) {
+      el.btnStudySectionsUnderstood.addEventListener("click", () => {
+        const lesson = getSelectedLesson();
+        if (lesson) completeLessonAndContinue(lesson, el.btnStudySectionsUnderstood);
+      });
+    }
     if (el.btnLessonQuizDelete) {
       el.btnLessonQuizDelete.addEventListener("click", deleteLessonQuiz);
     }
@@ -4934,6 +5102,8 @@ ${content}${notesPart}`;
         closeLessonUpdatePrompt();
         closeQuestionSetModal();
         closeLessonQuizModal();
+        closeMaterialLibrary();
+        closeCodexConfirm(false);
       }
     });
 

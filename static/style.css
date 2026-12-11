@@ -6490,6 +6490,15 @@ body {
   color: #8a6414;
 }
 
+.modal-card a:not(.btn) {
+  color: var(--accent-gold, #d4af37);
+  text-decoration: underline;
+}
+
+[data-theme="light"] .modal-card a:not(.btn) {
+  color: #8a6414;
+}
+
 
 
 
