@@ -1282,7 +1282,27 @@ def _call_gemini(
     if not candidates:
         return ""
     if response_json_schema and candidates[0].get("finishReason") == "MAX_TOKENS":
-        raise ValueError("Gemini đã chạm giới hạn độ dài phản hồi. Hãy thử tạo lại bài ôn tập.")
+        if not max_output_tokens or max_output_tokens < 32768:
+            retry_cfg = dict(generation_config)
+            retry_cfg["maxOutputTokens"] = 32768
+            retry_body = json.dumps({
+                "contents": [{"parts": parts}],
+                "generationConfig": retry_cfg,
+            }).encode("utf-8")
+            retry_model = candidates_to_try[max(0, idx - 1)]
+            retry_req = urllib.request.Request(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{retry_model}:generateContent?key={api_key}",
+                data=retry_body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(retry_req, timeout=timeout_seconds) as retry_resp:
+                retry_result = json.loads(retry_resp.read().decode("utf-8"))
+            retry_candidates = retry_result.get("candidates", [])
+            if retry_candidates and retry_candidates[0].get("finishReason") != "MAX_TOKENS":
+                reply_parts = retry_candidates[0].get("content", {}).get("parts", [])
+                return "\n".join(p.get("text", "") for p in reply_parts if "text" in p).strip()
+        raise ValueError("Gemini đã chạm giới hạn độ dài phản hồi. Hãy thử giảm số câu hoặc thu hẹp phạm vi.")
     reply_parts = candidates[0].get("content", {}).get("parts", [])
     return "\n".join(p.get("text", "") for p in reply_parts if "text" in p).strip()
 
@@ -1518,7 +1538,7 @@ def create_file_study(lesson_id: str):
             [file_part, {"text": instruction}],
             response_mime_type="application/json",
             response_json_schema=_file_study_response_schema(available_categories),
-            max_output_tokens=8192,
+            max_output_tokens=24576,
             timeout_seconds=FILE_STUDY_GEMINI_TIMEOUT_SECONDS,
         )
         if not response_text:
@@ -2580,7 +2600,7 @@ def generate_lesson_quiz(lesson_id: str):
             [{"text": prompt}],
             response_mime_type="application/json",
             response_json_schema=_lesson_quiz_response_schema(question_count),
-            max_output_tokens=8192,
+            max_output_tokens=24576,
             timeout_seconds=FILE_STUDY_GEMINI_TIMEOUT_SECONDS,
         )
         if not response_text:
