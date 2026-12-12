@@ -6583,6 +6583,251 @@ body {
   }
 }
 
+/* ============================================================
+   ROYAL ORNAMENTATION LAYER — RENAISSANCE × METAPHOR: REFANTAZIO
+   Opulent gilded framing & subtle ambient cathedral depth
+   ============================================================ */
+
+/* Imperial ambient glow behind the reading desk & cover */
+.reader-pane {
+  background-image:
+    radial-gradient(ellipse 68% 42% at 50% 0%, rgba(212, 175, 55, 0.085), transparent 70%),
+    radial-gradient(circle 480px at 92% 88%, rgba(168, 126, 42, 0.055), transparent 72%);
+}
+
+[data-theme="light"] .reader-pane {
+  background-image:
+    radial-gradient(ellipse 72% 45% at 50% 0%, rgba(196, 154, 48, 0.11), transparent 70%),
+    radial-gradient(circle 460px at 90% 90%, rgba(148, 110, 32, 0.06), transparent 72%);
+}
+
+/* Gilded hairline beneath Topbar and along Sidebar border */
+.topbar {
+  border-bottom: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow:
+    0 1px 0 rgba(255, 224, 130, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="light"] .topbar {
+  border-bottom-color: rgba(154, 118, 34, 0.32);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7),
+    0 8px 22px rgba(92, 68, 22, 0.09);
+}
+
+.sidebar {
+  border-right: 1px solid rgba(212, 175, 55, 0.24);
+  box-shadow: 6px 0 28px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .sidebar {
+  border-right-color: rgba(154, 118, 34, 0.22);
+  box-shadow: 4px 0 20px rgba(92, 68, 22, 0.07);
+}
+
+/* Subtle royal crest halo behind the brand emblem */
+.brand-crest,
+.brand-logo {
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.35));
+}
+
+/* Gilded illuminated manuscript frame for lesson pages */
+.lesson-view {
+  position: relative;
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 55, 0.08),
+    inset 0 0 0 4px rgba(212, 175, 55, 0.035),
+    0 18px 46px rgba(0, 0, 0, 0.34);
+}
+
+[data-theme="light"] .lesson-view {
+  border-color: rgba(154, 118, 34, 0.32);
+  box-shadow:
+    0 0 0 1px rgba(154, 118, 34, 0.08),
+    inset 0 0 0 4px rgba(196, 154, 48, 0.045),
+    0 16px 40px rgba(92, 68, 22, 0.11);
+}
+
+/* Ornate top filigree rule on royal cards */
+.notes-card,
+.attachments-card,
+.study-sections-card,
+.lesson-quiz-card,
+.gemini-chat-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(212, 175, 55, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 214, 128, 0.16),
+    0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.notes-card::before,
+.attachments-card::before,
+.study-sections-card::before,
+.lesson-quiz-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.8), transparent);
+  pointer-events: none;
+}
+
+/* Opulent gold sheen on primary royal seal buttons */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 2px 10px rgba(212, 175, 55, 0.22),
+    inset 0 1px 0 rgba(255, 240, 186, 0.45);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms ease,
+              filter 200ms ease;
+}
+
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255, 245, 204, 0.28), transparent);
+  transform: skewX(-18deg);
+  transition: left 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-primary:hover:not(:disabled)::after {
+  left: 140%;
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow:
+    0 4px 18px rgba(212, 175, 55, 0.36),
+    inset 0 1px 0 rgba(255, 245, 204, 0.65);
+}
+
+/* Regal framed painting & quote showcase on Codex Cover */
+.welcome-painting-frame,
+.painting-frame {
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 55, 0.42),
+    0 0 0 5px rgba(18, 16, 14, 0.6),
+    0 0 0 6px rgba(212, 175, 55, 0.2),
+    0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.cover-bookmark-card {
+  position: relative;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 158, 0.22),
+    0 14px 34px rgba(0, 0, 0, 0.34);
+}
+
+/* Illuminated horizontal rules inside lesson Markdown */
+.markdown-body hr {
+  position: relative;
+  height: 1px;
+  border: 0;
+  margin: 28px 0;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.55), transparent);
+  overflow: visible;
+}
+
+.markdown-body hr::after {
+  content: "✦";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 10px;
+  background: var(--bg-surface, #131318);
+  color: var(--accent-gold, #d4af37);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+}
+
+/* Illuminated Renaissance annotation blockquote */
+.markdown-body blockquote {
+  border-left: 3px solid var(--accent-gold, #d4af37);
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.09), transparent 85%);
+  box-shadow: inset 1px 0 0 rgba(255, 232, 158, 0.25);
+  border-radius: 0 6px 6px 0;
+}
+
+/* Elevated gilded table header */
+.markdown-body table {
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.markdown-body thead th {
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.06));
+  border-bottom: 1px solid rgba(212, 175, 55, 0.42);
+  color: var(--accent-gold, #d4af37);
+  letter-spacing: 0.02em;
+}
+
+[data-theme="light"] .markdown-body thead th {
+  color: #6b4e10;
+  background: linear-gradient(180deg, rgba(196, 154, 48, 0.2), rgba(196, 154, 48, 0.08));
+}
+
+/* Radiant emblem halo & Emperor crown aura */
+.quiz-honor-emblem {
+  box-shadow:
+    0 0 0 4px rgba(212, 175, 55, 0.12),
+    0 0 18px rgba(212, 175, 55, 0.28);
+}
+
+@keyframes imperialCrownGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(250, 204, 21, 0.25),
+      0 12px 32px rgba(250, 204, 21, 0.14);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(250, 204, 21, 0.55),
+      0 14px 40px rgba(250, 204, 21, 0.26);
+  }
+}
+
+.lesson-quiz-result-banner.rank-6 {
+  animation: imperialCrownGlow 3.2s ease-in-out infinite;
+}
+
+/* Subtle gilded rim on modals */
+.modal-card {
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 55, 0.1),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* Crisp gilded active state on sidebar subject & lesson items */
+.tag-pill.active,
+.lesson-item.active {
+  box-shadow:
+    inset 2px 0 0 var(--accent-gold, #d4af37),
+    0 4px 14px rgba(212, 175, 55, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::after,
+  .lesson-quiz-result-banner.rank-6 {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 
 
 
