@@ -1174,12 +1174,59 @@ def delete_attachment(lesson_id: str, att_id: str):
     return jsonify({"deleted": True, "lesson": target_lesson}), 200
 
 
+HEAVY_MODEL_PRIORITY = [
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3-flash",
+    "gemini-2.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.0-flash",
+]
+LIGHT_MODEL_PRIORITY = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3-flash",
+    "gemini-2.5-flash",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-2.0-flash",
+]
+_model_cooldowns: dict[str, float] = {}
+_model_cooldown_lock = threading.Lock()
+
+
 def _is_tts_model(model: str) -> bool:
-    return "tts" in model.lower()
+    name = (model or "").lower()
+    return any(tok in name for tok in ("tts", "transcribe", "live", "embedding", "imagen", "veo", "aqa", "whisper"))
 
 
-def _pick_available_models(api_key: str) -> list[str]:
-    defaults = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash"]
+def _record_model_cooldown(model: str, code: int, err_body: str = "") -> None:
+    lower_body = (err_body or "").lower()
+    if code == 429:
+        if any(k in lower_body for k in ("per day", "rpd", "daily", "quota exceeded")):
+            duration = 3600.0
+        else:
+            duration = 120.0
+    elif code in (500, 503):
+        duration = 60.0
+    else:
+        return
+    with _model_cooldown_lock:
+        _model_cooldowns[model] = time.time() + duration
+
+
+def _is_model_on_cooldown(model: str) -> bool:
+    with _model_cooldown_lock:
+        until = _model_cooldowns.get(model, 0.0)
+        if until and time.time() >= until:
+            _model_cooldowns.pop(model, None)
+            return False
+        return until > time.time()
+
+
+def _pick_available_models(api_key: str, task_tier: str = "heavy") -> list[str]:
+    defaults = LIGHT_MODEL_PRIORITY if task_tier == "light" else HEAVY_MODEL_PRIORITY
     try:
         req = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}",
@@ -1217,6 +1264,7 @@ def _call_gemini(
     response_json_schema: dict | None = None,
     max_output_tokens: int | None = None,
     timeout_seconds: int = 35,
+    task_tier: str = "heavy",
 ) -> str:
     request_body: dict[str, object] = {"contents": [{"parts": parts}]}
     generation_config: dict[str, object] = {}
@@ -1241,10 +1289,20 @@ def _call_gemini(
         with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    candidates_to_try = [model] if model and not _is_tts_model(model) else []
-    for fb in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash"]:
-        if not _is_tts_model(fb) and fb not in candidates_to_try:
-            candidates_to_try.append(fb)
+    tier_defaults = LIGHT_MODEL_PRIORITY if task_tier == "light" else HEAVY_MODEL_PRIORITY
+    raw_candidates: list[str] = []
+    if task_tier == "heavy" and model and not _is_tts_model(model):
+        raw_candidates.append(model)
+    for fb in tier_defaults:
+        if not _is_tts_model(fb) and fb not in raw_candidates:
+            raw_candidates.append(fb)
+    if task_tier == "light" and model and not _is_tts_model(model) and model not in raw_candidates:
+        raw_candidates.append(model)
+
+    # Try non-cooled-down models first; keep cooled-down models as last resort
+    candidates_to_try = [m for m in raw_candidates if not _is_model_on_cooldown(m)]
+    cooled_down = [m for m in raw_candidates if _is_model_on_cooldown(m)]
+    candidates_to_try.extend(cooled_down)
 
     last_err = None
     result = None
@@ -1256,21 +1314,26 @@ def _call_gemini(
         idx += 1
         try:
             result = _do_post(m_name)
-            if m_name != model:
-                with _file_lock:
-                    cfg = _read_config()
-                    cfg["gemini_model"] = m_name
-                    _write_config(cfg)
+            # Clear cooldown on success and DO NOT overwrite config.json on temporary 429 fallback
+            with _model_cooldown_lock:
+                _model_cooldowns.pop(m_name, None)
             break
         except urllib.error.HTTPError as e:
             last_err = e
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8", errors="replace")
+            except Exception:
+                pass
             if e.code in (404, 429, 500, 503):
+                if e.code in (429, 500, 503):
+                    _record_model_cooldown(m_name, e.code, err_body)
                 if not discovered:
                     discovered = True
-                    for avail in _pick_available_models(api_key):
+                    for avail in _pick_available_models(api_key, task_tier=task_tier):
                         if avail not in candidates_to_try:
                             candidates_to_try.append(avail)
-                time.sleep(0.5)
+                time.sleep(0.35)
                 continue
             raise
 
@@ -1737,6 +1800,7 @@ def classify_attachment(lesson_id: str, att_id: str):
             api_key,
             cfg.get("gemini_model", "gemini-3.8-flash"),
             [file_part, {"text": prompt}],
+            task_tier="light",
         )
         if not response_text:
             return jsonify({"error": "Gemini không trả về thông tin phân loại."}), 502
@@ -1951,7 +2015,8 @@ def gemini_chat():
     parts.append({"text": prompt or "Hãy phân tích và giải thích chi tiết nội dung file đính kèm bằng tiếng Việt."})
 
     try:
-        reply_text = _call_gemini(api_key, model, parts)
+        chat_tier = "heavy" if (uploaded_files or attachment_ids or len(prompt) > 300) else "light"
+        reply_text = _call_gemini(api_key, model, parts, task_tier=chat_tier)
         if not reply_text:
             return jsonify({"error": "Gemini không trả về nội dung."}), 502
         final_reply = reply_text
@@ -2185,6 +2250,7 @@ def generate_lesson_content(lesson_id: str):
             parts,
             response_mime_type="application/json",
             response_json_schema=_lesson_generation_response_schema(),
+            task_tier="heavy",
         )
         if not full_text:
             return jsonify({"error": "Gemini không trả về nội dung."}), 502
