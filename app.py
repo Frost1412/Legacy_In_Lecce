@@ -636,7 +636,12 @@ def _replace_markdown_section(content: str, target_title: str, replacement: str)
         replacement_heading = re.match(r"^#{2,3}\s+(.+?)\s*#*\s*$", replacement_lines[0])
         if replacement_heading and _section_key(replacement_heading.group(1)) == _section_key(target_title):
             replacement_lines.pop(0)
-    new_section = heading_line + "\n".join(replacement_lines).rstrip() + "\n"
+    existing_section = "".join(lines[start:end])
+    trailing_match = re.search(r"((?:\r?\n[ \t]*)+)$", existing_section)
+    trailing = trailing_match.group(1) if trailing_match else "\n"
+    if end < len(lines) and trailing.count("\n") < 2:
+        trailing = "\n\n"
+    new_section = heading_line + "\n".join(replacement_lines).rstrip() + trailing
     return "".join(lines[:start]) + new_section + "".join(lines[end:])
 
 
@@ -1546,7 +1551,11 @@ def _normalize_file_study_markdown(markdown: str) -> str:
         text = parts[index]
         text = text.replace("\\r\\n", "\n")
         # Only unescape literal \n when it is NOT a LaTeX command like \neq, \nu, \nabla
-        text = re.sub(r"\\n(?![a-zA-Z])", "\n", text)
+        text = re.sub(
+            r"\\n(?!(?:eq|abla|eg|ot|exists|atural|ewline|less|leq|geq|mid|parallel|earrow|warrow|vdash|cong|sim|rightarrow|leftarrow|leftrightarrow|Rightarrow|Leftarrow|Leftrightarrow|ormalsize|oindent|obreak|onumber|ewpage|ocite|olimits|u(?![a-zA-Z])|i(?![a-zA-Z])))",
+            "\n",
+            text,
+        )
         parts[index] = text
     return "".join(parts)
 
