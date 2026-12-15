@@ -30,3 +30,6 @@ dist/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Temporary session handoff note
+HANDOFF.md

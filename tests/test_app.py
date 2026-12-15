@@ -19,6 +19,19 @@ class StudySectionTests(unittest.TestCase):
             "## Ứng dụng\nVí dụ cần giữ nguyên.\n"
         )
 
+        updated = learning_app._replace_markdown_section(
+            original,
+            "Cơ bản",
+            "Nội dung được sửa.",
+        )
+
+        self.assertEqual(
+            updated,
+            "# Bài học\n\nĐoạn mở đầu.\n\n"
+            "## Cơ bản\nNội dung được sửa.\n\n"
+            "## Ứng dụng\nVí dụ cần giữ nguyên.\n",
+        )
+
     def test_insert_into_markdown_section_preserves_unrelated_content_verbatim(self):
         original = (
             "## Cơ bản\nNội dung gốc.\n\n"
@@ -34,19 +47,6 @@ class StudySectionTests(unittest.TestCase):
         self.assertEqual(
             updated,
             "## Cơ bản\nNội dung gốc.\n\nBổ sung vào đúng mục.\n\n"
-            "## Ứng dụng\nVí dụ cần giữ nguyên.\n",
-        )
-
-        updated = learning_app._replace_markdown_section(
-            original,
-            "Cơ bản",
-            "Nội dung được sửa.",
-        )
-
-        self.assertEqual(
-            updated,
-            "# Bài học\n\nĐoạn mở đầu.\n\n"
-            "## Cơ bản\nNội dung được sửa.\n\n"
             "## Ứng dụng\nVí dụ cần giữ nguyên.\n",
         )
 
@@ -109,9 +109,9 @@ class StudySectionTests(unittest.TestCase):
 
         self.assertEqual(result, "Bài học đã soạn.")
         requested_url = urlopen.call_args.args[0].full_url
-        self.assertIn("/models/gemini-2.5-flash:generateContent", requested_url)
-        self.assertEqual(config["gemini_model"], "gemini-2.5-flash")
-        write_config.assert_called_once_with(config)
+        self.assertIn(f"/models/{learning_app.HEAVY_MODEL_PRIORITY[0]}:generateContent", requested_url)
+        self.assertEqual(config["gemini_model"], "gemini-2.5-flash-preview-tts")
+        write_config.assert_not_called()
 
     def test_gemini_json_mode_requests_structured_json_output(self):
         response = mock.MagicMock()
@@ -387,6 +387,12 @@ class StudySectionTests(unittest.TestCase):
                 return manager
 
         packages = {
+            "winrt": types.ModuleType("winrt"),
+            "winrt.windows": types.ModuleType("winrt.windows"),
+            "winrt.windows.media": types.ModuleType("winrt.windows.media"),
+            "winrt.windows.media.control": types.ModuleType(
+                "winrt.windows.media.control"
+            ),
             "winsdk": types.ModuleType("winsdk"),
             "winsdk.windows": types.ModuleType("winsdk.windows"),
             "winsdk.windows.media": types.ModuleType("winsdk.windows.media"),
@@ -396,6 +402,7 @@ class StudySectionTests(unittest.TestCase):
         }
         for package in packages.values():
             package.__path__ = []
+        packages["winrt.windows.media.control"].GlobalSystemMediaTransportControlsSessionManager = FakeSessionManager
         packages["winsdk.windows.media.control"].GlobalSystemMediaTransportControlsSessionManager = FakeSessionManager
 
         with mock.patch.dict(sys.modules, packages):
@@ -662,7 +669,12 @@ class StudySectionTests(unittest.TestCase):
             ), mock.patch.object(
                 learning_app,
                 "_call_gemini",
-                return_value="## Khái niệm\nNội dung mới\n===NOTES===\n- Điểm chính",
+                return_value=json.dumps({
+                    "action": "append",
+                    "target_section": "",
+                    "content": "## Khái niệm\nNội dung mới",
+                    "notes": "- Điểm chính",
+                }),
             ) as gemini_call:
                 learning_app._write_lessons([lesson])
                 with learning_app.app.test_client() as client:
@@ -721,7 +733,12 @@ class StudySectionTests(unittest.TestCase):
             ), mock.patch.object(
                 learning_app,
                 "_call_gemini",
-                return_value="## Khái niệm\nNội dung mới\n===NOTES===\n- Ôn bài",
+                return_value=json.dumps({
+                    "action": "append",
+                    "target_section": "",
+                    "content": "## Khái niệm\nNội dung mới",
+                    "notes": "- Ôn bài",
+                }),
             ) as gemini_call:
                 learning_app._write_lessons([lesson])
                 with learning_app.app.test_client() as client:
@@ -865,7 +882,7 @@ class StudySectionTests(unittest.TestCase):
                     self.assertIn('"Multidimensional"', prompt)
                     self.assertIn('"Coding per data"', prompt)
                     self.assertIn("không dựa vào tên file", prompt)
-                    self.assertIn("Không viết kiểu tóm tắt vài gạch đầu dòng", prompt)
+                    self.assertIn("không viết kiểu tóm tắt vài gạch đầu dòng", prompt)
                     self.assertIn("định nghĩa mọi ký hiệu", prompt)
                     self.assertIn("tối đa khoảng 1.600 từ", prompt)
                     self.assertIn("Tạo đúng 3 câu trắc nghiệm", prompt)
@@ -876,7 +893,7 @@ class StudySectionTests(unittest.TestCase):
                     response_schema = gemini_call.call_args.kwargs["response_json_schema"]
                     self.assertIn("Multidimensional", response_schema["properties"]["category"]["enum"])
                     self.assertIn("", response_schema["properties"]["category"]["enum"])
-                    self.assertEqual(gemini_call.call_args.kwargs["max_output_tokens"], 8192)
+                    self.assertEqual(gemini_call.call_args.kwargs["max_output_tokens"], 24576)
                     self.assertEqual(
                         gemini_call.call_args.kwargs["timeout_seconds"],
                         learning_app.FILE_STUDY_GEMINI_TIMEOUT_SECONDS,
@@ -888,11 +905,15 @@ class StudySectionTests(unittest.TestCase):
                     self.assertEqual(stored_after_generation["attachments"][0]["ai_document_type"], "theory")
                     self.assertNotIn("correct_index", stored_after_generation["file_study"]["questions"][0])
 
+                    answers = {
+                        q["id"]: q["options"].index(f"Phương án {idx}")
+                        for idx, q in enumerate(study["questions"])
+                    }
                     grade_response = client.post(
                         "/api/lessons/lesson-1/file-study/grade",
                         json={
                             "session_id": study["session_id"],
-                            "answers": {"q1": 0, "q2": 1, "q3": 2},
+                            "answers": answers,
                         },
                     )
 
