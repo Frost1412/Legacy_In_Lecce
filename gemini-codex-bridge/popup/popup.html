@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>CODEX REGIA — Royal Import Bridge</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="popup-header">
+    <img src="../icons/icon48.png" alt="CODEX REGIA" class="popup-logo" />
+    <div class="popup-title-wrap">
+      <h1>CODEX REGIA</h1>
+      <p>Royal Import Bridge</p>
+    </div>
+    <button id="btn-open-options" class="icon-btn" type="button" title="Cài đặt &amp; Ghép nối">⚙</button>
+  </header>
+
+  <section id="status-bar" class="status-bar">
+    <span id="status-dot" class="status-dot"></span>
+    <span id="status-text">Đang kiểm tra kết nối...</span>
+  </section>
+
+  <section class="collection-section">
+    <div class="section-header">
+      <h2>Bộ sưu tập (<span id="collection-count">0</span>)</h2>
+      <button id="btn-clear-collection" class="link-btn hidden" type="button">Xóa hết</button>
+    </div>
+
+    <div id="collection-empty" class="empty-hint">
+      Chưa có phản hồi nào trong Bộ sưu tập. Trên trang Gemini, bấm <strong>+ Bộ sưu tập</strong> để gom nhiều phản hồi, hoặc bấm <strong>Import vào CODEX</strong> để nhập nhanh 1 phản hồi.
+    </div>
+
+    <div id="collection-body" class="hidden">
+      <input id="input-collection-title" type="text" placeholder="Tiêu đề bài học dự kiến..." />
+      <ul id="collection-list" class="collection-list"></ul>
+      <div class="collection-actions">
+        <button id="btn-import-collection" class="btn-primary" type="button">Import Bộ sưu tập</button>
+      </div>
+    </div>
+  </section>
+
+  <p id="popup-feedback" class="feedback hidden"></p>
+  <script src="../shared/constants.js"></script>
+  <script src="../shared/messages.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

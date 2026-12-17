@@ -6833,3 +6833,90 @@ body {
 
 
 
+
+/* ==========================================================================
+   ROYAL IMPORT BRIDGE — REVIEW BANNER & PAIRING UI
+   ========================================================================== */
+.import-review-banner {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  background: linear-gradient(135deg, rgba(201, 162, 39, 0.12), rgba(20, 35, 65, 0.06));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.import-review-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.import-review-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(201, 162, 39, 0.22);
+  color: var(--accent, #b58917);
+  border: 1px solid rgba(201, 162, 39, 0.5);
+}
+.import-review-meta {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.import-review-hint {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+.bridge-pairing-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, rgba(201, 162, 39, 0.3));
+  background: rgba(201, 162, 39, 0.05);
+}
+.bridge-pairing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.bridge-pairing-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent, #b58917);
+}
+.bridge-pairing-desc {
+  margin: 6px 0 10px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.bridge-pairing-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bridge-pairing-code-wrap {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+.bridge-pairing-code {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(15, 25, 45, 0.1);
+  border: 1px dashed rgba(201, 162, 39, 0.6);
+}

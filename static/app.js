@@ -266,6 +266,8 @@
     materialLibraryType: "all",
     materialLibraryDate: "all",
     materialLibraryQuery: "",
+    pendingImportId: null,
+    pendingImportMeta: null,
   };
 
   function typesetMath(container) {
@@ -357,6 +359,14 @@
     geminiRefBar: document.getElementById("gemini-ref-bar"),
     notesSection: document.getElementById("notes-section"),
     editView: document.getElementById("edit-view"),
+    importReviewBanner: document.getElementById("import-review-banner"),
+    importReviewMeta: document.getElementById("import-review-meta"),
+    bridgePairingStatus: document.getElementById("bridge-pairing-status"),
+    btnGeneratePairingCode: document.getElementById("btn-generate-pairing-code"),
+    btnRevokePairing: document.getElementById("btn-revoke-pairing"),
+    bridgePairingCodeWrap: document.getElementById("bridge-pairing-code-wrap"),
+    bridgePairingCode: document.getElementById("bridge-pairing-code"),
+    btnCopyPairingCode: document.getElementById("btn-copy-pairing-code"),
 
     btnPinLesson: document.getElementById("btn-pin-lesson"),
     btnCompleteLesson: document.getElementById("btn-complete-lesson"),
@@ -1095,6 +1105,7 @@
           state.selectedEditTags.push(tag);
         }
         state.isDirty = true;
+        saveImportDraftIfPending();
         renderEditSubjectSelector();
       });
       el.editSubjectSelector.appendChild(btn);
@@ -2865,9 +2876,12 @@ ${content}${notesPart}`;
         statusFilter: state.statusFilter || "all",
       };
       sessionStorage.setItem("lm_nav_state", JSON.stringify(navPayload));
-      const targetHash = state.selectedId
+      let targetHash = state.selectedId
         ? `#lesson=${encodeURIComponent(state.selectedId)}`
         : "#cover";
+      if (state.pendingImportId && state.mode === "create") {
+        targetHash = `#import=${encodeURIComponent(state.pendingImportId)}`;
+      }
       if (window.location.hash !== targetHash && window.history && window.history.replaceState) {
         window.history.replaceState(null, "", targetHash);
       }
@@ -2887,9 +2901,17 @@ ${content}${notesPart}`;
     const hash = window.location.hash || "";
     if (hash === "#cover") {
       saved.selectedId = null;
+      saved.importId = null;
+    } else if (hash.startsWith("#import=")) {
+      const importId = decodeURIComponent(hash.slice("#import=".length)).trim();
+      if (importId) {
+        saved.importId = importId;
+        saved.selectedId = null;
+      }
     } else if (hash.startsWith("#lesson=")) {
       const idFromHash = decodeURIComponent(hash.slice("#lesson=".length)).trim();
       if (idFromHash) saved.selectedId = idFromHash;
+      saved.importId = null;
     }
     return saved;
   }
@@ -3680,11 +3702,111 @@ ${content}${notesPart}`;
     await completeLessonAndContinue(lesson, el.fileStudyUnderstoodButton);
   }
 
-  function openEditMode(isCreate) {
+  function saveImportDraftIfPending() {
+    if (!state.pendingImportId || state.mode !== "create") return;
+    try {
+      sessionStorage.setItem(
+        `lm_import_draft_${state.pendingImportId}`,
+        JSON.stringify({
+          title: el.inputTitle.value,
+          tags: [...state.selectedEditTags],
+          gemini_url: el.inputGeminiUrl.value,
+          gemini_anchor: el.inputGeminiAnchor.value,
+          content: el.inputContent.value,
+          notes: el.inputNotes.value,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function clearPendingImportState(clearDraft = false) {
+    if (clearDraft && state.pendingImportId) {
+      try {
+        sessionStorage.removeItem(`lm_import_draft_${state.pendingImportId}`);
+      } catch {
+        // Ignore
+      }
+    }
+    state.pendingImportId = null;
+    state.pendingImportMeta = null;
+    if (el.importReviewBanner) el.importReviewBanner.classList.add("hidden");
+  }
+
+  async function openImportSession(importId) {
+    if (!importId) return;
+    try {
+      const res = await fetch(`/api/v1/imports/${encodeURIComponent(importId)}`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.lesson_id) {
+        clearPendingImportState(true);
+        showToast("Phiên import này đã được lưu thành bài học.");
+        await loadLessons(data.lesson_id);
+        return;
+      }
+      if (!res.ok) {
+        clearPendingImportState(false);
+        showToast(data.error || "Không thể mở phiên import.");
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", "#cover");
+        }
+        renderMainPane();
+        return;
+      }
+      openEditMode(true, { importSession: data });
+    } catch (err) {
+      console.error(err);
+      showToast("Không thể kết nối tới phiên import.");
+    }
+  }
+
+  function openEditMode(isCreate, options = {}) {
     state.mode = isCreate ? "create" : "edit";
     state.isDirty = false;
+    const importSession = options && options.importSession ? options.importSession : null;
 
-    if (isCreate) {
+    if (isCreate && importSession) {
+      state.pendingImportId = importSession.import_id;
+      state.pendingImportMeta = importSession;
+      state.isDirty = true;
+      el.editModeLabel.textContent = "Royal Import Bridge — Chọn môn học rồi kiểm tra & bấm Lưu";
+      if (el.importReviewBanner && el.importReviewMeta) {
+        const count = Number(importSession.response_count || 1);
+        const modeLabel = importSession.mode === "collection" ? "Collection" : "Quick Import";
+        el.importReviewMeta.textContent = `Nguồn: Gemini (${modeLabel}) · ${count} phản hồi`;
+        el.importReviewBanner.classList.remove("hidden");
+      }
+
+      let restored = null;
+      try {
+        const rawDraft = sessionStorage.getItem(`lm_import_draft_${importSession.import_id}`);
+        if (rawDraft) restored = JSON.parse(rawDraft);
+      } catch {
+        restored = null;
+      }
+
+      el.inputTitle.value = (restored && typeof restored.title === "string")
+        ? restored.title
+        : (importSession.title || "Bài học từ Gemini");
+      // Manual subject selection only: start empty unless user already picked tags in draft
+      state.selectedEditTags = (restored && Array.isArray(restored.tags))
+        ? restored.tags.filter((t) => state.tags.some((s) => s.toLowerCase() === String(t).toLowerCase()))
+        : [];
+      el.inputGeminiUrl.value = (restored && typeof restored.gemini_url === "string")
+        ? restored.gemini_url
+        : ((importSession.conversation && importSession.conversation.url) || state.defaultGeminiUrl || "");
+      el.inputGeminiAnchor.value = (restored && typeof restored.gemini_anchor === "string")
+        ? restored.gemini_anchor
+        : ((importSession.conversation && importSession.conversation.title) || "");
+      el.inputContent.value = (restored && typeof restored.content === "string")
+        ? restored.content
+        : (importSession.combined_markdown || "");
+      el.inputNotes.value = (restored && typeof restored.notes === "string")
+        ? restored.notes
+        : "";
+    } else if (isCreate) {
+      clearPendingImportState(false);
       el.editModeLabel.textContent = "Tạo bài học mới — Chọn môn học rồi nhập nội dung";
       el.inputTitle.value = "";
       state.selectedEditTags =
@@ -3694,6 +3816,7 @@ ${content}${notesPart}`;
       el.inputContent.value = "";
       el.inputNotes.value = "";
     } else {
+      clearPendingImportState(false);
       const lesson = getSelectedLesson();
       if (!lesson) return;
       el.editModeLabel.textContent = "Đang mở khóa chỉnh sửa — Bấm Lưu để cập nhật hoặc Hủy để khóa lại";
@@ -3710,6 +3833,9 @@ ${content}${notesPart}`;
     renderEditSubjectSelector();
     el.sidebar.classList.remove("open");
     renderMainPane();
+    if (isCreate && importSession) {
+      syncNavigationState();
+    }
     el.inputTitle.focus();
   }
 
@@ -3947,6 +4073,19 @@ ${content}${notesPart}`;
         return;
       }
 
+      const completedImportId = isCreate ? state.pendingImportId : null;
+      if (completedImportId) {
+        try {
+          await fetch(`/api/v1/imports/${encodeURIComponent(completedImportId)}/complete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lesson_id: data.id }),
+          });
+        } catch {
+          // Non-fatal: lesson is already saved
+        }
+        clearPendingImportState(true);
+      }
       state.mode = "read";
       state.isDirty = false;
       await loadLessons(data.id);
@@ -4437,6 +4576,20 @@ ${content}${notesPart}`;
     }
   }
 
+  async function refreshBridgePairingStatus() {
+    if (!el.bridgePairingStatus) return;
+    try {
+      const res = await fetch("/api/v1/pairing/status", { cache: "no-store" });
+      if (!res.ok) throw new Error("status failed");
+      const data = await res.json();
+      const count = Number(data.paired_count || 0);
+      el.bridgePairingStatus.textContent = count > 0 ? `Đã kết nối (${count} tiện ích)` : "Chưa ghép nối";
+      if (el.btnRevokePairing) el.btnRevokePairing.classList.toggle("hidden", count === 0);
+    } catch {
+      el.bridgePairingStatus.textContent = "Không kiểm tra được";
+    }
+  }
+
   // Modal: Gemini Settings (Default Link & API Key)
   function openSettingsModal() {
     el.inputDefaultGeminiUrl.value = state.defaultGeminiUrl || "";
@@ -4446,6 +4599,8 @@ ${content}${notesPart}`;
       : "AIzaSy...";
     const validModels = Array.from(el.inputGeminiModel.options).map((o) => o.value);
     el.inputGeminiModel.value = validModels.includes(state.geminiModel) ? state.geminiModel : "gemini-3.8-flash";
+    if (el.bridgePairingCodeWrap) el.bridgePairingCodeWrap.classList.add("hidden");
+    refreshBridgePairingStatus();
     el.settingsModal.classList.remove("hidden");
     el.inputDefaultGeminiUrl.focus();
   }
@@ -4891,6 +5046,7 @@ ${content}${notesPart}`;
         });
         if (!ok) return;
       }
+      clearPendingImportState(false);
       state.mode = "read";
       state.isDirty = false;
       renderMainPane();
@@ -4899,6 +5055,7 @@ ${content}${notesPart}`;
     [el.inputTitle, el.inputGeminiUrl, el.inputGeminiAnchor, el.inputContent, el.inputNotes].forEach((input) => {
       input.addEventListener("input", () => {
         state.isDirty = true;
+        saveImportDraftIfPending();
       });
     });
 
@@ -5225,6 +5382,53 @@ ${content}${notesPart}`;
     if (el.btnLessonQuizDelete) {
       el.btnLessonQuizDelete.addEventListener("click", deleteLessonQuiz);
     }
+    if (el.btnGeneratePairingCode) {
+      el.btnGeneratePairingCode.addEventListener("click", async () => {
+        try {
+          const res = await fetch("/api/v1/pairing/code", { method: "POST" });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Lỗi tạo mã");
+          if (el.bridgePairingCode) el.bridgePairingCode.textContent = data.code || "";
+          if (el.bridgePairingCodeWrap) el.bridgePairingCodeWrap.classList.remove("hidden");
+          showToast("Đã tạo mã ghép nối! Dán vào trang Options của extension.");
+        } catch (err) {
+          showToast(err.message || "Không thể tạo mã ghép nối.");
+        }
+      });
+    }
+    if (el.btnCopyPairingCode) {
+      el.btnCopyPairingCode.addEventListener("click", async () => {
+        const code = (el.bridgePairingCode && el.bridgePairingCode.textContent || "").trim();
+        if (!code) return;
+        try {
+          await navigator.clipboard.writeText(code);
+          showToast("Đã copy mã ghép nối!");
+        } catch {
+          showToast(`Mã ghép nối: ${code}`);
+        }
+      });
+    }
+    if (el.btnRevokePairing) {
+      el.btnRevokePairing.addEventListener("click", async () => {
+        const ok = await askCodexConfirm({
+          kicker: "ROYAL IMPORT BRIDGE",
+          title: "Thu hồi tất cả kết nối extension?",
+          message: "Tiện ích trình duyệt đã ghép nối sẽ cần nhập mã ghép nối mới để tiếp tục import.",
+          confirmLabel: "Thu hồi",
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          const res = await fetch("/api/v1/pairing/revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          if (!res.ok) throw new Error("Revoke failed");
+          await refreshBridgePairingStatus();
+          showToast("Đã thu hồi kết nối extension.");
+        } catch {
+          showToast("Không thể thu hồi kết nối.");
+        }
+      });
+    }
+
     el.btnExportMd.addEventListener("click", exportCurrentMarkdown);
 
     // Keyboard shortcuts: Ctrl+S to save in edit/create mode, Esc to close modals
@@ -5284,6 +5488,16 @@ ${content}${notesPart}`;
       el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === state.statusFilter));
     }
     const initialLessonId = savedNav.selectedId || null;
-    loadLessons(initialLessonId, !initialLessonId, true);
+    loadLessons(initialLessonId, !initialLessonId, true).then(() => {
+      if (savedNav.importId) {
+        openImportSession(savedNav.importId);
+      }
+    });
+    window.addEventListener("hashchange", () => {
+      const nav = readPersistedNavigationState();
+      if (nav.importId && nav.importId !== state.pendingImportId) {
+        openImportSession(nav.importId);
+      }
+    });
   }
 })();

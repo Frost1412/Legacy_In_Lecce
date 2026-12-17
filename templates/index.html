@@ -751,6 +751,16 @@
           <span id="edit-mode-label">Đang mở khóa chỉnh sửa — Hãy bấm Lưu khi hoàn tất</span>
         </div>
 
+        <div id="import-review-banner" class="import-review-banner hidden" role="status">
+          <div class="import-review-main">
+            <span class="import-review-badge">ROYAL IMPORT BRIDGE · CHƯA LƯU</span>
+            <span id="import-review-meta" class="import-review-meta">Nguồn: Gemini · 1 phản hồi</span>
+          </div>
+          <p class="import-review-hint">
+            Hãy chọn <strong>Môn học</strong> thủ công bên dưới, kiểm tra nội dung rồi bấm <strong>Lưu bài học</strong>.
+          </p>
+        </div>
+
         <form id="lesson-form" class="lesson-form">
           <div class="form-group">
             <label for="input-title">Tiêu đề bài học <span class="required">*</span></label>
@@ -879,6 +889,24 @@
             <option value="gemini-2.5-flash">gemini-2.5-flash</option>
             <option value="gemini-2.0-flash">gemini-2.0-flash</option>
           </select>
+        </div>
+        <div id="bridge-pairing-section" class="bridge-pairing-box">
+          <div class="bridge-pairing-header">
+            <strong>Royal Import Bridge (Extension Edge / Chrome)</strong>
+            <span id="bridge-pairing-status" class="bridge-pairing-status">Đang kiểm tra...</span>
+          </div>
+          <p class="bridge-pairing-desc">
+            Ghép nối tiện ích trình duyệt để nhập nhanh câu trả lời từ Gemini vào bài học mới (không cần API key).
+          </p>
+          <div class="bridge-pairing-actions">
+            <button id="btn-generate-pairing-code" class="btn btn-secondary btn-sm" type="button">Tạo mã ghép nối</button>
+            <button id="btn-revoke-pairing" class="btn btn-danger btn-sm hidden" type="button">Thu hồi kết nối</button>
+          </div>
+          <div id="bridge-pairing-code-wrap" class="bridge-pairing-code-wrap hidden">
+            <span>Mã ghép nối (hết hạn sau 5 phút):</span>
+            <code id="bridge-pairing-code" class="bridge-pairing-code"></code>
+            <button id="btn-copy-pairing-code" class="link-btn" type="button">Copy mã</button>
+          </div>
         </div>
         <div class="modal-actions" style="margin-top: 18px;">
           <button id="btn-settings-cancel" class="btn btn-secondary" type="button">Đóng</button>
