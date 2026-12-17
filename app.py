@@ -309,6 +309,7 @@ def _read_config() -> dict:
         "last_lesson_id": "",
         "last_scroll": 0,
         "lesson_bookmarks": {},
+        "bridge_tokens": [],
     }
     if not os.path.exists(CONFIG_FILE):
         return default_cfg
@@ -338,6 +339,7 @@ def _read_config() -> dict:
             "last_lesson_id": last_lesson_id,
             "last_scroll": last_scroll,
             "lesson_bookmarks": lesson_bookmarks,
+            "bridge_tokens": data.get("bridge_tokens") if isinstance(data.get("bridge_tokens"), list) else [],
         }
     except (OSError, ValueError, TypeError):
         return default_cfg
@@ -2880,6 +2882,17 @@ def delete_lesson_quiz(lesson_id: str):
         _write_lessons(lessons)
 
     return jsonify({"lesson": target}), 200
+
+
+from import_bridge import register_import_bridge
+
+register_import_bridge(
+    app,
+    get_data_dir=lambda: DATA_DIR,
+    read_config=_read_config,
+    write_config=_write_config,
+    file_lock=_file_lock,
+)
 
 
 if __name__ == "__main__":

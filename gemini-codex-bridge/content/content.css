@@ -1,0 +1,98 @@
+.codex-bridge-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+  flex-wrap: wrap;
+}
+
+.codex-bridge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 39, 0.55);
+  background: linear-gradient(135deg, #13223d, #1c3157);
+  color: #f7e6b7;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  box-shadow: 0 2px 6px rgba(10, 18, 34, 0.22);
+}
+
+.codex-bridge-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(201, 162, 39, 0.28);
+}
+
+.codex-bridge-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.codex-btn-collect {
+  background: rgba(19, 34, 61, 0.08);
+  color: #b58917;
+  border-color: rgba(181, 137, 23, 0.45);
+}
+
+.codex-btn-collect.is-added {
+  background: rgba(34, 139, 94, 0.16);
+  color: #1f7a53;
+  border-color: rgba(34, 139, 94, 0.45);
+}
+
+.codex-bridge-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.codex-bridge-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #13223d;
+  color: #f9edd2;
+  border: 1px solid rgba(201, 162, 39, 0.65);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.codex-bridge-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.codex-bridge-toast.is-error {
+  border-color: #e06c75;
+}
+
+.codex-bridge-toast-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(201, 162, 39, 0.7);
+  background: rgba(201, 162, 39, 0.2);
+  color: #f9edd2;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
