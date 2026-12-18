@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import hmac
 import html
@@ -8,14 +9,16 @@ import secrets
 import threading
 import time
 import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_from_directory
 
 IMPORT_BRIDGE_VERSION = "1.0.0"
 IMPORT_SESSION_TTL_SECONDS = 3600  # 1 hour
 PAIRING_CODE_TTL_SECONDS = 300   # 5 minutes
-MAX_IMPORT_PAYLOAD_BYTES = 2 * 1024 * 1024  # 2 MB
+MAX_IMPORT_PAYLOAD_BYTES = 8 * 1024 * 1024  # 8 MB
+MAX_IMPORT_IMAGE_BYTES = 5 * 1024 * 1024    # 5 MB per image
 MAX_COLLECTION_RESPONSES = 50
 
 _bridge_lock = threading.RLock()
@@ -34,7 +37,7 @@ _ALLOWED_TAGS = {
     "code", "pre", "blockquote",
     "ul", "ol", "li",
     "table", "thead", "tbody", "tfoot", "tr", "th", "td",
-    "a", "img", "span", "div", "sup", "sub", "cite",
+    "a", "img", "figure", "figcaption", "span", "div", "sup", "sub", "cite",
 }
 _SAFE_LINK_SCHEMES = {"http", "https", "mailto"}
 _SAFE_IMAGE_DATA_RE = re.compile(
@@ -295,9 +298,11 @@ class _HTMLToMarkdownParser(HTMLParser):
                 self._link_text = []
         elif tag == "img":
             src = attr_map.get("src", "").strip()
-            alt = attr_map.get("alt", "").strip() or "image"
+            alt = (attr_map.get("alt", "").strip() or "image").replace("\n", " ").replace("[", "(").replace("]", ")")
             if _is_safe_url(src, allow_image_data=True):
-                self._emit(f"![{alt}]({src})")
+                self._emit(f"\n\n![{alt}]({src})\n\n")
+        elif tag == "figcaption":
+            self._emit("\n*")
         elif tag == "table":
             self._in_table = True
             self._table_rows = []
@@ -344,6 +349,8 @@ class _HTMLToMarkdownParser(HTMLParser):
             self._in_blockquote = False
             self._bq_at_start = False
             self._emit("\n\n")
+        elif tag == "figcaption":
+            self._emit("*\n\n")
         elif tag in {"ul", "ol"}:
             if self._list_stack:
                 self._list_stack.pop()
@@ -431,9 +438,73 @@ def register_import_bridge(app, *, get_data_dir, read_config, write_config, file
     def _completed_dir() -> str:
         return os.path.join(_imports_root(), "completed")
 
+    def _images_dir() -> str:
+        return os.path.join(_imports_root(), "images")
+
     def _ensure_dirs() -> None:
         os.makedirs(_pending_dir(), exist_ok=True)
         os.makedirs(_completed_dir(), exist_ok=True)
+        os.makedirs(_images_dir(), exist_ok=True)
+
+    def _cache_single_image(src: str) -> str:
+        os.makedirs(_images_dir(), exist_ok=True)
+        ext_map = {
+            "image/png": "png",
+            "image/jpeg": "jpg",
+            "image/jpg": "jpg",
+            "image/webp": "webp",
+            "image/gif": "gif",
+        }
+        m_data = re.match(r"^data:(image/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$", src, re.IGNORECASE)
+        if m_data:
+            mime = m_data.group(1).lower()
+            try:
+                raw_bytes = base64.b64decode(m_data.group(2), validate=True)
+            except Exception:
+                return src
+            if not raw_bytes or len(raw_bytes) > MAX_IMPORT_IMAGE_BYTES:
+                return src
+            ext = ext_map.get(mime, "png")
+            fname = f"{hashlib.sha256(raw_bytes).hexdigest()[:24]}.{ext}"
+            fpath = os.path.join(_images_dir(), fname)
+            if not os.path.isfile(fpath):
+                with open(fpath, "wb") as f:
+                    f.write(raw_bytes)
+            return f"/api/v1/import-images/{fname}"
+
+        if src.startswith("http://") or src.startswith("https://"):
+            try:
+                req = urllib.request.Request(
+                    src,
+                    headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+                )
+                with urllib.request.urlopen(req, timeout=6) as resp:
+                    ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                    raw_bytes = resp.read(MAX_IMPORT_IMAGE_BYTES + 1)
+                if not raw_bytes or len(raw_bytes) > MAX_IMPORT_IMAGE_BYTES:
+                    return src
+                if ctype and not ctype.startswith("image/"):
+                    return src
+                ext = ext_map.get(ctype)
+                if not ext:
+                    url_ext = os.path.splitext(urllib.parse.urlparse(src).path)[1].lower().lstrip(".")
+                    ext = url_ext if url_ext in {"png", "jpg", "jpeg", "webp", "gif"} else "jpg"
+                fname = f"{hashlib.sha256(raw_bytes).hexdigest()[:24]}.{ext}"
+                fpath = os.path.join(_images_dir(), fname)
+                if not os.path.isfile(fpath):
+                    with open(fpath, "wb") as f:
+                        f.write(raw_bytes)
+                return f"/api/v1/import-images/{fname}"
+            except Exception:
+                return src
+        return src
+
+    def _cache_markdown_images(md_text: str) -> str:
+        def _repl(match):
+            alt, url = match.group(1), match.group(2).strip()
+            cached = _cache_single_image(url)
+            return f"![{alt}]({cached})"
+        return re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", _repl, md_text)
 
     def _cleanup_expired_pending() -> None:
         pending_dir = _pending_dir()
@@ -648,6 +719,7 @@ def register_import_bridge(app, *, get_data_dir, read_config, write_config, file
                 md_content = raw_md or raw_text
             if not md_content:
                 return jsonify({"error": f"Phản hồi thứ {idx} có nội dung rỗng."}), 400
+            md_content = _cache_markdown_images(md_content)
 
             resp_id = str(item.get("response_id", f"r{idx:03d}")).strip()[:80] or f"r{idx:03d}"
             position = item.get("position")
@@ -814,5 +886,11 @@ def register_import_bridge(app, *, get_data_dir, read_config, write_config, file
                 return jsonify({"error": "Không tìm thấy phiên import đang chờ."}), 404
             os.remove(pending_path)
         return jsonify({"import_id": import_id, "status": "cancelled"}), 200
+
+    @bp.route("/api/v1/import-images/<filename>", methods=["GET"])
+    def v1_get_import_image(filename: str):
+        if not re.match(r"^[a-f0-9]{16,64}\.(?:png|jpg|jpeg|webp|gif)$", filename):
+            return jsonify({"error": "Tên ảnh không hợp lệ."}), 400
+        return send_from_directory(_images_dir(), filename)
 
     app.register_blueprint(bp)

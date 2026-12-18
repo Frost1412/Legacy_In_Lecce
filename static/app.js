@@ -706,6 +706,20 @@
       return `\u0000MATH${idx}\u0000`;
     });
 
+    text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
+      const cleanUrl = url.trim();
+      const isSafe =
+        /^(https?:\/\/|\/api\/v1\/import-images\/)/i.test(cleanUrl) ||
+        /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(cleanUrl);
+      if (!isSafe) return "";
+      const cleanAlt = (alt || "").trim();
+      const caption =
+        cleanAlt && cleanAlt.toLowerCase() !== "image"
+          ? `<figcaption class="codex-md-figcaption">${cleanAlt}</figcaption>`
+          : "";
+      return `<figure class="codex-md-figure"><img class="codex-md-image" src="${cleanUrl}" alt="${cleanAlt || "Hình minh họa"}" loading="lazy" />${caption}</figure>`;
+    });
+
     text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
       const cleanUrl = url.trim();
       if (/^(https?:\/\/|\/|#)/i.test(cleanUrl)) {

@@ -268,6 +268,35 @@ class GeminiImportBridgeTests(unittest.TestCase):
         self.assertEqual(session["conversation"]["url"], jump_url)
         self.assertEqual(session["conversation"]["prompt_text"], "Giải thích numpy")
 
+    def test_import_caches_data_images_and_serves_them(self):
+        token = self._pair_extension()
+        tiny_png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        html_with_img = f'<figure><img src="data:image/png;base64,{tiny_png_b64}" alt="Carbonara"><figcaption>Món Ý</figcaption></figure>'
+        resp = self.client.post(
+            "/api/v1/imports",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "schema_version": 1,
+                "source": "gemini",
+                "mode": "single",
+                "title": "Món ăn Ý",
+                "responses": [{"html": html_with_img}],
+            },
+        )
+        self.assertEqual(resp.status_code, 201)
+        import_id = resp.get_json()["import_id"]
+        session = self.client.get(f"/api/v1/imports/{import_id}").get_json()
+        md = session["combined_markdown"]
+        self.assertIn("![Carbonara](/api/v1/import-images/", md)
+        self.assertIn("*Món Ý*", md)
+
+        import re
+        m = re.search(r"/api/v1/import-images/([a-f0-9]+\.png)", md)
+        self.assertIsNotNone(m)
+        img_resp = self.client.get(f"/api/v1/import-images/{m.group(1)}")
+        self.assertEqual(img_resp.status_code, 200)
+        img_resp.close()
+
 
 if __name__ == "__main__":
     unittest.main()
