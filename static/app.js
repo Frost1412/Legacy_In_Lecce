@@ -268,6 +268,7 @@
     materialLibraryQuery: "",
     pendingImportId: null,
     pendingImportMeta: null,
+    importContentEdited: false,
   };
 
   function typesetMath(container) {
@@ -3802,6 +3803,9 @@ ${content}${notesPart}`;
       el.inputContent.value = (restored && typeof restored.content === "string")
         ? restored.content
         : (importSession.combined_markdown || "");
+      state.importContentEdited = Boolean(
+        restored && typeof restored.content === "string" && restored.content !== (importSession.combined_markdown || "")
+      );
       el.inputNotes.value = (restored && typeof restored.notes === "string")
         ? restored.notes
         : "";
@@ -4058,6 +4062,18 @@ ${content}${notesPart}`;
     }
 
     const isCreate = state.mode === "create";
+    if (isCreate && state.pendingImportId) {
+      payload.import_id = state.pendingImportId;
+      const fullImported = state.pendingImportMeta && state.pendingImportMeta.combined_markdown;
+      if (
+        !state.importContentEdited &&
+        typeof fullImported === "string" &&
+        fullImported.length > payload.content.length &&
+        fullImported.startsWith(payload.content)
+      ) {
+        payload.content = fullImported;
+      }
+    }
     const url = isCreate ? "/api/lessons" : `/api/lessons/${encodeURIComponent(state.selectedId)}`;
     const method = isCreate ? "POST" : "PUT";
 
@@ -5055,6 +5071,9 @@ ${content}${notesPart}`;
     [el.inputTitle, el.inputGeminiUrl, el.inputGeminiAnchor, el.inputContent, el.inputNotes].forEach((input) => {
       input.addEventListener("input", () => {
         state.isDirty = true;
+        if (input === el.inputContent) {
+          state.importContentEdited = true;
+        }
         saveImportDraftIfPending();
       });
     });

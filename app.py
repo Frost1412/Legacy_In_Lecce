@@ -760,17 +760,35 @@ def create_lesson():
     tags = [allowed[t.lower()] for t in raw_tags if t.lower() in allowed]
     if not tags:
         return jsonify({"error": "Vui lòng chọn ít nhất 1 môn học đã tạo."}), 400
+    content_val = str(payload.get("content", ""))
+    import_id = str(payload.get("import_id", "")).strip()
+    if import_id and re.match(r"^[A-Za-z0-9_-]{8,64}$", import_id):
+        pending_import_path = os.path.join(DATA_DIR, "gemini_imports", "pending", f"{import_id}.json")
+        if os.path.isfile(pending_import_path):
+            try:
+                with open(pending_import_path, "r", encoding="utf-8") as imp_f:
+                    imp_doc = json.load(imp_f)
+                full_md = str(imp_doc.get("combined_markdown", ""))
+                if (
+                    len(content_val) == 1024
+                    and len(full_md) > 1024
+                    and full_md.startswith(content_val)
+                ):
+                    content_val = full_md
+            except (OSError, ValueError, TypeError):
+                pass
+
     new_lesson = {
         "id": uuid.uuid4().hex[:12],
         "title": title,
         "tags": tags,
         "gemini_url": str(payload.get("gemini_url", "")).strip(),
         "gemini_anchor": str(payload.get("gemini_anchor", "")).strip(),
-        "content": str(payload.get("content", "")),
+        "content": content_val,
         "notes": str(payload.get("notes", "")),
         "attachments": [],
         "chat_history": [],
-        "study_sections": _merge_study_sections([], str(payload.get("content", ""))),
+        "study_sections": _merge_study_sections([], content_val),
         "file_lesson": False,
         "completed": bool(payload.get("completed", False)),
         "pinned": bool(payload.get("pinned", False)),
