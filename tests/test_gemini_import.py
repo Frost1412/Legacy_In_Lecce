@@ -228,5 +228,21 @@ class GeminiImportBridgeTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/v1/imports/{created2['import_id']}").status_code, 404)
 
 
+    def test_html_list_items_with_inner_paragraphs_stay_inline(self):
+        gemini_html = (
+            '<h3>0. Bản đồ 5 thì trên trục thời gian</h3>'
+            '<ul>'
+            '  <li>\n    <p><strong>Imperfetto:</strong> Khung nền quá khứ.</p>\n  </li>'
+            '  <li><p><strong>Passato prossimo:</strong> Sự kiện dứt điểm.</p></li>'
+            '</ul>'
+            '<blockquote>\n  <p>Ghi chú quan trọng.</p>\n</blockquote>'
+        )
+        md = import_bridge.html_to_codex_markdown(import_bridge.sanitize_import_html(gemini_html))
+        self.assertIn("- **Imperfetto:** Khung nền quá khứ.", md)
+        self.assertIn("- **Passato prossimo:** Sự kiện dứt điểm.", md)
+        self.assertNotIn("-\n", md)
+        self.assertIn("> Ghi chú quan trọng.", md)
+
+
 if __name__ == "__main__":
     unittest.main()
