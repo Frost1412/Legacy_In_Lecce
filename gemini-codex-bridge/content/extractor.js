@@ -49,6 +49,50 @@
       .forEach((el) => el.remove());
   }
 
+  function resolveImagesInClone(liveRegion, clone) {
+    const liveImgs = Array.from(liveRegion.querySelectorAll("img"));
+    const cloneImgs = Array.from(clone.querySelectorAll("img"));
+    cloneImgs.forEach((clonedImg, idx) => {
+      const liveImg = liveImgs[idx];
+      if (!liveImg) return;
+      if (liveImg.closest(".codex-bridge-actions, message-actions, mat-icon")) {
+        clonedImg.remove();
+        return;
+      }
+      const w = liveImg.naturalWidth || liveImg.width || 0;
+      const h = liveImg.naturalHeight || liveImg.height || 0;
+      if (w > 0 && h > 0 && w < 32 && h < 32) {
+        clonedImg.remove();
+        return;
+      }
+      let src = (liveImg.currentSrc || liveImg.getAttribute("src") || liveImg.getAttribute("data-src") || "").trim();
+      if (src.startsWith("blob:") && liveImg.complete && liveImg.naturalWidth > 0) {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = liveImg.naturalWidth;
+          canvas.height = liveImg.naturalHeight;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(liveImg, 0, 0);
+          src = canvas.toDataURL("image/png");
+        } catch {
+          // Cross-origin tainted canvas; keep src or remove
+        }
+      }
+      if (!src || src.startsWith("blob:")) {
+        clonedImg.remove();
+        return;
+      }
+      clonedImg.setAttribute("src", src);
+
+      // Gemini wraps clickable content images inside <button> for lightbox preview;
+      // lift the <img> out before stripUiElements() removes <button> elements.
+      const btnParent = clonedImg.closest("button");
+      if (btnParent && btnParent.parentNode) {
+        btnParent.parentNode.insertBefore(clonedImg, btnParent);
+      }
+    });
+  }
+
   function extractResponse(container, index = 0) {
     const region = ADAPTER.getContentRegion(container);
     if (!region) {
@@ -56,6 +100,7 @@
     }
 
     const clone = region.cloneNode(true);
+    resolveImagesInClone(region, clone);
     cleanCodeBlocksInClone(clone);
     restoreLatexInClone(clone);
     stripUiElements(clone);
