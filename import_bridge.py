@@ -180,10 +180,13 @@ class _HTMLToMarkdownParser(HTMLParser):
         self._pre_buf: list[str] = []
         self._in_code_inline = False
         self._list_stack: list[tuple[str, int]] = []
+        self._li_depth = 0
+        self._li_at_start = False
         self._in_link = False
         self._link_href = ""
         self._link_text: list[str] = []
         self._in_blockquote = False
+        self._bq_at_start = False
         self._in_table = False
         self._table_rows: list[list[str]] = []
         self._current_row: list[str] = []
@@ -229,6 +232,17 @@ class _HTMLToMarkdownParser(HTMLParser):
             if self._in_cell:
                 if self._cell_buf:
                     self._cell_buf.append(" ")
+            elif self._li_depth > 0:
+                if self._li_at_start:
+                    self._li_at_start = False
+                else:
+                    indent = "  " * max(1, len(self._list_stack))
+                    self._emit(f"\n{indent}")
+            elif self._in_blockquote:
+                if self._bq_at_start:
+                    self._bq_at_start = False
+                else:
+                    self._emit("\n> ")
             else:
                 self._emit("\n\n")
         elif tag == "br":
@@ -236,23 +250,34 @@ class _HTMLToMarkdownParser(HTMLParser):
         elif tag == "hr":
             self._emit("\n\n---\n\n")
         elif tag in {"strong", "b"}:
+            self._li_at_start = False
+            self._bq_at_start = False
             self._emit("**")
         elif tag in {"em", "i"}:
+            self._li_at_start = False
+            self._bq_at_start = False
             self._emit("*")
         elif tag in {"s", "del"}:
+            self._li_at_start = False
+            self._bq_at_start = False
             self._emit("~~")
         elif tag == "blockquote":
             self._in_blockquote = True
+            self._bq_at_start = True
             self._emit("\n\n> ")
         elif tag == "ul":
+            self._li_at_start = False
             self._list_stack.append(("ul", 0))
             if len(self._list_stack) == 1:
                 self._emit("\n")
         elif tag == "ol":
+            self._li_at_start = False
             self._list_stack.append(("ol", 0))
             if len(self._list_stack) == 1:
                 self._emit("\n")
         elif tag == "li":
+            self._li_depth += 1
+            self._li_at_start = True
             indent = "  " * max(0, len(self._list_stack) - 1)
             if self._list_stack:
                 kind, count = self._list_stack[-1]
@@ -303,7 +328,12 @@ class _HTMLToMarkdownParser(HTMLParser):
         if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
             self._emit("\n\n")
         elif tag == "p" and not self._in_cell:
-            self._emit("\n\n")
+            if self._li_depth == 0 and not self._in_blockquote:
+                self._emit("\n\n")
+        elif tag == "li":
+            if self._li_depth > 0:
+                self._li_depth -= 1
+            self._li_at_start = False
         elif tag in {"strong", "b"}:
             self._emit("**")
         elif tag in {"em", "i"}:
@@ -312,6 +342,7 @@ class _HTMLToMarkdownParser(HTMLParser):
             self._emit("~~")
         elif tag == "blockquote":
             self._in_blockquote = False
+            self._bq_at_start = False
             self._emit("\n\n")
         elif tag in {"ul", "ol"}:
             if self._list_stack:
@@ -351,6 +382,16 @@ class _HTMLToMarkdownParser(HTMLParser):
         if self._in_pre:
             self._pre_buf.append(data)
             return
+        if self._li_at_start:
+            data = data.lstrip()
+            if not data:
+                return
+            self._li_at_start = False
+        if self._bq_at_start:
+            data = data.lstrip()
+            if not data:
+                return
+            self._bq_at_start = False
         if self._in_blockquote and "\n" in data:
             data = data.replace("\n", "\n> ")
         self._emit(data)
