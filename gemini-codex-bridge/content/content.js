@@ -192,8 +192,103 @@
     }
   });
 
+  let jumpTimer = null;
+
+  function parsePromptSnippetFromHash() {
+    const hash = window.location.hash || "";
+    if (!hash.includes("codex_prompt=")) return "";
+    const raw = hash.replace(/^#/, "");
+    const params = new URLSearchParams(raw);
+    return (params.get("codex_prompt") || "").trim();
+  }
+
+  function applyMetaphorHighlight(promptEl) {
+    const bubble = ADAPTER.getPromptBubbleElement(promptEl);
+    if (!bubble) return;
+    bubble.classList.remove("codex-metaphor-highlight");
+    void bubble.offsetWidth;
+    bubble.classList.add("codex-metaphor-highlight");
+
+    let pin = bubble.querySelector(".codex-metaphor-pin");
+    if (!pin) {
+      pin = document.createElement("span");
+      pin.className = "codex-metaphor-pin";
+      pin.innerHTML = '<span class="codex-pin-star">✦</span><span>NGUỒN CODEX REGIA</span><span class="codex-pin-star">✦</span>';
+      bubble.appendChild(pin);
+    }
+
+    setTimeout(() => {
+      bubble.classList.remove("codex-metaphor-highlight");
+      if (pin && pin.parentNode) pin.remove();
+    }, 5200);
+  }
+
+  function scrollPromptIntoCenter(promptEl, smooth = true) {
+    const bubble = ADAPTER.getPromptBubbleElement(promptEl) || promptEl;
+    bubble.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" });
+  }
+
+  function handleJumpToPromptFromHash() {
+    const snippet = parsePromptSnippetFromHash();
+    if (!snippet) return;
+    if (jumpTimer) clearInterval(jumpTimer);
+
+    let attempts = 0;
+    const maxAttempts = 40; // ~16s while Gemini hydrates conversation
+    let foundOnce = false;
+
+    const finishJump = (targetEl) => {
+      if (jumpTimer) {
+        clearInterval(jumpTimer);
+        jumpTimer = null;
+      }
+      scrollPromptIntoCenter(targetEl, true);
+      applyMetaphorHighlight(targetEl);
+      showToast("✦ Đã nhảy tới câu prompt nguồn!");
+
+      // Gemini's SPA often auto-scrolls back to the bottom after hydration;
+      // re-check and lock onto the prompt if it drifted out of view.
+      [450, 1100, 1900, 2800].forEach((delay, idx, arr) => {
+        setTimeout(() => {
+          const el = ADAPTER.findPromptElementBySnippet(snippet) || targetEl;
+          if (!el || !el.isConnected) return;
+          const bubble = ADAPTER.getPromptBubbleElement(el) || el;
+          const rect = bubble.getBoundingClientRect();
+          if (rect.top < 70 || rect.bottom > window.innerHeight - 60) {
+            scrollPromptIntoCenter(el, idx === 0);
+          }
+          if (idx === arr.length - 1 && window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", window.location.href.split("#")[0]);
+          }
+        }, delay);
+      });
+    };
+
+    const tryJump = () => {
+      attempts += 1;
+      const targetEl = ADAPTER.findPromptElementBySnippet(snippet);
+      if (targetEl && !foundOnce) {
+        foundOnce = true;
+        finishJump(targetEl);
+        return true;
+      }
+      if (attempts >= maxAttempts) {
+        clearInterval(jumpTimer);
+        jumpTimer = null;
+      }
+      return false;
+    };
+
+    if (!tryJump()) {
+      jumpTimer = setInterval(tryJump, 400);
+    }
+  }
+
+  window.addEventListener("hashchange", handleJumpToPromptFromHash);
+
   syncCollectionState();
   scanResponses();
+  handleJumpToPromptFromHash();
   OBSERVER.createObserver(scanResponses);
   setInterval(scanResponses, 1500);
 })(typeof globalThis !== "undefined" ? globalThis : self);

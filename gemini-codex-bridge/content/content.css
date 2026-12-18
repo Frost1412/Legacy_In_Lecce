@@ -96,3 +96,118 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+@keyframes codexMetaphorAura {
+  0% {
+    box-shadow:
+      0 0 0 1.5px rgba(240, 198, 96, 0.95),
+      0 0 22px rgba(218, 165, 32, 0.45),
+      0 0 44px rgba(176, 36, 56, 0.22),
+      inset 0 0 18px rgba(240, 198, 96, 0.16);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(255, 228, 148, 1),
+      0 0 34px rgba(235, 184, 58, 0.68),
+      0 0 60px rgba(186, 40, 62, 0.34),
+      inset 0 0 26px rgba(240, 198, 96, 0.26);
+  }
+  100% {
+    box-shadow:
+      0 0 0 1.5px rgba(240, 198, 96, 0.95),
+      0 0 22px rgba(218, 165, 32, 0.45),
+      0 0 44px rgba(176, 36, 56, 0.22),
+      inset 0 0 18px rgba(240, 198, 96, 0.16);
+  }
+}
+
+@keyframes codexMetaphorSweep {
+  0% {
+    transform: translateX(-130%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(230%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes codexPinAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.codex-metaphor-highlight {
+  position: relative !important;
+  overflow: visible !important;
+  border: 1.5px solid rgba(245, 206, 108, 0.92) !important;
+  background-image: linear-gradient(
+    130deg,
+    rgba(218, 165, 32, 0.16) 0%,
+    rgba(166, 32, 52, 0.12) 52%,
+    rgba(28, 52, 102, 0.16) 100%
+  ) !important;
+  animation: codexMetaphorAura 1.9s ease-in-out infinite !important;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease !important;
+}
+
+.codex-metaphor-highlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    rgba(255, 236, 173, 0.34) 48%,
+    rgba(255, 250, 224, 0.5) 50%,
+    rgba(255, 236, 173, 0.25) 52%,
+    transparent 72%
+  );
+  background-size: 200% 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  animation: codexMetaphorSweep 2.1s cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+
+.codex-metaphor-pin {
+  position: absolute;
+  bottom: -12px;
+  right: 16px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  background: linear-gradient(135deg, #091022 0%, #17264b 60%, #4b1525 100%);
+  color: #fce49c;
+  border: 1px solid rgba(240, 198, 96, 0.92);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.55),
+    0 0 14px rgba(218, 165, 32, 0.4);
+  pointer-events: none;
+  animation: codexPinAppear 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.codex-pin-star {
+  color: #ffdf80;
+  font-size: 11px;
+}
