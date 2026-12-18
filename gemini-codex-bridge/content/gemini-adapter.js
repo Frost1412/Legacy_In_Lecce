@@ -106,12 +106,95 @@
     return id;
   }
 
-  function getConversationMetadata() {
+  const USER_PROMPT_SELECTORS = [
+    "user-query",
+    "[data-message-author-role='user']",
+    ".user-query-container",
+  ];
+
+  function normalizeText(str) {
+    return (str || "").replace(/\s+/g, " ").trim();
+  }
+
+  function getPrecedingPromptText(container) {
+    if (!container) return "";
+    const turn = container.closest(".conversation-container, [data-test-id='conversation-turn']");
+    if (turn) {
+      for (const sel of USER_PROMPT_SELECTORS) {
+        const promptEl = turn.querySelector(sel);
+        if (promptEl) {
+          const text = normalizeText(promptEl.textContent);
+          if (text) return text.slice(0, 160);
+        }
+      }
+    }
+    const allPrompts = Array.from(document.querySelectorAll(USER_PROMPT_SELECTORS.join(", ")));
+    let bestPrompt = null;
+    for (const p of allPrompts) {
+      if (p.compareDocumentPosition(container) & Node.DOCUMENT_POSITION_FOLLOWING) {
+        bestPrompt = p;
+      }
+    }
+    if (!bestPrompt) return "";
+    return normalizeText(bestPrompt.textContent).slice(0, 160);
+  }
+
+  function findPromptElementBySnippet(snippet) {
+    const target = normalizeText(snippet);
+    if (!target) return null;
+    const shortTarget = target.slice(0, 60);
+    const allPrompts = Array.from(document.querySelectorAll(USER_PROMPT_SELECTORS.join(", ")));
+    for (const p of allPrompts) {
+      const text = normalizeText(p.textContent);
+      if (text && (text.includes(target) || (shortTarget.length >= 12 && text.includes(shortTarget)))) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  function getConversationMetadata(container = null) {
     const rawTitle = (document.title || "").replace(/\s*[-|–]\s*Gemini\s*$/i, "").trim();
+    const baseUrl = window.location.href.split("#")[0];
+    const promptText = getPrecedingPromptText(container);
+    const conversationUrl = promptText
+      ? `${baseUrl}#codex_prompt=${encodeURIComponent(promptText)}`
+      : baseUrl;
     return {
-      conversation_url: window.location.href,
+      conversation_url: conversationUrl,
       conversation_title: rawTitle || "Gemini Conversation",
+      prompt_text: promptText,
     };
+  }
+
+  function getPromptBubbleElement(promptEl) {
+    if (!promptEl) return null;
+    const explicit = promptEl.querySelector(
+      ".user-query-bubble-with-background, [data-test-id='user-query-bubble']"
+    );
+    if (explicit) return explicit;
+
+    // Walk up from the inner text container to find the tight rounded pill bubble
+    const textSeed = promptEl.querySelector(".query-text, .query-text-line, p, span");
+    let cur = textSeed ? textSeed.parentElement : null;
+    while (cur && cur !== promptEl) {
+      const style = window.getComputedStyle(cur);
+      const bg = style.backgroundColor || "";
+      const radius = parseFloat(style.borderTopLeftRadius || "0");
+      if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent" && radius >= 8) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+
+    // Fallback: pick the tightest child inside .user-query-container
+    const container = promptEl.querySelector(".user-query-container") || promptEl;
+    const promptWidth = promptEl.getBoundingClientRect().width;
+    const candidates = Array.from(container.children).filter((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.width > 20 && rect.height > 16 && rect.width < promptWidth * 0.94;
+    });
+    return candidates[0] || container;
   }
 
   ns.ADAPTER = {
@@ -121,5 +204,8 @@
     isStreaming,
     getStableResponseId,
     getConversationMetadata,
+    getPrecedingPromptText,
+    findPromptElementBySnippet,
+    getPromptBubbleElement,
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);

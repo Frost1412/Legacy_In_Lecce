@@ -3798,7 +3798,7 @@ ${content}${notesPart}`;
         : ((importSession.conversation && importSession.conversation.url) || state.defaultGeminiUrl || "");
       el.inputGeminiAnchor.value = (restored && typeof restored.gemini_anchor === "string")
         ? restored.gemini_anchor
-        : ((importSession.conversation && importSession.conversation.title) || "");
+        : ((importSession.conversation && (importSession.conversation.prompt_text || importSession.conversation.title)) || "");
       el.inputContent.value = (restored && typeof restored.content === "string")
         ? restored.content
         : (importSession.combined_markdown || "");

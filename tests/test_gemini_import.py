@@ -243,6 +243,31 @@ class GeminiImportBridgeTests(unittest.TestCase):
         self.assertNotIn("-\n", md)
         self.assertIn("> Ghi chú quan trọng.", md)
 
+    def test_conversation_prompt_anchor_url_and_prompt_text_preserved(self):
+        token = self._pair_extension()
+        jump_url = "https://gemini.google.com/app/947636edf08e9ac6#codex_prompt=Gi%E1%BA%A3i%20th%C3%ADch%20numpy"
+        resp = self.client.post(
+            "/api/v1/imports",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "schema_version": 1,
+                "source": "gemini",
+                "mode": "single",
+                "title": "Numpy Python",
+                "responses": [{"html": "<p>Nội dung Numpy</p>"}],
+                "conversation": {
+                    "url": jump_url,
+                    "title": "Học Data Science",
+                    "prompt_text": "Giải thích numpy",
+                },
+            },
+        )
+        self.assertEqual(resp.status_code, 201)
+        import_id = resp.get_json()["import_id"]
+        session = self.client.get(f"/api/v1/imports/{import_id}").get_json()
+        self.assertEqual(session["conversation"]["url"], jump_url)
+        self.assertEqual(session["conversation"]["prompt_text"], "Giải thích numpy")
+
 
 if __name__ == "__main__":
     unittest.main()

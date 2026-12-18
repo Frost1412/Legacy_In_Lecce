@@ -67,7 +67,7 @@
     }
 
     const responseId = ADAPTER.getStableResponseId(container, index);
-    const meta = ADAPTER.getConversationMetadata();
+    const meta = ADAPTER.getConversationMetadata(container);
     const title = UTILS.deriveTitleFromContent(text, meta.conversation_title || "Bài học từ Gemini");
 
     return {
@@ -82,6 +82,7 @@
       metadata: {
         conversation_url: meta.conversation_url,
         conversation_title: meta.conversation_title,
+        prompt_text: meta.prompt_text || "",
         captured_at: new Date().toISOString(),
         position: index + 1,
       },

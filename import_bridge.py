@@ -672,6 +672,7 @@ def register_import_bridge(app, *, get_data_dir, read_config, write_config, file
         if conv_url and not _is_safe_url(conv_url):
             conv_url = ""
         conv_title = str(conv.get("title", "")).strip()[:200]
+        prompt_text = str(conv.get("prompt_text", "")).strip()[:200]
 
         now_dt = _utc_now()
         exp_dt = now_dt + timedelta(seconds=IMPORT_SESSION_TTL_SECONDS)
@@ -689,6 +690,7 @@ def register_import_bridge(app, *, get_data_dir, read_config, write_config, file
             "conversation": {
                 "url": conv_url,
                 "title": conv_title,
+                "prompt_text": prompt_text,
             },
             "subject_id": None,
             "lesson_id": None,

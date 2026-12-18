@@ -94,6 +94,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           conversation: {
             url: item.metadata?.conversation_url || "",
             title: item.metadata?.conversation_title || "",
+            prompt_text: item.metadata?.prompt_text || "",
           },
         });
         const idemKey = message.idempotencyKey || UTILS.createIdempotencyKey("quick");
@@ -163,6 +164,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           conversation: {
             url: firstMeta.conversation_url || "",
             title: firstMeta.conversation_title || "",
+            prompt_text: firstMeta.prompt_text || "",
           },
         });
         const idemKey = message.idempotencyKey || UTILS.createIdempotencyKey("coll");
