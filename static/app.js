@@ -2835,6 +2835,7 @@ ${content}${notesPart}`;
     const questions = lesson.lesson_quiz.questions || [];
     const answers = state.lessonQuizDraftAnswers || {};
     const score = questions.reduce((acc, q) => acc + (answers[q.id] === q.correct_index ? 1 : 0), 0);
+    renderFolioBreadcrumb(lesson);
     showToast(`Đã chấm điểm: ${score}/${questions.length} câu đúng!`);
     requestAnimationFrame(() => {
       el.lessonQuizSection?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2850,6 +2851,9 @@ ${content}${notesPart}`;
       if (response.ok && data.lesson) {
         const idx = state.lessons.findIndex((item) => item.id === lesson.id);
         if (idx >= 0) state.lessons[idx] = data.lesson;
+        if (state.selectedId === data.lesson.id) {
+          renderFolioBreadcrumb(data.lesson);
+        }
       }
     } catch {
       // Grading already shown locally
