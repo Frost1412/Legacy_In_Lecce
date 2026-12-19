@@ -6941,3 +6941,613 @@ body {
   font-style: italic;
   color: var(--text-secondary);
 }
+
+/* ==========================================================================
+   METAPHOR: REFANTAZIO × ROYAL SOVEREIGN EDITION
+   High-contrast heraldic geometry, stained-glass chiaroscuro,
+   burnished brass filigree, crimson wax-seal accents & serif gravitas.
+   ========================================================================== */
+
+:root {
+  --bg-app: #f4eee1;
+  --bg-surface: #fbf7ee;
+  --bg-sidebar: #ebe2cf;
+  --bg-hover: #e1d4ba;
+  --bg-active: #e6d6b5;
+  --accent: #8f1f2a;
+  --accent-hover: #6d151e;
+  --accent-gold: #a77822;
+  --accent-gold-bright: #c99732;
+  --renaissance-blue: #1e3557;
+  --royal-ink: #16263f;
+  --imperial-red: #8f1f2a;
+  --metaphor-shadow: rgba(22, 38, 63, 0.16);
+  --metaphor-gold-line: rgba(167, 120, 34, 0.44);
+  --metaphor-crimson-glow: rgba(143, 31, 42, 0.12);
+}
+
+[data-theme="dark"] {
+  --bg-app: #090d16;
+  --bg-surface: #11192a;
+  --bg-sidebar: #0d1423;
+  --bg-hover: #1b2840;
+  --bg-active: #20314f;
+  --bg-notes: #17150f;
+  --border-notes: #6b5426;
+  --text-primary: #f3ead6;
+  --text-secondary: #d3c9b5;
+  --text-muted: #aba290;
+  --border-color: #2f3e58;
+  --accent: #e5be58;
+  --accent-hover: #f5d87e;
+  --accent-gold: #e5be58;
+  --accent-gold-bright: #f6dc8a;
+  --renaissance-blue: #284b7a;
+  --royal-ink: #1b3152;
+  --imperial-red: #c23b4b;
+  --metaphor-shadow: rgba(0, 0, 0, 0.56);
+  --metaphor-gold-line: rgba(229, 190, 88, 0.42);
+  --metaphor-crimson-glow: rgba(194, 59, 75, 0.16);
+}
+
+/* Global accessible royal focus ring */
+:is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+/* Cathedral chiaroscuro + faint stained-glass diagonal beam */
+body {
+  background-image:
+    radial-gradient(ellipse 72% 48% at 78% -6%, color-mix(in srgb, var(--renaissance-blue) 18%, transparent), transparent 60%),
+    radial-gradient(ellipse 46% 42% at 6% 96%, var(--metaphor-crimson-glow), transparent 68%),
+    linear-gradient(128deg, transparent 0 47.6%, var(--paper-grain) 48%, color-mix(in srgb, var(--accent-gold) 4%, transparent) 48.2%, transparent 48.6%);
+}
+
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 68% 45% at 76% -8%, rgba(40, 75, 122, 0.3), transparent 62%),
+    radial-gradient(ellipse 48% 42% at 8% 96%, rgba(194, 59, 75, 0.15), transparent 66%),
+    radial-gradient(circle 520px at 50% 42%, rgba(229, 190, 88, 0.045), transparent 72%),
+    linear-gradient(128deg, transparent 0 47.6%, rgba(229, 190, 88, 0.035) 48%, transparent 48.5%);
+}
+
+/* -------- Topbar: Royal Banner Header -------- */
+.topbar {
+  position: relative;
+  border-bottom: 1px solid var(--metaphor-gold-line);
+  background:
+    linear-gradient(100deg,
+      color-mix(in srgb, var(--imperial-red) 9%, var(--bg-surface)) 0%,
+      color-mix(in srgb, var(--royal-ink) 14%, var(--bg-surface)) 28%,
+      var(--bg-surface) 74%);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--accent-gold) 22%, transparent),
+    0 10px 30px rgba(4, 7, 14, 0.24);
+}
+
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg,
+    var(--imperial-red) 0%,
+    var(--accent-gold) 24%,
+    var(--accent-gold-bright) 50%,
+    var(--accent-gold) 76%,
+    var(--renaissance-blue) 100%);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.brand-name {
+  font-family: var(--font-crest);
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+
+.brand-sub {
+  font-family: var(--font-crest);
+  letter-spacing: 0.2em;
+  color: var(--accent-gold);
+}
+
+.topbar-date-badge {
+  border: 1px solid var(--metaphor-gold-line);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--royal-ink) 12%, var(--bg-surface)),
+    color-mix(in srgb, var(--accent-gold) 7%, var(--bg-surface)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 22%, transparent);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+.topbar-weekday {
+  font-family: var(--font-crest);
+  letter-spacing: 0.08em;
+}
+
+.focus-timer {
+  border-color: var(--metaphor-gold-line);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--royal-ink) 10%, var(--bg-sidebar)),
+    var(--bg-sidebar));
+}
+
+.timer-display {
+  font-family: var(--font-crest);
+  letter-spacing: 0.06em;
+}
+
+/* -------- Sidebar: Grimoire Spine -------- */
+.sidebar {
+  background:
+    linear-gradient(170deg,
+      color-mix(in srgb, var(--royal-ink) 15%, var(--bg-sidebar)) 0%,
+      var(--bg-sidebar) 46%,
+      color-mix(in srgb, var(--imperial-red) 5%, var(--bg-sidebar)) 100%);
+  border-right: 1px solid var(--metaphor-gold-line);
+  box-shadow:
+    inset -1px 0 0 color-mix(in srgb, var(--accent-gold) 18%, transparent),
+    inset -12px 0 28px rgba(5, 8, 16, 0.14),
+    8px 0 32px rgba(4, 7, 14, 0.22);
+}
+
+.sidebar-section-title {
+  font-family: var(--font-crest);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+/* Chamfered Royal Primary CTA */
+.btn-primary {
+  border: 1px solid color-mix(in srgb, var(--accent-gold-bright) 58%, transparent);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--accent) 92%, #fff 8%),
+    color-mix(in srgb, var(--accent) 82%, #000 18%));
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow:
+    3px 3px 0 color-mix(in srgb, var(--royal-ink) 40%, transparent),
+    inset 0 1px 0 rgba(255, 244, 206, 0.42);
+}
+
+[data-theme="dark"] .btn-primary {
+  color: #17120a;
+  background: linear-gradient(135deg, #f3d478 0%, #d9ad44 58%, #b88827 100%);
+  border-color: rgba(255, 236, 178, 0.72);
+  box-shadow:
+    3px 3px 0 rgba(194, 59, 75, 0.42),
+    0 4px 16px rgba(229, 190, 88, 0.26),
+    inset 0 1px 0 rgba(255, 250, 224, 0.75);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow:
+    4px 4px 0 color-mix(in srgb, var(--imperial-red) 48%, transparent),
+    0 8px 22px color-mix(in srgb, var(--accent-gold) 32%, transparent),
+    inset 0 1px 0 rgba(255, 248, 220, 0.65);
+}
+
+.btn-secondary {
+  border-color: color-mix(in srgb, var(--accent-gold) 34%, var(--border-color));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 12%, transparent);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+}
+
+/* Active sidebar items with diamond crest indicator */
+.tag-pill.active,
+.lesson-item.active {
+  position: relative;
+  border-color: var(--metaphor-gold-line);
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--imperial-red) 14%, var(--bg-active)) 0%,
+    color-mix(in srgb, var(--renaissance-blue) 18%, var(--bg-active)) 38%,
+    var(--bg-active) 100%);
+  box-shadow:
+    inset 3px 0 0 var(--accent-gold),
+    inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 22%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+.lesson-item.active::after {
+  content: "◆";
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 0.56rem;
+  color: var(--accent-gold);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.status-tab.active {
+  background: linear-gradient(135deg, var(--imperial-red), var(--royal-ink));
+  color: #fff6df;
+  box-shadow: inset 0 -2px 0 var(--accent-gold);
+}
+
+/* -------- Welcome Hall: Royal Palazzo & Metaphor Astrolabe -------- */
+.astrolabe-ring.outer {
+  border-color: color-mix(in srgb, var(--accent-gold) 22%, transparent);
+  animation: royalAstrolabeSpin 120s linear infinite;
+}
+
+.astrolabe-ring.inner {
+  border-color: color-mix(in srgb, var(--imperial-red) 18%, transparent);
+  animation: royalAstrolabeSpin 84s linear infinite reverse;
+}
+
+@keyframes royalAstrolabeSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.home-eyebrow {
+  font-family: var(--font-crest);
+  letter-spacing: 0.2em;
+  color: var(--accent-gold);
+}
+
+.home-masthead h1 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.home-focus-card {
+  position: relative;
+  border: 1px solid var(--metaphor-gold-line);
+  border-top: 3px solid var(--accent-gold);
+  background:
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--royal-ink) 16%, var(--bg-surface)) 0%,
+      var(--bg-surface) 64%,
+      color-mix(in srgb, var(--imperial-red) 8%, var(--bg-surface)) 100%);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  box-shadow:
+    6px 6px 0 var(--metaphor-shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 28%, transparent);
+}
+
+.home-focus-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(225deg, var(--accent-gold) 0%, var(--accent-gold) 50%, transparent 50%);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.home-focus-topline span:first-child {
+  font-family: var(--font-crest);
+  letter-spacing: 0.16em;
+  color: var(--accent-gold);
+}
+
+/* Painting gallery plaque */
+.palazzo-gallery-card {
+  border: 1px solid var(--metaphor-gold-line);
+  box-shadow:
+    6px 6px 0 var(--metaphor-shadow),
+    0 18px 40px rgba(4, 7, 14, 0.26);
+}
+
+.painting-plaque {
+  border-top: 1px solid var(--metaphor-gold-line);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--royal-ink) 10%, var(--bg-surface)),
+    var(--bg-surface));
+}
+
+.plaque-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* Study ledger angular action rows */
+.home-study-ledger {
+  border: 1px solid var(--metaphor-gold-line);
+  box-shadow: 5px 5px 0 var(--metaphor-shadow);
+}
+
+.home-section-kicker,
+.royal-report-ribbon,
+.folio-kicker,
+.file-study-eyebrow {
+  font-family: var(--font-crest);
+  letter-spacing: 0.16em;
+}
+
+.home-ledger-action {
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 26%, var(--border-color));
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms ease,
+              box-shadow 180ms ease;
+}
+
+.home-ledger-action:hover {
+  transform: translate(-2px, -2px);
+  border-color: var(--accent-gold);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent-gold) 30%, transparent);
+}
+
+.home-ledger-symbol {
+  font-family: var(--font-crest);
+  border: 1px solid var(--metaphor-gold-line);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
+  color: var(--accent-gold);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+/* Royal Report Panel (Metaphor Virtues / Status Sheet) */
+.royal-report-panel {
+  position: relative;
+  border: 1px solid var(--metaphor-gold-line);
+  border-top: 3px solid var(--accent-gold);
+  background:
+    radial-gradient(ellipse 60% 40% at 96% 0%, color-mix(in srgb, var(--imperial-red) 10%, transparent), transparent 65%),
+    linear-gradient(155deg,
+      color-mix(in srgb, var(--royal-ink) 12%, var(--bg-surface)),
+      var(--bg-surface) 70%);
+  box-shadow:
+    6px 6px 0 var(--metaphor-shadow),
+    inset 0 0 0 4px color-mix(in srgb, var(--accent-gold) 5%, transparent);
+}
+
+.royal-report-ribbon {
+  display: inline-block;
+  padding: 3px 14px 3px 10px;
+  color: #fff6df;
+  background: linear-gradient(90deg, var(--imperial-red), var(--royal-ink));
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  border: 0;
+}
+
+.royal-report-heading {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.royal-rank-badge {
+  font-family: var(--font-crest);
+  letter-spacing: 0.14em;
+  color: #fff6df;
+  background: linear-gradient(135deg, var(--royal-ink) 0%, #2a4673 55%, var(--imperial-red) 100%);
+  border: 1px solid var(--accent-gold);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  box-shadow:
+    4px 4px 0 color-mix(in srgb, var(--accent-gold) 36%, transparent);
+}
+
+.royal-stat-card {
+  border-color: color-mix(in srgb, var(--accent-gold) 28%, var(--border-color));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--accent-gold) 18%, transparent);
+}
+
+.royal-stat-card .stat-value {
+  font-family: var(--font-crest);
+  letter-spacing: 0.03em;
+}
+
+.exp-track {
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 32%, transparent);
+  background: color-mix(in srgb, var(--royal-ink) 16%, var(--bg-sidebar));
+}
+
+.exp-fill {
+  background: linear-gradient(90deg, var(--imperial-red), var(--accent-gold), var(--accent-gold-bright));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 45%, transparent);
+}
+
+/* -------- Reading View: Illuminated Codex Folio -------- */
+.lesson-view {
+  border: 1px solid var(--metaphor-gold-line);
+  background-image:
+    linear-gradient(to right, var(--accent-gold) 2px, transparent 2px),
+    linear-gradient(to bottom, var(--accent-gold) 2px, transparent 2px),
+    linear-gradient(to left, var(--accent-gold) 2px, transparent 2px),
+    linear-gradient(to bottom, var(--accent-gold) 2px, transparent 2px),
+    linear-gradient(to right, var(--accent-gold) 2px, transparent 2px),
+    linear-gradient(to top, var(--accent-gold) 2px, transparent 2px),
+    linear-gradient(to left, var(--accent-gold) 2px, transparent 2px),
+    linear-gradient(to top, var(--accent-gold) 2px, transparent 2px);
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  background-position:
+    top 8px left 8px, top 8px left 8px,
+    top 8px right 8px, top 8px right 8px,
+    bottom 8px left 8px, bottom 8px left 8px,
+    bottom 8px right 8px, bottom 8px right 8px;
+  box-shadow:
+    8px 8px 0 color-mix(in srgb, var(--royal-ink) 14%, transparent),
+    0 20px 50px rgba(4, 7, 14, 0.28),
+    inset 0 0 0 4px color-mix(in srgb, var(--accent-gold) 4.5%, transparent);
+}
+
+[data-theme="dark"] .lesson-view {
+  box-shadow:
+    8px 8px 0 rgba(0, 0, 0, 0.42),
+    0 22px 54px rgba(0, 0, 0, 0.52),
+    inset 0 0 0 4px rgba(229, 190, 88, 0.04);
+}
+
+.lesson-header {
+  position: relative;
+  padding-bottom: 18px;
+}
+
+.lesson-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Illuminated chapter headings inside lesson reading body */
+.markdown-body h2 {
+  position: relative;
+  padding-left: 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-gold) 28%, transparent);
+  padding-bottom: 6px;
+}
+
+.markdown-body h2::before {
+  content: "◆";
+  position: absolute;
+  left: 0;
+  top: 0.26em;
+  font-size: 0.62em;
+  color: var(--accent-gold);
+}
+
+.markdown-body h3 {
+  color: color-mix(in srgb, var(--accent-gold) 32%, var(--text-primary));
+}
+
+.markdown-body blockquote {
+  border-left: 3px solid var(--imperial-red);
+  box-shadow: inset 1px 0 0 var(--accent-gold);
+}
+
+[data-theme="dark"] .markdown-body blockquote {
+  border-left-color: var(--accent-gold);
+  box-shadow: inset 1px 0 0 rgba(194, 59, 75, 0.55);
+}
+
+/* Breadcrumb royal seal chips */
+.folio-breadcrumb {
+  border-color: var(--metaphor-gold-line);
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--royal-ink) 12%, var(--bg-surface)),
+    var(--bg-surface));
+}
+
+.folio-status-chip.folio-rank-chip {
+  font-family: var(--font-crest);
+  letter-spacing: 0.05em;
+  border-color: var(--accent-gold);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--accent-gold) 22%, transparent),
+    color-mix(in srgb, var(--imperial-red) 12%, transparent));
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  padding: 3px 12px;
+}
+
+/* -------- Quiz & File Study Arena -------- */
+.lesson-quiz-card,
+.file-study-panel {
+  border-top: 3px solid var(--accent-gold);
+  box-shadow: 5px 5px 0 var(--metaphor-shadow);
+}
+
+.lesson-quiz-header h2,
+.file-study-identification h2 {
+  font-family: var(--font-display);
+}
+
+.lesson-quiz-score-pill {
+  font-family: var(--font-crest);
+  letter-spacing: 0.08em;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  padding: 4px 14px;
+  border-radius: 0;
+}
+
+.lesson-quiz-item {
+  border-color: color-mix(in srgb, var(--accent-gold) 22%, var(--border-color));
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.lesson-quiz-item:hover {
+  border-color: var(--metaphor-gold-line);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent-gold) 14%, transparent);
+}
+
+.lesson-quiz-option-letter {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  width: 26px;
+  height: 26px;
+  font-family: var(--font-crest);
+  font-size: 0.72rem;
+  border: 1px solid var(--metaphor-gold-line);
+}
+
+.file-study-section-number {
+  font-family: var(--font-crest);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  border-radius: 0;
+  border: 1px solid var(--accent-gold);
+}
+
+/* Fix all 6 rank banner tiers for crisp Light Mode readability */
+[data-theme="light"] .lesson-quiz-result-banner.rank-3 {
+  border-color: rgba(16, 128, 92, 0.45);
+  background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.14), transparent 58%),
+              #f5fbf8;
+}
+
+[data-theme="light"] .lesson-quiz-result-banner.rank-4 {
+  border-color: rgba(30, 64, 140, 0.42);
+  background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.14), transparent 58%),
+              #f4f8ff;
+}
+
+[data-theme="light"] .lesson-quiz-result-banner.rank-5 {
+  border-color: rgba(167, 120, 34, 0.55);
+  background: radial-gradient(circle at top right, rgba(212, 175, 55, 0.18), transparent 58%),
+              #fffaf0;
+}
+
+[data-theme="light"] .lesson-quiz-result-banner.rank-6 {
+  border-color: rgba(143, 31, 42, 0.55);
+  background: radial-gradient(circle at top right, rgba(212, 175, 55, 0.24), transparent 60%),
+              linear-gradient(135deg, #fffaf0, #fdf2f3);
+}
+
+/* Harmonized Import Bridge banners */
+.import-review-banner {
+  border-radius: 2px;
+  border-left: 3px solid var(--imperial-red);
+  box-shadow: 4px 4px 0 var(--metaphor-shadow);
+}
+
+.import-review-badge {
+  font-family: var(--font-crest);
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  padding: 3px 12px;
+}
+
+.bridge-pairing-box {
+  border-radius: 2px;
+  border-color: var(--metaphor-gold-line);
+}
+
+/* Modal royal decree frame */
+.modal-card {
+  border-top: 3px solid var(--accent-gold);
+  box-shadow:
+    8px 8px 0 color-mix(in srgb, var(--royal-ink) 38%, transparent),
+    0 24px 60px rgba(0, 0, 0, 0.58);
+}
+
+.modal-header h2,
+.modal-card h2 {
+  font-family: var(--font-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astrolabe-ring.outer,
+  .astrolabe-ring.inner {
+    animation: none !important;
+  }
+}
