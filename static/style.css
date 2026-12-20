@@ -8071,10 +8071,11 @@ body {
    ========================================================================== */
 
 :root {
-  --font-display: "Playfair Display", "Literata", Georgia, serif;
+  --font-display: "Yeseva One", "Philosopher", Georgia, serif;
+  --font-heading: "Philosopher", "Literata", Georgia, serif;
   --font-crest: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-latin-crest: "Cinzel", "Playfair Display", Georgia, serif;
-  --font-serif: "Literata", "Playfair Display", Georgia, serif;
+  --font-latin-crest: "Cinzel", "Yeseva One", Georgia, serif;
+  --font-serif: "Literata", "Lora", Georgia, serif;
   --font-ui: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
 }
@@ -8133,31 +8134,142 @@ body {
   letter-spacing: 0.04em;
 }
 
-/* Vietnamese display headings: prevent stacked diacritic clipping */
+/* ==========================================================================
+   OPULENT ROYAL DISPLAY TITLES (Yeseva One + Philosopher)
+   Unmistakable Metaphor: ReFantazio × Baroque Renaissance grandeur with
+   full Vietnamese diacritic harmony & clean visual separation from body text.
+   ========================================================================== */
+
+/* Monumental Display Titles — Yeseva One */
 .home-masthead h1,
 .lesson-title,
 .royal-report-heading,
-.plaque-title,
 .lesson-quiz-header h2,
 .file-study-identification h2,
 .modal-header h2,
 .modal-card h2,
+.quiz-honor-rank-name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.28;
+}
+
+/* Sub-panel & Card Titles — Philosopher (flared fantasy-Renaissance strokes) */
+.plaque-title,
 .modal-card h3,
 .notes-header h2,
 .attachments-card h2,
 .study-sections-card h2,
 .gemini-card h2,
 .edit-view h2,
-.quiz-honor-rank-name {
-  font-family: var(--font-display);
-  letter-spacing: 0;
-  line-height: 1.32;
+.home-ledger-heading h2,
+.material-library-header h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.34;
+}
+
+/* Grand Lesson Masthead Banner */
+.lesson-header {
+  position: relative;
+  margin-top: 4px;
+  margin-bottom: 22px;
+  padding: 20px 24px 22px 26px;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 36%, transparent);
+  border-left: 4px solid var(--metaphor-crimson);
+  background:
+    radial-gradient(ellipse 64% 120% at 0% 0%, color-mix(in srgb, var(--metaphor-crimson) 14%, transparent), transparent 68%),
+    linear-gradient(108deg,
+      color-mix(in srgb, var(--royal-ink) 18%, var(--bg-surface)) 0%,
+      color-mix(in srgb, var(--accent-gold) 6%, var(--bg-surface)) 58%,
+      var(--bg-surface) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 28%, transparent),
+    0 10px 28px rgba(8, 12, 22, 0.16);
+}
+
+[data-theme="dark"] .lesson-header {
+  border-left-color: #d64556;
+  background:
+    radial-gradient(ellipse 58% 120% at 0% 0%, rgba(194, 59, 75, 0.2), transparent 68%),
+    radial-gradient(ellipse 46% 90% at 96% 100%, rgba(229, 190, 88, 0.12), transparent 70%),
+    linear-gradient(110deg, #1b253a 0%, #151e30 62%, #131b2b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 220, 138, 0.28),
+    0 12px 32px rgba(0, 0, 0, 0.34);
+}
+
+/* Filigree diamond ornament at top-right corner of Lesson Masthead */
+.lesson-header::before {
+  content: "✦";
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  font-size: 1rem;
+  color: var(--accent-gold);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* Tapered royal gold hairline rule below Lesson Masthead */
+.lesson-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg,
+    var(--metaphor-crimson) 0%,
+    var(--accent-gold) 32%,
+    var(--accent-gold-bright) 58%,
+    color-mix(in srgb, var(--accent-gold) 18%, transparent) 100%);
+  pointer-events: none;
 }
 
 .lesson-title {
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.005em;
+  margin: 0 0 14px;
+  font-size: clamp(2.05rem, 3.4vw, 2.9rem);
+  line-height: 1.24;
+  letter-spacing: 0.01em;
+  background: linear-gradient(135deg, #3c1117 0%, #7d1e28 52%, #9a6c16 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 28px;
+}
+
+[data-theme="dark"] .lesson-title {
+  background: linear-gradient(135deg, #fff6dc 0%, #f5d376 48%, #d49b34 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(229, 190, 88, 0.24));
+}
+
+/* Opulent Cover Masthead & Royal Report Title */
+.home-masthead h1 {
+  font-size: clamp(2.2rem, 4vw, 3.35rem);
+  line-height: 1.2;
+  background: linear-gradient(135deg, #381016 0%, #831f2a 55%, #a17118 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="dark"] .home-masthead h1 {
+  background: linear-gradient(135deg, #fff8e4 0%, #f6d77d 50%, #cf962e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 18px rgba(229, 190, 88, 0.24));
+}
+
+[data-theme="dark"] .royal-report-heading {
+  color: #f6dc8a;
+  text-shadow: 0 2px 14px rgba(229, 190, 88, 0.18);
 }
 
 /* Calm Reading Sanctuary: keep gilded spectacle on chrome, quiet focus inside lessons */
@@ -8221,21 +8333,99 @@ body {
   max-width: 74ch;
 }
 
+/* In-Lesson Headings: Philosopher + Metaphor Heraldic Accents */
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3,
 .markdown-body h4 {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-weight: 700;
-  line-height: 1.38;
-  letter-spacing: 0;
-  margin-top: 1.55em;
-  margin-bottom: 0.6em;
+  line-height: 1.36;
+  letter-spacing: 0.015em;
+  margin-top: 1.7em;
+  margin-bottom: 0.65em;
 }
 
-.markdown-body h2 {
-  border-bottom-color: color-mix(in srgb, var(--accent-gold) 24%, transparent);
+.markdown-body h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.75em;
+  color: var(--accent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-gold) 42%, transparent);
   padding-bottom: 8px;
+}
+
+/* Major chapter heading (h2) — slanted gilded banner + crimson diamond */
+.markdown-body h2 {
+  position: relative;
+  font-size: 1.48em;
+  padding: 8px 16px 9px 22px;
+  color: #6f1a23;
+  border-left: 3px solid var(--metaphor-crimson);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-gold) 38%, transparent);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent-gold) 14%, transparent) 0%,
+    color-mix(in srgb, var(--metaphor-crimson) 4%, transparent) 46%,
+    transparent 85%);
+}
+
+[data-theme="dark"] .markdown-body h2 {
+  color: #f4d378;
+  border-left-color: #d64556;
+  border-bottom-color: rgba(229, 190, 88, 0.32);
+  background: linear-gradient(90deg,
+    rgba(229, 190, 88, 0.13) 0%,
+    rgba(194, 59, 75, 0.06) 45%,
+    transparent 86%);
+  text-shadow: 0 1px 12px rgba(229, 190, 88, 0.14);
+}
+
+.markdown-body h2::before {
+  content: "◆";
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.52em;
+  color: var(--accent-gold);
+}
+
+/* Sub-section heading (h3 — e.g. "0. Bản đồ 5 thì trên trục thời gian") */
+.markdown-body h3 {
+  position: relative;
+  font-size: 1.26em;
+  padding: 4px 12px 6px 18px;
+  color: #1e3557;
+  border-left: 3px solid color-mix(in srgb, var(--accent-gold) 78%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-gold) 20%, transparent);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent-gold) 8%, transparent) 0%,
+    transparent 65%);
+}
+
+[data-theme="dark"] .markdown-body h3 {
+  color: #f2d98f;
+  border-left-color: var(--accent-gold);
+  border-bottom-color: rgba(229, 190, 88, 0.2);
+  background: linear-gradient(90deg,
+    rgba(229, 190, 88, 0.08) 0%,
+    transparent 68%);
+}
+
+.markdown-body h3::before {
+  content: "◇";
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  transform: translateY(-52%);
+  font-size: 0.56em;
+  color: var(--metaphor-crimson-bright);
+}
+
+.markdown-body h4 {
+  font-size: 1.1em;
+  color: var(--accent-gold);
+  font-style: italic;
 }
 
 .markdown-body p {
