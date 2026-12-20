@@ -7551,3 +7551,508 @@ body {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   METAPHOR: REFANTAZIO × ROYAL ARCANUM — COMPLETE UI COHESION PASS
+   Unifies EVERY screen (Topbar, Calendar Stamp, Sidebar, Cover, Reading,
+   Quiz Battle Menu, File Study, Edit Decree, Modals, Inputs, Toasts)
+   under one sharp, high-contrast heraldic design language.
+   ========================================================================== */
+
+:root {
+  --metaphor-surface-edge: rgba(22, 38, 63, 0.24);
+  --metaphor-crimson: #9e1b29;
+  --metaphor-crimson-bright: #c42838;
+  --metaphor-ink: #10192b;
+  --metaphor-hatch: rgba(22, 38, 63, 0.04);
+  --metaphor-cut-sm: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  --metaphor-cut-corner: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+
+[data-theme="dark"] {
+  --metaphor-surface-edge: rgba(229, 190, 88, 0.22);
+  --metaphor-crimson: #b92638;
+  --metaphor-crimson-bright: #e03c4e;
+  --metaphor-ink: #070b13;
+  --metaphor-hatch: rgba(229, 190, 88, 0.032);
+}
+
+/* 1. Engraved Manuscript & Poster Crosshatch Atmosphere */
+.reader-pane {
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 14px,
+      var(--metaphor-hatch) 14px 15px
+    ),
+    radial-gradient(ellipse 68% 42% at 50% 0%, color-mix(in srgb, var(--renaissance-blue) 18%, transparent), transparent 70%),
+    radial-gradient(circle 480px at 94% 92%, color-mix(in srgb, var(--metaphor-crimson) 11%, transparent), transparent 72%);
+}
+
+[data-theme="dark"] .reader-pane {
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 16px,
+      rgba(229, 190, 88, 0.022) 16px 17px
+    ),
+    radial-gradient(ellipse 68% 44% at 50% -4%, rgba(44, 82, 134, 0.26), transparent 68%),
+    radial-gradient(circle 520px at 92% 90%, rgba(185, 38, 56, 0.14), transparent 72%);
+}
+
+/* 2. Royal Calendar Stamp (Metaphor Signature Day/Date Block) */
+.topbar-date-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 10px;
+  border: 1px solid var(--accent-gold);
+  border-left: 4px solid var(--metaphor-crimson);
+  background: linear-gradient(125deg,
+    var(--metaphor-ink) 0%,
+    color-mix(in srgb, var(--royal-ink) 92%, #000) 68%,
+    color-mix(in srgb, var(--metaphor-crimson) 42%, var(--royal-ink)) 100%);
+  color: #f6eedc;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  box-shadow:
+    3px 3px 0 color-mix(in srgb, var(--accent-gold) 36%, transparent),
+    inset 0 1px 0 rgba(255, 236, 178, 0.35);
+}
+
+.topbar-date-badge .topbar-weekday {
+  padding: 2px 7px;
+  font-family: var(--font-crest);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fff6e2;
+  background: var(--metaphor-crimson);
+  clip-path: var(--metaphor-cut-sm);
+}
+
+.topbar-date-badge .topbar-full-date {
+  font-family: var(--font-crest);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f3d680;
+}
+
+/* 3. Sharp Architectural Controls (Toolbar, Segmented, Media, Timer, Buttons) */
+.tool-btn,
+.icon-btn,
+.segmented-control,
+.focus-timer,
+.system-media-widget,
+.btn,
+.status-tabs,
+.status-tab {
+  border-radius: 2px;
+}
+
+.tool-btn,
+.icon-btn {
+  border-color: color-mix(in srgb, var(--accent-gold) 30%, var(--border-color));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 10%, transparent);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 160ms ease,
+              background-color 160ms ease,
+              box-shadow 160ms ease;
+}
+
+.tool-btn:hover,
+.icon-btn:hover {
+  border-color: var(--accent-gold);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent-gold) 28%, transparent);
+}
+
+.tool-btn.active {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--metaphor-crimson) 20%, var(--bg-surface)),
+    color-mix(in srgb, var(--accent-gold) 16%, var(--bg-surface)));
+  border-color: var(--accent-gold);
+  box-shadow: inset 2px 0 0 var(--metaphor-crimson-bright);
+}
+
+.segmented-control {
+  border-color: color-mix(in srgb, var(--accent-gold) 32%, var(--border-color));
+  background: color-mix(in srgb, var(--royal-ink) 8%, var(--bg-sidebar));
+}
+
+.seg-btn {
+  border-radius: 1px;
+  font-family: var(--font-ui);
+  letter-spacing: 0.02em;
+}
+
+.seg-btn.active {
+  background: linear-gradient(135deg, var(--metaphor-crimson), var(--royal-ink));
+  color: #fff6df;
+  box-shadow: inset 0 -2px 0 var(--accent-gold);
+}
+
+.system-media-widget {
+  border-color: color-mix(in srgb, var(--accent-gold) 30%, var(--border-color));
+  border-left: 2px solid var(--accent-gold);
+  background: linear-gradient(120deg,
+    color-mix(in srgb, var(--royal-ink) 12%, var(--bg-sidebar)),
+    var(--bg-sidebar));
+}
+
+.focus-timer {
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 44%, var(--border-color));
+  border-left: 3px solid var(--metaphor-crimson);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--royal-ink) 26%, transparent);
+}
+
+/* 4. Sidebar Unification — Manuscript Spine & Slanted Progress Gauge */
+.tag-filter-list,
+.lesson-list {
+  border-radius: 2px;
+  border-color: color-mix(in srgb, var(--accent-gold) 28%, var(--border-color));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 12%, transparent),
+    3px 3px 0 color-mix(in srgb, var(--royal-ink) 16%, transparent);
+}
+
+.sidebar-search input {
+  border-radius: 2px;
+  border-color: color-mix(in srgb, var(--accent-gold) 28%, var(--border-color));
+}
+
+.sidebar-search input:focus {
+  border-color: var(--accent-gold);
+  box-shadow: inset 0 -2px 0 var(--metaphor-crimson);
+}
+
+.progress-track,
+.exp-track {
+  border-radius: 0;
+  transform: skewX(-16deg);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 42%, transparent);
+}
+
+.progress-fill,
+.exp-fill {
+  border-radius: 0;
+  background: linear-gradient(90deg,
+    var(--metaphor-crimson) 0%,
+    var(--accent-gold) 68%,
+    var(--accent-gold-bright) 100%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 45%, transparent);
+}
+
+.tag-pill,
+.lesson-item {
+  border-radius: 1px;
+}
+
+.lesson-item:hover:not(.active),
+.tag-pill:hover:not(.active) {
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent-gold) 55%, transparent);
+}
+
+/* 5. Unified Card Language Across ALL Reading, Edit & Study Panels */
+.notes-card,
+.attachments-card,
+.study-sections-card,
+.lesson-quiz-card,
+.gemini-card,
+.gemini-chat-card,
+.file-study-panel,
+.edit-view,
+.home-study-ledger,
+.royal-report-panel,
+.palazzo-gallery-card,
+.folio-frame,
+.romantic-memory,
+.romantic-hero-card,
+.attachment-viewer,
+.lesson-quiz-item,
+.royal-stat-card,
+.quiz-rank-progression,
+.quiz-rank-node,
+.lesson-quiz-step-box {
+  border-radius: 2px;
+}
+
+.notes-card,
+.attachments-card,
+.study-sections-card,
+.lesson-quiz-card,
+.gemini-card,
+.gemini-chat-card,
+.edit-view,
+.romantic-memory {
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 32%, var(--border-color));
+  border-top: 2px solid var(--accent-gold);
+  box-shadow:
+    5px 5px 0 var(--metaphor-shadow),
+    inset 0 1px 0 color-mix(in srgb, var(--accent-gold) 18%, transparent);
+}
+
+/* Serif regal headings everywhere */
+.notes-header h2,
+.attachments-card h2,
+.study-sections-card h2,
+.gemini-card h2,
+.edit-view h2,
+.romantic-memory summary strong,
+.material-library-header h3,
+.modal-card h3,
+.lesson-update-prompt-card h3,
+.lesson-quiz-modal-card h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* 6. Heraldic Slanted Stamps & Badges (Replaces Rounded Pills) */
+.lock-badge,
+.gemini-anchor-pill,
+.modal-step-badge,
+.lesson-update-prompt-kicker,
+.lesson-quiz-step-badge,
+.file-study-type,
+.file-study-subject,
+.lesson-quiz-source-tag,
+.material-library-count,
+.folio-status-chip {
+  border-radius: 0;
+  clip-path: var(--metaphor-cut-sm);
+  letter-spacing: 0.06em;
+}
+
+.lesson-update-prompt-kicker,
+.modal-step-badge,
+.lesson-quiz-step-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  font-family: var(--font-crest);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #fff6df;
+  background: linear-gradient(95deg, var(--metaphor-crimson) 0%, var(--royal-ink) 100%);
+  border: 0;
+  border-bottom: 1px solid var(--accent-gold);
+}
+
+.lock-badge {
+  padding: 4px 14px;
+  font-family: var(--font-crest);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 45%, var(--lock-border));
+}
+
+.edit-banner {
+  border-radius: 0;
+  border-left: 4px solid var(--metaphor-crimson);
+  border-top: 1px solid var(--accent-gold);
+  border-bottom: 1px solid var(--accent-gold);
+  background: linear-gradient(95deg,
+    color-mix(in srgb, var(--metaphor-crimson) 14%, var(--edit-bg)),
+    var(--edit-bg) 55%);
+  font-family: var(--font-crest);
+  letter-spacing: 0.04em;
+}
+
+/* 7. File Study Steps — Metaphor Command Menu Tabs */
+.file-study-steps {
+  gap: 8px;
+}
+
+.file-study-step {
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  border: 1px solid color-mix(in srgb, var(--accent-gold) 32%, var(--border-color));
+  padding: 8px 18px;
+  font-family: var(--font-crest);
+  font-size: 0.74rem;
+  letter-spacing: 0.07em;
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.file-study-step span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  margin-right: 4px;
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.file-study-step.active {
+  background: linear-gradient(125deg, var(--metaphor-crimson) 0%, var(--royal-ink) 75%);
+  color: #fff6df;
+  border-color: var(--accent-gold);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--accent-gold) 42%, transparent);
+}
+
+.file-study-step.active span {
+  color: #f6dc8a;
+}
+
+/* 8. Quiz Options — Metaphor Battle Command Bar Feel */
+.lesson-quiz-option {
+  position: relative;
+  border-radius: 1px;
+  border-left: 3px solid color-mix(in srgb, var(--accent-gold) 36%, transparent);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 160ms ease,
+              background-color 160ms ease,
+              box-shadow 160ms ease;
+}
+
+.lesson-quiz-option:hover:not(:disabled) {
+  transform: translateX(4px);
+  border-color: var(--accent-gold);
+  border-left: 4px solid var(--metaphor-crimson-bright);
+  box-shadow: -3px 3px 0 color-mix(in srgb, var(--accent-gold) 22%, transparent);
+}
+
+.lesson-quiz-option.selected {
+  border-color: var(--accent-gold);
+  border-left: 5px solid var(--metaphor-crimson-bright);
+  background: linear-gradient(95deg,
+    color-mix(in srgb, var(--metaphor-crimson) 14%, transparent),
+    color-mix(in srgb, var(--accent-gold) 14%, transparent) 60%,
+    transparent);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--accent-gold) 26%, transparent);
+}
+
+.lesson-quiz-option.is-correct {
+  border-left: 5px solid #22c55e;
+}
+
+.lesson-quiz-option.is-wrong {
+  border-left: 5px solid #ef4444;
+}
+
+.quiz-honor-emblem {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--accent-gold);
+}
+
+.quiz-honor-kicker {
+  font-family: var(--font-crest);
+  letter-spacing: 0.16em;
+}
+
+.quiz-honor-rank-name {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+
+/* 9. Form Inputs & Modals — Royal Decree Aesthetic */
+.form-group input[type="text"],
+.form-group input[type="search"],
+.form-group input[type="url"],
+.form-group input[type="password"],
+.form-group input[type="number"],
+.form-group textarea,
+.form-group select,
+.select-input,
+.gemini-input-row textarea,
+.lesson-quiz-prompt-box,
+.lesson-quiz-paste-box {
+  border-radius: 1px;
+  border-color: color-mix(in srgb, var(--accent-gold) 28%, var(--border-color));
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus,
+.select-input:focus,
+.gemini-input-row textarea:focus {
+  border-color: var(--accent-gold);
+  box-shadow:
+    inset 0 -2px 0 var(--metaphor-crimson),
+    0 0 0 1px color-mix(in srgb, var(--accent-gold) 28%, transparent);
+}
+
+.modal-backdrop {
+  background: radial-gradient(circle at 50% 40%, rgba(16, 25, 43, 0.58), rgba(4, 7, 14, 0.82));
+  backdrop-filter: blur(5px);
+}
+
+.modal-card,
+.material-library-card,
+.lesson-quiz-modal-card {
+  position: relative;
+  border-radius: 0;
+  border: 1px solid var(--accent-gold);
+  border-top: 3px solid var(--metaphor-crimson);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  box-shadow:
+    8px 8px 0 rgba(158, 27, 41, 0.34),
+    0 24px 60px rgba(0, 0, 0, 0.58);
+}
+
+.modal-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  background: linear-gradient(225deg, var(--accent-gold) 0%, var(--accent-gold) 50%, transparent 50%);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* 10. Floating Scroll-to-Top & Toast — Royal Wax Seal */
+.scroll-top-btn {
+  border-radius: 0;
+  clip-path: var(--metaphor-cut-sm);
+  border: 1px solid var(--accent-gold);
+  background: linear-gradient(125deg, var(--metaphor-ink), var(--royal-ink));
+  color: #f6dc8a;
+  font-family: var(--font-crest);
+  letter-spacing: 0.08em;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--metaphor-crimson) 60%, transparent);
+}
+
+.scroll-top-btn:hover {
+  background: linear-gradient(125deg, var(--metaphor-crimson), var(--royal-ink));
+  color: #fff6df;
+}
+
+.toast {
+  border-radius: 0;
+  border: 1px solid var(--accent-gold);
+  border-left: 4px solid var(--metaphor-crimson-bright);
+  background: linear-gradient(120deg, var(--metaphor-ink), var(--royal-ink));
+  color: #f6eedc;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  font-family: var(--font-ui);
+  box-shadow: 4px 4px 0 rgba(229, 190, 88, 0.34);
+}
+
+/* 11. Custom Slim Heraldic Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--bg-sidebar) 80%, transparent);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent-gold) 65%, transparent),
+    color-mix(in srgb, var(--metaphor-crimson) 55%, transparent));
+  border: 1px solid color-mix(in srgb, var(--bg-app) 60%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-gold);
+}
