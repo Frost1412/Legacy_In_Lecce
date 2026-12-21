@@ -58,38 +58,43 @@
         </div>
       </div>
 
-      <!-- Font Size Switcher -->
-      <div class="segmented-control" role="group" aria-label="Cỡ chữ">
-        <span class="control-label">Cỡ chữ</span>
-        <button type="button" class="seg-btn" data-font="sm" title="Cỡ chữ nhỏ">Nhỏ</button>
-        <button type="button" class="seg-btn active" data-font="md" title="Cỡ chữ vừa">Vừa</button>
-        <button type="button" class="seg-btn" data-font="lg" title="Cỡ chữ lớn">Lớn</button>
-      </div>
-
       <!-- Toggle Hide/Show Notes -->
       <button id="btn-toggle-notes" class="tool-btn" type="button" title="Ẩn/Hiện phần ghi chú để tự ôn bài">
         <span id="toggle-notes-icon"></span>
         <span id="toggle-notes-text">Ẩn ghi chú</span>
       </button>
 
-      <!-- Gemini Settings (Default Link & API Key) -->
-      <button id="btn-api-settings" class="tool-btn" type="button" title="Cài đặt Link Gemini mặc định & API Key">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
-        <span>Cài đặt Gemini</span>
-        <span id="api-status-dot" class="status-dot offline" title="Chưa cấu hình API Key"></span>
-      </button>
-
-      <!-- Export Backup -->
-      <a id="btn-export-backup" class="tool-btn" href="/api/export" title="Tải về bản sao lưu study_notes.json">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Sao lưu</span>
-      </a>
-
       <!-- Dark / Light Mode -->
       <button id="btn-toggle-theme" class="tool-btn" type="button" title="Chuyển chế độ Sáng / Tối">
         <span id="theme-icon"></span>
         <span id="theme-text">Space Black</span>
       </button>
+      <button id="btn-tools" class="tool-btn" type="button" popovertarget="topbar-tools">
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        <span>Công cụ</span>
+      </button>
+      <div id="topbar-tools" class="topbar-tools" popover>
+        <!-- Font Size Switcher -->
+        <div class="segmented-control" role="group" aria-label="Cỡ chữ">
+          <span class="control-label">Cỡ chữ</span>
+          <button type="button" class="seg-btn" data-font="sm" title="Cỡ chữ nhỏ">Nhỏ</button>
+          <button type="button" class="seg-btn active" data-font="md" title="Cỡ chữ vừa">Vừa</button>
+          <button type="button" class="seg-btn" data-font="lg" title="Cỡ chữ lớn">Lớn</button>
+        </div>
+
+        <!-- Gemini Settings (Default Link & API Key) -->
+        <button id="btn-api-settings" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Cài đặt Link Gemini mặc định & API Key">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+          <span>Cài đặt Gemini</span>
+          <span id="api-status-dot" class="status-dot offline" title="Chưa cấu hình API Key"></span>
+        </button>
+
+        <!-- Export Backup -->
+        <a id="btn-export-backup" class="tool-btn" href="/api/export" title="Tải về bản sao lưu study_notes.json">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Sao lưu</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -165,9 +170,7 @@
 
         <header class="home-masthead">
           <div class="home-masthead-copy">
-            <span class="home-eyebrow">CODEX REGIA <i aria-hidden="true"></i> STUDIOLO PERSONALE</span>
-            <h1>Tri thức là một hành trình.</h1>
-            <p>Mỗi trang sách mở ra một chân trời mới. Hãy tiếp tục từ nơi bạn đã dừng lại.</p>
+            <h1>Tri thức là <em>một hành trình.</em></h1>
             <div class="home-date-line">
               <span class="home-date-mark" aria-hidden="true">✦</span>
               <time id="home-date"></time>
@@ -186,9 +189,6 @@
               <span aria-hidden="true">↗</span>
             </button>
           </div>
-        </header>
-
-        <div class="palazzo-grid">
           <!-- Artwork-led opening panel -->
           <div class="palazzo-gallery-card">
             <div class="painting-arch-frame">
@@ -206,12 +206,12 @@
               </a>
             </div>
           </div>
+        </header>
 
+        <div class="palazzo-grid">
           <div class="home-study-ledger" aria-label="Tổng quan việc học">
             <div class="home-ledger-heading">
-              <span class="home-section-kicker">AD HODIERNUM</span>
               <h2>Bàn học hôm nay</h2>
-              <p>Chọn một bước nhỏ để giữ nhịp học tập.</p>
             </div>
             <button id="btn-home-review" class="home-ledger-action" type="button">
               <span class="home-ledger-symbol" aria-hidden="true">Ⅰ</span>
