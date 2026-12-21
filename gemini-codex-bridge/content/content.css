@@ -231,15 +231,37 @@
   flex-shrink: 0;
 }
 
-/* ---------- 4. Full-Screen Summoning Ritual Overlay ---------- */
+/* Ensure user-query / turn wrappers don't clip the royal frame or settled pin via ANY CSS clip mode */
+.codex-overflow-visible {
+  overflow: visible !important;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
+  contain: none !important;
+  content-visibility: visible !important;
+  clip-path: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Raise active prompt turn above adjacent turns' opaque backgrounds */
+.codex-raise-layer {
+  position: relative !important;
+  z-index: 40 !important;
+}
+
+/* Push the bubble itself down when pinned near the top edge / Gemini header bar */
+.codex-top-clearance {
+  margin-top: var(--codex-clear-top, 36px) !important;
+}
+
+/* ---------- 4. Banner Overlay (Top of Viewport Only) ---------- */
 .codex-ritual-layer {
   position: fixed;
   inset: 0;
   z-index: 2147483640;
-  pointer-events: auto;
-  cursor: pointer;
+  pointer-events: none;
   opacity: 0;
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .codex-ritual-layer.is-active {
@@ -249,23 +271,12 @@
 .codex-ritual-layer.is-fading {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Radial dark theatre spotlight cutout focused cleanly on the target prompt */
+/* Transparent overlay — keeps the entire Gemini page bright and unobstructed */
 .codex-ritual-backdrop {
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(
-      ellipse var(--rx, 380px) var(--ry, 140px) at var(--cx, 50%) var(--cy, 50%),
-      rgba(255, 220, 128, 0.08) 0%,
-      rgba(16, 22, 42, 0.14) 55%,
-      rgba(5, 8, 18, 0.72) 88%,
-      rgba(4, 5, 12, 0.84) 100%
-    );
-  pointer-events: auto;
-  transition: opacity 0.4s ease;
+  display: none;
 }
 
 /* Subtle top banner proclamation during climax */
@@ -281,10 +292,10 @@
   border: 1px solid rgba(246, 214, 122, 0.9);
   background: linear-gradient(120deg, rgba(8, 13, 28, 0.94) 0%, rgba(24, 38, 72, 0.94) 52%, rgba(92, 20, 34, 0.94) 100%);
   color: #fce8b2;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   text-shadow: 0 0 12px rgba(255, 215, 110, 0.65);
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
@@ -319,176 +330,186 @@
   }
 }
 
-/* Concentric rotating Golden Astrolabe centered on target prompt */
-.codex-ritual-astrolabe {
-  position: fixed;
-  left: var(--cx, 50%);
-  top: var(--cy, 50%);
-  width: var(--ast-size, 540px);
-  height: var(--ast-size, 540px);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  filter: drop-shadow(0 0 16px rgba(242, 198, 92, 0.45));
-}
-
-.codex-ast-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-}
-
-.codex-ast-outer {
-  border: 1.5px solid rgba(246, 212, 118, 0.55);
-  box-shadow:
-    inset 0 0 28px rgba(242, 198, 92, 0.14),
-    0 0 32px rgba(194, 59, 75, 0.18);
-  animation: codexAstSpin 28s linear infinite, codexAstBloom 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.codex-ast-outer::before {
-  content: "";
-  position: absolute;
-  inset: 14px;
-  border-radius: 50%;
-  border: 1px dashed rgba(255, 226, 140, 0.42);
-}
-
-.codex-ast-mid {
-  inset: 42px;
-  border: 1px solid rgba(212, 58, 76, 0.48);
-  background: conic-gradient(
-    from 0deg,
-    transparent 0 20%,
-    rgba(246, 212, 118, 0.16) 24%,
-    transparent 28% 70%,
-    rgba(212, 58, 76, 0.16) 74%,
-    transparent 78% 100%
-  );
-  animation: codexAstSpinRev 18s linear infinite;
-}
-
-.codex-ast-diamond {
-  position: absolute;
-  inset: 78px;
-  border: 1px solid rgba(246, 212, 118, 0.34);
-  transform: rotate(45deg);
-  animation: codexAstDiamondSpin 22s linear infinite;
-}
-
-.codex-ast-diamond::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(212, 58, 76, 0.3);
-  transform: rotate(45deg);
-}
-
-/* Shockwave pulse expanding on ritual start */
+/* Rectangular Royal Shockwave — mounted directly INSIDE prompt bubble (0px drift) */
 .codex-ritual-shockwave {
-  position: fixed;
-  left: var(--cx, 50%);
-  top: var(--cy, 50%);
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 228, 146, 0.9);
-  box-shadow: 0 0 28px rgba(255, 214, 102, 0.7), inset 0 0 20px rgba(212, 58, 76, 0.45);
-  transform: translate(-50%, -50%) scale(0.4);
+  position: absolute;
+  inset: -2px;
+  border: 2px solid rgba(255, 226, 136, 0.92);
+  border-radius: inherit;
+  box-shadow:
+    0 0 24px rgba(255, 214, 102, 0.65),
+    inset 0 0 14px rgba(212, 58, 76, 0.35);
   pointer-events: none;
-  animation: codexShockwave 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  z-index: 2147483643;
+  animation: codexShockwave 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes codexShockwave {
   0% {
     opacity: 0.95;
-    transform: translate(-50%, -50%) scale(0.4);
+    transform: scale(0.98);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(5.6);
+    transform: scale(1.12, 1.44);
   }
 }
 
-@keyframes codexAstSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes codexAstSpinRev {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
-}
-
-@keyframes codexAstDiamondSpin {
-  from { transform: rotate(45deg); }
-  to { transform: rotate(405deg); }
-}
-
-@keyframes codexAstBloom {
-  0% { opacity: 0; transform: scale(0.65) rotate(-40deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-/* Floating Golden Frame Brackets locked around the target prompt */
+/* Sharp Architectural Royal Frame — mounted directly INSIDE prompt bubble (0.00ms lock!) */
 .codex-ritual-frame {
-  position: fixed;
-  left: var(--fx, 0px);
-  top: var(--fy, 0px);
-  width: var(--fw, 0px);
-  height: var(--fh, 0px);
+  position: absolute;
+  inset: -8px;
+  z-index: 2147483644;
+  border: 1px solid rgba(246, 212, 118, 0.78);
+  background: transparent;
+  box-shadow:
+    0 0 0 1px rgba(185, 38, 56, 0.42),
+    0 0 24px rgba(229, 190, 88, 0.34),
+    0 0 42px rgba(185, 38, 56, 0.18),
+    inset 0 0 14px rgba(229, 190, 88, 0.08);
   pointer-events: none;
-  transition: left 0.08s linear, top 0.08s linear, width 0.08s linear, height 0.08s linear;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.codex-ritual-frame.is-active {
+  opacity: 1;
+  transform: scale(1);
+  animation: codexFramePulse 2.1s ease-in-out infinite;
+}
+
+.codex-ritual-frame.is-fading {
+  opacity: 0;
+  transform: scale(1.015);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+/* Outer delicate double-hairline filigree rim */
+.codex-ritual-frame::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(246, 212, 118, 0.32);
+  pointer-events: none;
+}
+
+/* Tapered royal crimson-to-gold crown bar shimmering along top edge */
+.codex-ritual-frame::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: -1px;
+  height: 2px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(222, 62, 82, 0.9) 22%,
+    #fff4cc 50%,
+    rgba(222, 62, 82, 0.9) 78%,
+    transparent 100%);
+  box-shadow: 0 0 12px rgba(255, 224, 130, 0.9);
+  pointer-events: none;
+}
+
+@keyframes codexFramePulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(185, 38, 56, 0.38),
+      0 0 24px rgba(229, 190, 88, 0.3),
+      0 0 44px rgba(185, 38, 56, 0.16),
+      inset 0 0 14px rgba(229, 190, 88, 0.06);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(222, 62, 82, 0.62),
+      0 0 36px rgba(246, 212, 118, 0.52),
+      0 0 64px rgba(194, 59, 75, 0.28),
+      inset 0 0 20px rgba(246, 212, 118, 0.1);
+  }
+}
+
+/* Midpoint royal diamond finials (left, right, top crest) */
+.codex-frame-finial {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: linear-gradient(135deg, #fff6d4 0%, #e5be58 52%, #b92638 100%);
+  box-shadow: 0 0 12px rgba(255, 220, 122, 0.95);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.codex-frame-finial.left {
+  left: -5px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.codex-frame-finial.right {
+  right: -5px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.codex-frame-finial.top {
+  left: 50%;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
 }
 
 .codex-ritual-corner {
   position: absolute;
-  width: 30px;
-  height: 30px;
-  border-color: #ffe08a;
+  width: 28px;
+  height: 28px;
+  border-color: #ffe391;
   border-style: solid;
   border-width: 0;
-  filter: drop-shadow(0 0 8px rgba(255, 210, 96, 0.92));
-  animation: codexCornerLock 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  filter: drop-shadow(0 0 8px rgba(255, 214, 102, 0.95));
+  animation: codexCornerLock 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .codex-ritual-corner::after {
   content: "";
   position: absolute;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   background: linear-gradient(135deg, #fff5d0, #d83b50);
   transform: rotate(45deg);
-  box-shadow: 0 0 8px rgba(255, 215, 102, 0.95);
+  box-shadow: 0 0 10px rgba(255, 215, 102, 0.98);
 }
 
 .codex-ritual-corner.tl {
-  top: -12px; left: -12px;
+  top: -4px; left: -4px;
   border-top-width: 3px; border-left-width: 3px;
 }
-.codex-ritual-corner.tl::after { top: -4px; left: -4px; }
+.codex-ritual-corner.tl::after { top: -5px; left: -5px; }
 
 .codex-ritual-corner.tr {
-  top: -12px; right: -12px;
+  top: -4px; right: -4px;
   border-top-width: 3px; border-right-width: 3px;
 }
-.codex-ritual-corner.tr::after { top: -4px; right: -4px; }
+.codex-ritual-corner.tr::after { top: -5px; right: -5px; }
 
 .codex-ritual-corner.bl {
-  bottom: -12px; left: -12px;
+  bottom: -4px; left: -4px;
   border-bottom-width: 3px; border-left-width: 3px;
 }
-.codex-ritual-corner.bl::after { bottom: -4px; left: -4px; }
+.codex-ritual-corner.bl::after { bottom: -5px; left: -5px; }
 
 .codex-ritual-corner.br {
-  bottom: -12px; right: -12px;
+  bottom: -4px; right: -4px;
   border-bottom-width: 3px; border-right-width: 3px;
 }
-.codex-ritual-corner.br::after { bottom: -4px; right: -4px; }
+.codex-ritual-corner.br::after { bottom: -5px; right: -5px; }
 
 @keyframes codexCornerLock {
   0% {
     opacity: 0;
-    transform: scale(1.65);
+    transform: scale(1.45);
   }
   100% {
     opacity: 1;
@@ -496,9 +517,9 @@
   }
 }
 
-/* Rising ambient gold dust motes around the spotlight */
+/* Rising ambient gold dust motes anchored directly around the prompt bubble */
 .codex-ritual-mote {
-  position: fixed;
+  position: absolute;
   width: var(--ms, 6px);
   height: var(--ms, 6px);
   pointer-events: none;
@@ -522,7 +543,7 @@
   }
   100% {
     opacity: 0;
-    transform: translateY(-130px) translateX(var(--mx, 18px)) scale(1.1);
+    transform: translateY(-68px) translateX(var(--mx, 16px)) scale(1.05);
   }
 }
 
@@ -571,21 +592,28 @@
   animation: codexMetaphorAura 1.8s ease-in-out infinite !important;
 }
 
-.codex-metaphor-highlight::after {
-  content: "";
+/* Dedicated inner sweep container keeps specular light strictly clipped INSIDE the bubble */
+.codex-sweep-layer {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.codex-sweep-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
     105deg,
     transparent 24%,
-    rgba(255, 238, 176, 0.4) 46%,
-    rgba(255, 252, 236, 0.72) 50%,
-    rgba(255, 228, 136, 0.32) 54%,
+    rgba(255, 238, 176, 0.36) 46%,
+    rgba(255, 252, 236, 0.62) 50%,
+    rgba(255, 228, 136, 0.26) 54%,
     transparent 76%
   );
-  background-size: 200% 100%;
-  pointer-events: none;
   mix-blend-mode: screen;
   animation: codexMetaphorSweep 1.9s cubic-bezier(0.22, 1, 0.36, 1) 3;
 }
@@ -628,10 +656,10 @@
   background: linear-gradient(125deg, #070d1c 0%, #17274b 54%, #6a1628 100%);
   color: #fce9b2;
   border: 1px solid rgba(246, 214, 122, 0.96);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
   clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   box-shadow:
@@ -673,12 +701,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .codex-ast-outer,
-  .codex-ast-mid,
-  .codex-ast-diamond,
+  .codex-ritual-frame,
   .codex-ritual-mote,
   .codex-metaphor-highlight,
-  .codex-metaphor-highlight::after {
+  .codex-sweep-layer::after {
     animation: none !important;
   }
 }

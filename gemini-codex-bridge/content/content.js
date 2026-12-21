@@ -257,29 +257,81 @@
       pin.classList.remove("is-settled");
     }
 
-    // Build full-screen summoning ritual layer (spotlight + astrolabe + frame + gold dust)
-    const layer = document.createElement("div");
-    layer.className = "codex-ritual-layer";
+    // Unlock ALL CSS clipping modes (overflow, overflow:clip, contain:paint, content-visibility,
+    // clip-path, mask-image) and raise stacking order on ancestors up to the scroll container.
+    const scroller = findScrollableAncestor(bubble);
+    const unlockedAncestors = [];
+    const raisedAncestors = [];
+    let anc = bubble.parentElement;
+    for (let step = 0; step < 10 && anc && anc !== document.body && anc !== scroller; step += 1) {
+      const cs = window.getComputedStyle(anc);
+      const isClipped =
+        cs.overflow !== "visible" ||
+        cs.overflowX !== "visible" ||
+        cs.overflowY !== "visible" ||
+        (cs.contain && cs.contain !== "none") ||
+        (cs.contentVisibility && cs.contentVisibility !== "visible") ||
+        (cs.clipPath && cs.clipPath !== "none") ||
+        (cs.maskImage && cs.maskImage !== "none") ||
+        (cs.webkitMaskImage && cs.webkitMaskImage !== "none");
+      if (isClipped) {
+        anc.classList.add("codex-overflow-visible");
+        unlockedAncestors.push(anc);
+      }
+      anc.classList.add("codex-raise-layer");
+      raisedAncestors.push(anc);
+      anc = anc.parentElement;
+    }
 
-    const backdrop = document.createElement("div");
-    backdrop.className = "codex-ritual-backdrop";
+    // Ensure the top frame edge (-8px border, -5px filigree, -5px diamond finial => ~20px)
+    // plus generous breathing room NEVER gets sliced by Gemini's scroller top edge or sticky header.
+    const FRAME_TOP_CLEARANCE = 30;
+    const isDocScroller =
+      scroller === document.documentElement ||
+      scroller === document.body ||
+      scroller === document.scrollingElement;
+    const scrollerTop = isDocScroller ? 0 : Math.max(0, scroller.getBoundingClientRect().top);
+    const headerFloor = getTopHeaderBottom();
+    const safeTop = Math.max(scrollerTop, headerFloor) + FRAME_TOP_CLEARANCE;
 
-    const banner = document.createElement("div");
-    banner.className = "codex-ritual-banner";
-    banner.innerHTML =
-      '<span class="codex-pin-star">✦</span>' +
-      '<span>TRIỆU HỒI NGUỒN TRI THỨC</span>' +
-      '<span class="codex-ritual-banner-hint">Nhấn nền tối hoặc Esc để đọc tiếp</span>';
+    let clearedBubble = null;
+    const applyTopClearanceIfNeeded = () => {
+      if (!bubble.isConnected) return;
+      const bTop = bubble.getBoundingClientRect().top;
+      if (bTop < safeTop) {
+        const currentScroll = isDocScroller ? window.scrollY : scroller.scrollTop;
+        const needed = Math.ceil(safeTop - bTop);
+        if (currentScroll > 2) {
+          // Try scrolling UP first to bring the prompt out from under the top edge
+          if (isDocScroller) {
+            window.scrollTo({ top: Math.max(0, currentScroll - needed), behavior: "auto" });
+          } else {
+            scroller.scrollTo({ top: Math.max(0, currentScroll - needed), behavior: "auto" });
+          }
+        }
+        // Re-check after scroll: if still trapped at scrollTop=0, push bubble itself down
+        const afterTop = bubble.getBoundingClientRect().top;
+        if (afterTop < safeTop) {
+          const prevMargin = parseFloat(bubble.style.getPropertyValue("--codex-clear-top")) || 0;
+          const addMargin = Math.ceil(safeTop - afterTop);
+          const nextMargin = Math.min(96, Math.max(prevMargin + addMargin, 32));
+          bubble.style.setProperty("--codex-clear-top", `${nextMargin}px`);
+          bubble.classList.add("codex-top-clearance");
+          clearedBubble = bubble;
+        }
+      }
+    };
+    applyTopClearanceIfNeeded();
 
+    // Mount clipped specular sweep layer strictly inside the bubble
+    const sweep = document.createElement("div");
+    sweep.className = "codex-sweep-layer";
+    bubble.appendChild(sweep);
+
+    // Mount frame, shockwave & golden motes DIRECTLY INSIDE the bubble (0.00ms lag, 0px drift!)
     const shockwave = document.createElement("div");
     shockwave.className = "codex-ritual-shockwave";
-
-    const astrolabe = document.createElement("div");
-    astrolabe.className = "codex-ritual-astrolabe";
-    astrolabe.innerHTML =
-      '<div class="codex-ast-ring codex-ast-outer"></div>' +
-      '<div class="codex-ast-ring codex-ast-mid"></div>' +
-      '<div class="codex-ast-diamond"></div>';
+    bubble.appendChild(shockwave);
 
     const frame = document.createElement("div");
     frame.className = "codex-ritual-frame";
@@ -287,81 +339,57 @@
       '<span class="codex-ritual-corner tl"></span>' +
       '<span class="codex-ritual-corner tr"></span>' +
       '<span class="codex-ritual-corner bl"></span>' +
-      '<span class="codex-ritual-corner br"></span>';
+      '<span class="codex-ritual-corner br"></span>' +
+      '<span class="codex-frame-finial top"></span>' +
+      '<span class="codex-frame-finial left"></span>' +
+      '<span class="codex-frame-finial right"></span>';
 
-    layer.append(backdrop, banner, shockwave, astrolabe, frame);
-
-    const motes = [];
-    for (let i = 0; i < 18; i += 1) {
+    for (let i = 0; i < 16; i += 1) {
       const mote = document.createElement("span");
       mote.className = "codex-ritual-mote";
-      const size = 4 + Math.random() * 6;
-      const dur = 3.2 + Math.random() * 2.4;
-      const delay = Math.random() * 2.2;
-      const drift = (Math.random() - 0.5) * 60;
+      const size = 4 + Math.random() * 5.5;
+      const dur = 3.0 + Math.random() * 2.2;
+      const delay = Math.random() * 2.0;
+      const drift = (Math.random() - 0.5) * 44;
+      mote.style.left = `${(2 + Math.random() * 96).toFixed(1)}%`;
+      mote.style.bottom = `${(-4 + Math.random() * 76).toFixed(1)}%`;
       mote.style.setProperty("--ms", `${size.toFixed(1)}px`);
       mote.style.setProperty("--md", `${dur.toFixed(2)}s`);
       mote.style.setProperty("--ml", `${delay.toFixed(2)}s`);
       mote.style.setProperty("--mx", `${drift.toFixed(1)}px`);
-      layer.appendChild(mote);
-      motes.push({
-        el: mote,
-        xOff: (Math.random() - 0.5) * 1.15,
-        yOff: (Math.random() - 0.15) * 1.1,
-      });
+      frame.appendChild(mote);
     }
+    bubble.appendChild(frame);
 
+    // Only the top viewport banner lives on document.body
+    const layer = document.createElement("div");
+    layer.className = "codex-ritual-layer";
+
+    const banner = document.createElement("div");
+    banner.className = "codex-ritual-banner";
+    banner.innerHTML =
+      '<span class="codex-pin-star">✦</span>' +
+      '<span>TRIỆU HỒI NGUỒN TRI THỨC</span>' +
+      '<span class="codex-ritual-banner-hint">Nhấn Esc để ẩn khung</span>';
+
+    layer.appendChild(banner);
     document.body.appendChild(layer);
 
-    let rafId = null;
     let settled = false;
     let fadeTimer = null;
     let removeTimer = null;
-
-    const syncGeometry = () => {
-      if (!bubble.isConnected) return;
-      const rect = bubble.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const rx = Math.max(220, rect.width * 0.62 + 80);
-      const ry = Math.max(120, rect.height * 0.65 + 70);
-      const astSize = Math.min(760, Math.max(400, Math.max(rect.width, rect.height) * 1.45));
-
-      layer.style.setProperty("--cx", `${cx.toFixed(1)}px`);
-      layer.style.setProperty("--cy", `${cy.toFixed(1)}px`);
-      layer.style.setProperty("--rx", `${rx.toFixed(1)}px`);
-      layer.style.setProperty("--ry", `${ry.toFixed(1)}px`);
-      layer.style.setProperty("--ast-size", `${astSize.toFixed(1)}px`);
-      layer.style.setProperty("--fx", `${rect.left.toFixed(1)}px`);
-      layer.style.setProperty("--fy", `${rect.top.toFixed(1)}px`);
-      layer.style.setProperty("--fw", `${rect.width.toFixed(1)}px`);
-      layer.style.setProperty("--fh", `${rect.height.toFixed(1)}px`);
-
-      motes.forEach((m) => {
-        const mx = cx + m.xOff * Math.max(rect.width, 280);
-        const my = cy + m.yOff * Math.max(rect.height, 140);
-        m.el.style.left = `${mx.toFixed(1)}px`;
-        m.el.style.top = `${my.toFixed(1)}px`;
-      });
-    };
-
-    const onViewportChange = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(syncGeometry);
-    };
 
     const dismiss = (settle = true) => {
       if (settled) return;
       settled = true;
       if (fadeTimer) clearTimeout(fadeTimer);
       if (removeTimer) clearTimeout(removeTimer);
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onViewportChange, true);
-      window.removeEventListener("resize", onViewportChange);
       window.removeEventListener("keydown", onKeyDown, true);
 
       layer.classList.remove("is-active");
       layer.classList.add("is-fading");
+      frame.classList.remove("is-active");
+      frame.classList.add("is-fading");
 
       bubble.classList.remove("codex-metaphor-highlight");
       if (settle && bubble.isConnected) {
@@ -371,9 +399,34 @@
         pin.remove();
       }
 
-      removeTimer = setTimeout(() => {
+      if (!settle) {
         if (layer.parentNode) layer.remove();
-      }, 950);
+        if (frame.parentNode) frame.remove();
+        if (shockwave.parentNode) shockwave.remove();
+        if (sweep.parentNode) sweep.remove();
+        unlockedAncestors.forEach((el) => el.classList.remove("codex-overflow-visible"));
+        raisedAncestors.forEach((el) => el.classList.remove("codex-raise-layer"));
+        if (clearedBubble) {
+          clearedBubble.classList.remove("codex-top-clearance");
+          clearedBubble.style.removeProperty("--codex-clear-top");
+        }
+      } else {
+        removeTimer = setTimeout(() => {
+          if (layer.parentNode) layer.remove();
+          if (frame.parentNode) frame.remove();
+          if (shockwave.parentNode) shockwave.remove();
+          if (sweep.parentNode) sweep.remove();
+          raisedAncestors.forEach((el) => el.classList.remove("codex-raise-layer"));
+          // Keep .codex-overflow-visible when settled pin stays mounted so it never clips
+          if (!pin || !pin.isConnected) {
+            unlockedAncestors.forEach((el) => el.classList.remove("codex-overflow-visible"));
+          }
+          if (clearedBubble) {
+            clearedBubble.classList.remove("codex-top-clearance");
+            clearedBubble.style.removeProperty("--codex-clear-top");
+          }
+        }, 700);
+      }
 
       if (activeRitualCleanup === dismiss) {
         activeRitualCleanup = null;
@@ -385,27 +438,83 @@
     };
 
     activeRitualCleanup = dismiss;
-    syncGeometry();
-    requestAnimationFrame(() => layer.classList.add("is-active"));
+    requestAnimationFrame(() => {
+      layer.classList.add("is-active");
+      frame.classList.add("is-active");
+    });
 
-    layer.addEventListener("click", () => dismiss(true));
-    window.addEventListener("scroll", onViewportChange, true);
-    window.addEventListener("resize", onViewportChange);
     window.addEventListener("keydown", onKeyDown, true);
 
     // 6.5s grand climax -> gracefully fade into subtle settled pin
     fadeTimer = setTimeout(() => dismiss(true), 6500);
   }
 
-  function scrollPromptIntoCenter(promptEl, smooth = true) {
+  let centerLockCleanup = null;
+
+  function findScrollableAncestor(el) {
+    let cur = el ? el.parentElement : null;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      const style = window.getComputedStyle(cur);
+      const oy = style.overflowY;
+      if ((oy === "auto" || oy === "scroll" || oy === "overlay") && cur.scrollHeight > cur.clientHeight + 20) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+
+  function getTopHeaderBottom() {
+    let maxBottom = 0;
+    const candidates = document.querySelectorAll("header, [role='banner'], .top-bar-actions, top-bar-actions");
+    candidates.forEach((el) => {
+      const cs = window.getComputedStyle(el);
+      if (cs.position !== "fixed" && cs.position !== "sticky") return;
+      const r = el.getBoundingClientRect();
+      if (r.top <= 4 && r.height > 20 && r.height < 140 && r.width > window.innerWidth * 0.4) {
+        maxBottom = Math.max(maxBottom, r.bottom);
+      }
+    });
+    return maxBottom;
+  }
+
+  function getIdealViewportCenterY() {
+    // Slightly above 50% to visually center above Gemini's bottom input bar
+    const headerBottom = getTopHeaderBottom();
+    return Math.max(headerBottom + 96, window.innerHeight * 0.44);
+  }
+
+  function scrollPromptIntoCenter(promptEl, smooth = false) {
     const bubble = ADAPTER.getPromptBubbleElement(promptEl) || promptEl;
-    bubble.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" });
+    if (!bubble || !bubble.isConnected) return false;
+    const scroller = findScrollableAncestor(bubble);
+    const rect = bubble.getBoundingClientRect();
+    const targetCenterY = getIdealViewportCenterY();
+    const bubbleCenterY = rect.top + rect.height / 2;
+    const delta = bubbleCenterY - targetCenterY;
+
+    if (Math.abs(delta) <= 4) return true;
+
+    const behavior = smooth ? "smooth" : "auto";
+    if (scroller === document.documentElement || scroller === document.body || scroller === document.scrollingElement) {
+      window.scrollTo({
+        top: Math.max(0, window.scrollY + delta),
+        behavior,
+      });
+    } else {
+      scroller.scrollTo({
+        top: Math.max(0, scroller.scrollTop + delta),
+        behavior,
+      });
+    }
+    return true;
   }
 
   function handleJumpToPromptFromHash() {
     const snippet = parsePromptSnippetFromHash();
     if (!snippet) return;
     if (jumpTimer) clearInterval(jumpTimer);
+    if (typeof centerLockCleanup === "function") centerLockCleanup();
 
     let attempts = 0;
     const maxAttempts = 40; // ~16s while Gemini hydrates conversation
@@ -416,25 +525,65 @@
         clearInterval(jumpTimer);
         jumpTimer = null;
       }
-      scrollPromptIntoCenter(targetEl, true);
-      applyMetaphorHighlight(targetEl);
-      showToast("✦ Đã nhảy tới câu prompt nguồn!");
 
-      // Gemini's SPA often auto-scrolls back to the bottom after hydration;
-      // re-check and lock onto the prompt if it drifted out of view.
-      [450, 1100, 1900, 2800].forEach((delay, idx, arr) => {
-        setTimeout(() => {
-          const el = ADAPTER.findPromptElementBySnippet(snippet) || targetEl;
-          if (!el || !el.isConnected) return;
-          const bubble = ADAPTER.getPromptBubbleElement(el) || el;
-          const rect = bubble.getBoundingClientRect();
-          if (rect.top < 70 || rect.bottom > window.innerHeight - 60) {
-            scrollPromptIntoCenter(el, idx === 0);
-          }
-          if (idx === arr.length - 1 && window.history && window.history.replaceState) {
+      // 1. Instantly lock prompt to the visual center BEFORE launching frame
+      scrollPromptIntoCenter(targetEl, false);
+
+      let userInteracted = false;
+      const stopLock = () => {
+        userInteracted = true;
+        cleanupLock();
+      };
+
+      const lockStartedAt = Date.now();
+      const lockInterval = setInterval(() => {
+        const elapsed = Date.now() - lockStartedAt;
+        if (userInteracted || elapsed > 3800) {
+          cleanupLock();
+          if (elapsed > 3800 && window.history && window.history.replaceState) {
             window.history.replaceState(null, "", window.location.href.split("#")[0]);
           }
-        }, delay);
+          return;
+        }
+        const el = ADAPTER.findPromptElementBySnippet(snippet) || targetEl;
+        if (!el || !el.isConnected) return;
+        const bubble = ADAPTER.getPromptBubbleElement(el) || el;
+        const rect = bubble.getBoundingClientRect();
+        const drift = Math.abs(rect.top + rect.height / 2 - getIdealViewportCenterY());
+        // Re-center tightly whenever Gemini hydration shifts the prompt > 24px
+        if (drift > 24) {
+          scrollPromptIntoCenter(el, false);
+        }
+      }, 150);
+
+      const onUserScrollKey = (e) => {
+        if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) {
+          stopLock();
+        }
+      };
+
+      const cleanupLock = () => {
+        clearInterval(lockInterval);
+        window.removeEventListener("wheel", stopLock, true);
+        window.removeEventListener("touchmove", stopLock, true);
+        window.removeEventListener("keydown", onUserScrollKey, true);
+        if (centerLockCleanup === cleanupLock) {
+          centerLockCleanup = null;
+        }
+      };
+
+      centerLockCleanup = cleanupLock;
+      window.addEventListener("wheel", stopLock, { passive: true, capture: true });
+      window.addEventListener("touchmove", stopLock, { passive: true, capture: true });
+      window.addEventListener("keydown", onUserScrollKey, true);
+
+      // Wait one paint frame so bounding rect is already dead-center when the frame locks on
+      requestAnimationFrame(() => {
+        scrollPromptIntoCenter(targetEl, false);
+        requestAnimationFrame(() => {
+          applyMetaphorHighlight(targetEl);
+          showToast("Đã nhảy tới câu prompt nguồn!");
+        });
       });
     };
 
