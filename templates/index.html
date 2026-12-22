@@ -58,22 +58,23 @@
         </div>
       </div>
 
-      <!-- Toggle Hide/Show Notes -->
-      <button id="btn-toggle-notes" class="tool-btn" type="button" title="Ẩn/Hiện phần ghi chú để tự ôn bài">
-        <span id="toggle-notes-icon"></span>
-        <span id="toggle-notes-text">Ẩn ghi chú</span>
-      </button>
-
-      <!-- Dark / Light Mode -->
-      <button id="btn-toggle-theme" class="tool-btn" type="button" title="Chuyển chế độ Sáng / Tối">
-        <span id="theme-icon"></span>
-        <span id="theme-text">Space Black</span>
-      </button>
       <button id="btn-tools" class="tool-btn" type="button" popovertarget="topbar-tools">
         <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
         <span>Công cụ</span>
       </button>
       <div id="topbar-tools" class="topbar-tools" popover>
+        <!-- Toggle Hide/Show Notes -->
+        <button id="btn-toggle-notes" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Ẩn/Hiện phần ghi chú để tự ôn bài">
+          <span id="toggle-notes-icon"></span>
+          <span id="toggle-notes-text">Ẩn ghi chú</span>
+        </button>
+
+        <!-- Dark / Light Mode -->
+        <button id="btn-toggle-theme" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Chuyển chế độ Sáng / Tối">
+          <span id="theme-icon"></span>
+          <span id="theme-text">Space Black</span>
+        </button>
+
         <!-- Font Size Switcher -->
         <div class="segmented-control" role="group" aria-label="Cỡ chữ">
           <span class="control-label">Cỡ chữ</span>
@@ -129,7 +130,7 @@
       <!-- Subjects Section -->
       <div class="sidebar-tags">
         <div class="sidebar-section-row">
-          <span class="sidebar-section-title">1. Lĩnh vực</span>
+          <span class="sidebar-section-title">Lĩnh vực</span>
           <button id="btn-add-subject" class="link-btn" type="button" title="Thêm lĩnh vực hoặc môn học mới">
             + Thêm lĩnh vực
           </button>
@@ -140,7 +141,7 @@
       <!-- Study Progress & Lessons Section -->
       <div class="sidebar-lessons-block">
         <div class="sidebar-lessons-header">
-          <span class="sidebar-section-title">2. Bài học</span>
+          <span class="sidebar-section-title">Bài học</span>
           <div class="lesson-stats">
             <span id="study-progress" class="study-progress" title="Số bài đã đánh dấu đã ôn">0/0 đã ôn</span>
             <span id="lesson-count" class="lesson-count">0</span>
@@ -170,41 +171,34 @@
 
         <header class="home-masthead">
           <div class="home-masthead-copy">
-            <h1>Tri thức là <em>một hành trình.</em></h1>
             <div class="home-date-line">
-              <span class="home-date-mark" aria-hidden="true">✦</span>
+              <span class="home-date-mark" aria-hidden="true">&#10022;</span>
               <time id="home-date"></time>
-              <span class="home-date-rule" aria-hidden="true"></span>
             </div>
-          </div>
-          <div class="home-focus-card">
-            <div class="home-focus-topline">
-              <span id="home-focus-kicker">BƯỚC TIẾP THEO</span>
-              <span class="home-focus-seal" aria-hidden="true">✧</span>
-            </div>
-            <h2 id="home-next-title">Bắt đầu hành trình học tập</h2>
-            <p id="home-next-meta">Chọn một bài học để tiếp tục khám phá.</p>
+            <p id="home-focus-kicker" class="home-focus-kicker hidden"></p>
+            <h1 id="home-intro-title">Tri thức là <em>một hành trình.</em></h1>
+            <h1 id="home-next-title" class="hidden"></h1>
+            <p id="home-next-meta" class="home-next-meta">Tạo bài học đầu tiên hoặc nhập tài liệu để bắt đầu.</p>
             <button id="btn-open-latest-lesson" class="btn btn-primary home-resume-btn" type="button">
-              Mở bài học
-              <span aria-hidden="true">↗</span>
+              Tạo bài học đầu tiên
             </button>
           </div>
           <!-- Artwork-led opening panel -->
           <div class="palazzo-gallery-card">
             <div class="painting-arch-frame">
-              <img id="welcome-painting-img" src="" alt="Kiệt tác Phục Hưng" />
+              <img id="welcome-painting-img" alt="Kiệt tác Phục Hưng" />
               <div id="welcome-painting-fallback" class="painting-fallback hidden">
                 <span>RINASCIMENTO</span>
               </div>
               <div class="painting-vignette" aria-hidden="true"></div>
             </div>
-            <div class="painting-plaque">
-              <div id="painting-title" class="plaque-title">Scuola di Atene</div>
-              <div id="painting-artist" class="plaque-artist">Raffaello Sanzio · 1509–1511</div>
-              <a id="painting-source-link" class="source-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">
-                Nguồn tranh · Wikimedia Commons ↗
-              </a>
-            </div>
+          </div>
+          <div class="painting-plaque">
+            <div id="painting-title" class="plaque-title">Scuola di Atene</div>
+            <div id="painting-artist" class="plaque-artist">Raffaello Sanzio · 1509–1511</div>
+            <a id="painting-source-link" class="source-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">
+              Nguồn tranh · Wikimedia Commons ↗
+            </a>
           </div>
         </header>
 
@@ -377,61 +371,6 @@
 
       <!-- Read-Only / Locked View (Default) -->
       <article id="read-view" class="lesson-view hidden">
-        <div class="lesson-toolbar">
-          <div class="lock-badge" title="Mặc định khóa chỉnh sửa để tránh bấm nhầm khi đang đọc">
-            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            Chế độ Chỉ Đọc
-          </div>
-
-          <div class="lesson-actions">
-            <button id="btn-pin-lesson" class="btn btn-secondary btn-sm" type="button" title="Ghim bài học lên đầu danh sách">
-              Ghim
-            </button>
-            <button id="btn-complete-lesson" class="btn btn-secondary btn-sm" type="button" title="Đánh dấu đã ôn / thuộc bài này">
-              Chưa ôn
-            </button>
-            <button id="btn-export-md" class="btn btn-secondary btn-sm" type="button" title="Tải bài học này dưới dạng file Markdown (.md)">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              .md
-            </button>
-            <button id="btn-edit" class="btn btn-secondary btn-sm" type="button">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-              Mở khóa sửa
-            </button>
-            <button id="btn-delete" class="btn btn-danger-outline btn-sm" type="button" title="Xóa bài học">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-              Xóa
-            </button>
-          </div>
-        </div>
-
-        <nav id="lesson-reading-progress" class="lesson-reading-progress hidden" aria-label="Tiến độ đọc bài học">
-          <div class="lesson-reading-progress-heading">
-            <div class="lesson-reading-progress-title">
-              <small>LỘ TRÌNH · FOLIO</small>
-              <span id="lesson-reading-progress-current">Hành trình bài học</span>
-            </div>
-            <strong id="lesson-reading-progress-value">0%</strong>
-          </div>
-          <div id="lesson-reading-progress-track" class="lesson-reading-progress-track" role="progressbar" aria-label="Phần trăm bài học đã đọc" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal">
-            <span id="lesson-reading-progress-fill"></span>
-          </div>
-          <div id="lesson-reading-progress-milestones" class="lesson-reading-progress-milestones"></div>
-          <div class="lesson-reading-progress-sideinfo" aria-live="polite">
-            <div class="lesson-reading-progress-active">
-              <small>ĐANG ĐỌC</small>
-              <strong id="lesson-reading-progress-step">01 / 01</strong>
-              <span id="lesson-reading-progress-active-label">Bắt đầu</span>
-            </div>
-            <div class="lesson-reading-progress-divider" aria-hidden="true"><span>✦</span></div>
-            <div class="lesson-reading-progress-next">
-              <small>TIẾP THEO</small>
-              <span id="lesson-reading-progress-next-label">Hoàn thành bài học</span>
-            </div>
-            <div class="lesson-reading-progress-colophon" aria-hidden="true">STUDIUM · CONTINUA</div>
-          </div>
-        </nav>
-
         <nav id="folio-breadcrumb" class="folio-breadcrumb" aria-label="Vị trí trang">
           <div class="folio-breadcrumb-trail">
             <button id="btn-back-to-cover" class="btn-folio-back" type="button" title="Quay về Trang Bìa Hoàng Gia">
@@ -488,6 +427,61 @@
             </div>
           </div>
         </header>
+
+        <div class="lesson-toolbar">
+          <div class="lesson-actions" aria-label="Thao tác bài học">
+            <button id="btn-complete-lesson" class="btn btn-secondary btn-sm" type="button" title="Đánh dấu đã ôn / thuộc bài này">
+              Chưa ôn
+            </button>
+            <button id="btn-edit" class="btn btn-secondary btn-sm" type="button">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Mở khóa sửa
+            </button>
+            <button id="btn-lesson-more" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions">
+              Thao tác khác <span aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="lesson-more-actions" class="lesson-more-actions" popover>
+              <button id="btn-pin-lesson" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Ghim bài học lên đầu danh sách">
+                Ghim
+              </button>
+              <button id="btn-export-md" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Tải bài học này dưới dạng file Markdown (.md)">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Tải Markdown (.md)
+              </button>
+              <button id="btn-delete" class="btn btn-danger-outline btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Xóa bài học">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Xóa
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <nav id="lesson-reading-progress" class="lesson-reading-progress hidden" aria-label="Tiến độ đọc bài học">
+          <div class="lesson-reading-progress-heading">
+            <div class="lesson-reading-progress-title">
+              <small>LỘ TRÌNH · FOLIO</small>
+              <span id="lesson-reading-progress-current">Hành trình bài học</span>
+            </div>
+            <strong id="lesson-reading-progress-value">0%</strong>
+          </div>
+          <div id="lesson-reading-progress-track" class="lesson-reading-progress-track" role="progressbar" aria-label="Phần trăm bài học đã đọc" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal">
+            <span id="lesson-reading-progress-fill"></span>
+          </div>
+          <div id="lesson-reading-progress-milestones" class="lesson-reading-progress-milestones"></div>
+          <div class="lesson-reading-progress-sideinfo" aria-live="polite">
+            <div class="lesson-reading-progress-active">
+              <small>ĐANG ĐỌC</small>
+              <strong id="lesson-reading-progress-step">01 / 01</strong>
+              <span id="lesson-reading-progress-active-label">Bắt đầu</span>
+            </div>
+            <div class="lesson-reading-progress-divider" aria-hidden="true"><span>✦</span></div>
+            <div class="lesson-reading-progress-next">
+              <small>TIẾP THEO</small>
+              <span id="lesson-reading-progress-next-label">Hoàn thành bài học</span>
+            </div>
+            <div class="lesson-reading-progress-colophon" aria-hidden="true">STUDIUM · CONTINUA</div>
+          </div>
+        </nav>
 
         <section id="file-study-panel" class="file-study-panel hidden" aria-label="Lộ trình học và luyện tập từ tài liệu">
           <div id="file-study-loading" class="file-study-loading hidden" role="status" aria-live="polite">
@@ -558,11 +552,6 @@
             </section>
             <section id="file-study-results" class="file-study-results hidden" aria-live="polite">
               <div id="file-study-rank-banner" class="lesson-quiz-result-banner hidden" aria-live="polite"></div>
-              <div class="file-study-result-score">
-                <span class="file-study-eyebrow">KẾT QUẢ LUYỆN TẬP</span>
-                <strong id="file-study-score"></strong>
-                <span id="file-study-score-detail"></span>
-              </div>
               <div id="file-study-feedback" class="file-study-feedback"></div>
               <div id="file-study-completion-status" class="file-study-completion-status" role="status"></div>
               <div class="file-study-result-actions">
@@ -588,7 +577,6 @@
               <span id="lesson-quiz-meta" class="lesson-quiz-meta"></span>
             </div>
             <div class="lesson-quiz-header-actions">
-              <span id="lesson-quiz-score-pill" class="lesson-quiz-score-pill hidden"></span>
               <button id="btn-lesson-quiz-regenerate" class="btn btn-secondary btn-sm" type="button">↻ Tạo bộ mới</button>
               <button id="btn-lesson-quiz-delete" class="btn btn-danger-outline btn-sm" type="button">Xóa bộ câu hỏi</button>
             </div>

@@ -314,6 +314,7 @@
     topbarWeekday: document.getElementById("topbar-weekday"),
     topbarFullDate: document.getElementById("topbar-full-date"),
     homeFocusKicker: document.getElementById("home-focus-kicker"),
+    homeIntroTitle: document.getElementById("home-intro-title"),
     homeNextTitle: document.getElementById("home-next-title"),
     homeNextMeta: document.getElementById("home-next-meta"),
     homeTodoCount: document.getElementById("home-todo-count"),
@@ -379,7 +380,6 @@
     lessonQuizSection: document.getElementById("lesson-quiz-section"),
     lessonQuizTitle: document.getElementById("lesson-quiz-title"),
     lessonQuizMeta: document.getElementById("lesson-quiz-meta"),
-    lessonQuizScorePill: document.getElementById("lesson-quiz-score-pill"),
     btnLessonQuizRegenerate: document.getElementById("btn-lesson-quiz-regenerate"),
     btnLessonQuizDelete: document.getElementById("btn-lesson-quiz-delete"),
     lessonQuizResultBanner: document.getElementById("lesson-quiz-result-banner"),
@@ -446,8 +446,6 @@
     fileStudySubmitButton: document.getElementById("btn-file-study-submit"),
     fileStudyResults: document.getElementById("file-study-results"),
     fileStudyRankBanner: document.getElementById("file-study-rank-banner"),
-    fileStudyScore: document.getElementById("file-study-score"),
-    fileStudyScoreDetail: document.getElementById("file-study-score-detail"),
     fileStudyFeedback: document.getElementById("file-study-feedback"),
     fileStudyRetryButton: document.getElementById("btn-file-study-retry"),
     fileStudyUnderstoodButton: document.getElementById("btn-file-study-understood"),
@@ -2021,9 +2019,12 @@
 
     const resumeLesson = state.lessons.find((l) => l.id === state.lastLessonId);
     const nextLesson = resumeLesson || state.lessons.find((l) => !l.completed) || state.lessons[0];
+    el.homeIntroTitle.classList.toggle("hidden", Boolean(nextLesson));
+    el.homeNextTitle.classList.toggle("hidden", !nextLesson);
+    el.homeFocusKicker.classList.toggle("hidden", !nextLesson);
     if (nextLesson) {
       const tags = (nextLesson.tags || []).join(" · ");
-      el.homeFocusKicker.textContent = resumeLesson ? "TIẾP TỤC TỪ TRANG ĐÃ ĐÁNH DẤU" : "GỢI Ý CHO BƯỚC TIẾP THEO";
+      el.homeFocusKicker.textContent = resumeLesson ? "Trang đã đánh dấu" : "Bài học đề xuất";
       el.homeNextTitle.textContent = nextLesson.title;
       el.homeNextMeta.textContent = [
         tags || "Bài học trong thư viện",
@@ -2034,8 +2035,6 @@
         ? `Quay lại bài "${resumeLesson.title}" tại vị trí đã lưu`
         : `Mở bài học "${nextLesson.title}"`;
     } else {
-      el.homeFocusKicker.textContent = "TRANG ĐẦU TIÊN ĐANG CHỜ BẠN";
-      el.homeNextTitle.textContent = "Khởi tạo thư viện tri thức";
       el.homeNextMeta.textContent = "Tạo bài học đầu tiên hoặc nhập tài liệu để bắt đầu.";
       el.btnOpenLatestLesson.textContent = "Tạo bài học đầu tiên";
       el.btnOpenLatestLesson.title = "";
@@ -2290,6 +2289,62 @@ ${content}${notesPart}`;
     el.lessonQuizModal.classList.add("hidden");
   }
 
+  function renderQuizOptions(options, { chosen, correctIndex, graded, onSelect }) {
+    const group = document.createElement("div");
+    group.className = "lesson-quiz-options";
+
+    options.forEach((text, index) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "lesson-quiz-option";
+      option.disabled = graded;
+      option.classList.toggle("selected", index === chosen);
+
+      const letter = document.createElement("span");
+      letter.className = "lesson-quiz-option-letter";
+      letter.textContent = "ABCD"[index] || String(index + 1);
+
+      const label = document.createElement("span");
+      label.className = "lesson-quiz-option-label";
+      label.innerHTML = formatInline(escapeHtml(text));
+      option.append(letter, label);
+
+      if (graded) {
+        const correct = index === correctIndex;
+        if (correct || index === chosen) {
+          option.classList.add(correct ? "is-correct" : "is-wrong");
+          const status = document.createElement("span");
+          status.className = "lesson-quiz-option-status";
+          status.textContent = correct ? "✓ Đáp án đúng" : "✕ Bạn chọn sai";
+          option.appendChild(status);
+        }
+      } else {
+        option.setAttribute("aria-pressed", String(index === chosen));
+        option.addEventListener("click", () => {
+          const previous = group.querySelector(".selected");
+          if (previous === option) return;
+          if (previous) {
+            previous.classList.remove("selected", "is-picking");
+            previous.setAttribute("aria-pressed", "false");
+          }
+          option.classList.add("selected", "is-picking");
+          option.setAttribute("aria-pressed", "true");
+          onSelect(index);
+        });
+      }
+
+      group.appendChild(option);
+    });
+
+    return group;
+  }
+
+  function updateLessonQuizAnswerProgress(questions) {
+    const answered = questions.filter((question) => Number.isInteger(state.lessonQuizDraftAnswers[question.id])).length;
+    el.lessonQuizProgressText.textContent = `Đã chọn ${answered}/${questions.length} câu`;
+    el.btnLessonQuizSubmit.disabled = answered < questions.length;
+  }
+
   function renderLessonQuiz(lesson) {
     if (!el.lessonQuizSection) return;
     const quiz = lesson && lesson.lesson_quiz;
@@ -2333,37 +2388,22 @@ ${content}${notesPart}`;
 
     const answers = state.lessonQuizDraftAnswers || {};
     const submitted = Boolean(state.lessonQuizSubmitted);
-    const answeredCount = questions.filter((q) => Number.isInteger(answers[q.id])).length;
 
-    if (el.lessonQuizScorePill) {
-      if (submitted) {
-        const score = questions.reduce(
-          (acc, q) => acc + (answers[q.id] === q.correct_index ? 1 : 0),
-          0
-        );
-        el.lessonQuizScorePill.textContent = `Kết quả: ${score}/${questions.length} đúng`;
-        el.lessonQuizScorePill.classList.remove("hidden");
-        renderLessonQuizResultBanner(lesson, score, questions.length);
-      } else {
-        el.lessonQuizScorePill.classList.add("hidden");
-        if (el.lessonQuizResultBanner) {
-          el.lessonQuizResultBanner.classList.add("hidden");
-          el.lessonQuizResultBanner.replaceChildren();
-        }
-      }
+    if (submitted) {
+      const score = questions.filter((question) => answers[question.id] === question.correct_index).length;
+      renderLessonQuizResultBanner(lesson, score, questions.length);
+    } else {
+      el.lessonQuizResultBanner.classList.add("hidden");
+      el.lessonQuizResultBanner.replaceChildren();
     }
 
-    if (el.lessonQuizProgressText) {
-      el.lessonQuizProgressText.textContent = submitted
-        ? (lesson.completed
-          ? "Bài học đã được xác nhận là đã ôn. Bạn có thể làm lại hoặc chuyển sang bài tiếp theo."
-          : "Đã chấm điểm. Bấm 'Đã hiểu — hoàn tất' để xác nhận đã học xong bài này.")
-        : `Đã chọn ${answeredCount}/${questions.length} câu`;
-    }
-
-    if (el.btnLessonQuizSubmit) {
-      el.btnLessonQuizSubmit.classList.toggle("hidden", submitted);
-      el.btnLessonQuizSubmit.disabled = answeredCount < questions.length;
+    el.btnLessonQuizSubmit.classList.toggle("hidden", submitted);
+    if (submitted) {
+      el.lessonQuizProgressText.textContent = lesson.completed
+        ? "Bài học đã được xác nhận là đã ôn. Bạn có thể làm lại hoặc chuyển sang bài tiếp theo."
+        : "Đã chấm điểm. Bấm 'Đã hiểu — hoàn tất' để xác nhận đã học xong bài này.";
+    } else {
+      updateLessonQuizAnswerProgress(questions);
     }
     if (el.btnLessonQuizRetry) {
       el.btnLessonQuizRetry.classList.toggle("hidden", !submitted);
@@ -2376,7 +2416,6 @@ ${content}${notesPart}`;
     }
 
     el.lessonQuizQuestions.replaceChildren();
-    const letters = ["A", "B", "C", "D"];
     questions.forEach((q, idx) => {
       const card = document.createElement("article");
       card.className = "lesson-quiz-item";
@@ -2400,36 +2439,14 @@ ${content}${notesPart}`;
       qText.className = "lesson-quiz-question-text";
       qText.innerHTML = formatInline(escapeHtml(q.question || ""));
 
-      const optsWrap = document.createElement("div");
-      optsWrap.className = "lesson-quiz-options";
-      const chosen = answers[q.id];
-
-      (q.options || []).forEach((optText, optIdx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "lesson-quiz-option";
-        btn.disabled = submitted;
-
-        if (chosen === optIdx) btn.classList.add("selected");
-        if (submitted) {
-          if (optIdx === q.correct_index) btn.classList.add("is-correct");
-          else if (chosen === optIdx) btn.classList.add("is-wrong");
-        }
-
-        const letter = document.createElement("span");
-        letter.className = "lesson-quiz-option-letter";
-        letter.textContent = letters[optIdx] || String(optIdx + 1);
-
-        const label = document.createElement("span");
-        label.innerHTML = formatInline(escapeHtml(optText));
-
-        btn.append(letter, label);
-        btn.addEventListener("click", () => {
-          if (state.lessonQuizSubmitted) return;
-          state.lessonQuizDraftAnswers[q.id] = optIdx;
-          renderLessonQuiz(lesson);
-        });
-        optsWrap.appendChild(btn);
+      const optsWrap = renderQuizOptions(q.options || [], {
+        chosen: answers[q.id],
+        correctIndex: q.correct_index,
+        graded: submitted,
+        onSelect: (index) => {
+          state.lessonQuizDraftAnswers[q.id] = index;
+          updateLessonQuizAnswerProgress(questions);
+        },
       });
 
       card.append(top, qText, optsWrap);
@@ -2723,7 +2740,23 @@ ${content}${notesPart}`;
     },
   ];
 
-  function renderRenaissanceRankBannerInto(banner, score, total, handlers = {}) {
+  function focusQuizContent(target) {
+    if (!target) return;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    target.scrollIntoView({ behavior, block: "start" });
+  }
+
+  function revealQuizRank(banner) {
+    requestAnimationFrame(() => {
+      if (banner.classList.contains("hidden") || !banner.getClientRects().length) return;
+      banner.classList.add("is-revealing");
+      focusQuizContent(banner);
+    });
+  }
+
+  function renderRenaissanceRankBannerInto(banner, score, total, feedback, handlers = {}) {
     if (!banner || !total) return;
 
     const pct = Math.round((score / total) * 100);
@@ -2749,50 +2782,51 @@ ${content}${notesPart}`;
       nextHintHtml = `Điểm số tuyệt đối <strong>100%</strong>! Hãy bảo vệ ngai vàng Hoàng Đế Phục Hưng bằng một bộ đề <em>Cực kỳ chi tiết</em> hoặc bài học mới tiếp theo.`;
     }
 
+    const numerals = ["I", "II", "III", "IV", "V", "VI"];
     const ladderHtml = RENAISSANCE_QUIZ_RANKS.map((r, idx) => {
       const stateCls = idx === rankIndex ? "current" : idx < rankIndex ? "reached" : "";
       return `
-        <div class="quiz-rank-node ${stateCls}" title="${escapeHtml(r.title)} (${r.rangeLabel})">
-          <span class="quiz-rank-node-icon">${r.icon}</span>
+        <div class="quiz-rank-node ${stateCls}" ${idx === rankIndex ? 'aria-current="true"' : ""} title="${escapeHtml(r.title)} (${r.rangeLabel})">
+          <span class="quiz-rank-node-icon" aria-hidden="true">${numerals[idx]}</span>
           <span class="quiz-rank-node-name">${escapeHtml(r.shortTitle)}</span>
           <span class="quiz-rank-node-pct">${r.rangeLabel}</span>
         </div>
       `;
     }).join("");
 
-    const inviteText = nextRank
-      ? "Bạn muốn làm lại ngay để thăng cấp tước hiệu, hay rà soát từng câu sai bên dưới?"
-      : "Bạn muốn tạo bộ đề nâng cao hơn để giữ vững ngai vàng, hay ôn lại các giải thích bên dưới?";
+    const [rankName, rankItalian] = currentRank.title.slice(0, -1).split(" (");
 
     banner.innerHTML = `
       <div class="quiz-honor-top">
         <div class="quiz-honor-title-wrap">
-          <div class="quiz-honor-emblem" aria-hidden="true">${currentRank.icon}</div>
+          <div class="quiz-honor-emblem" aria-hidden="true"><span>${numerals[currentRank.tier - 1]}</span></div>
           <div>
-            <span class="quiz-honor-kicker">BẢNG VÀNG PHONG TƯỚC · RINASCIMENTO</span>
-            <h3 class="quiz-honor-rank-name">${escapeHtml(currentRank.title)}</h3>
+            <span class="quiz-honor-kicker">Bảng vàng phong tước</span>
+            <h3 class="quiz-honor-rank-name">${escapeHtml(rankName)}</h3>
+            <span class="quiz-honor-italian" lang="it">${escapeHtml(rankItalian)}</span>
           </div>
         </div>
         <div class="quiz-honor-score-box">
-          <span class="quiz-honor-score-value">${score}/${total} (${pct}%)</span>
-          <span class="quiz-honor-score-label">Điểm số chính thức</span>
+          <span class="quiz-honor-score-value">${pct}%</span>
+          <span class="quiz-honor-score-label">${score}/${total} câu đúng</span>
         </div>
+      </div>
+      <div class="quiz-honor-invite-actions">
+        <button type="button" class="btn btn-primary btn-sm quiz-feedback-btn" data-quiz-action="feedback">Xem lời giải <span aria-hidden="true">↓</span></button>
+        <button type="button" class="btn btn-secondary btn-sm" data-quiz-action="retry">Làm lại</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-quiz-action="regenerate">Tạo bộ đề mới</button>
+        ${typeof handlers.onUnderstood === "function" ? `<button type="button" class="btn btn-secondary btn-sm" data-quiz-action="understood">${escapeHtml(handlers.understoodLabel || "✓ Đã hiểu — hoàn tất & học bài tiếp")}</button>` : ""}
       </div>
       <p class="quiz-honor-proclamation">${escapeHtml(currentRank.proclamation)}</p>
       <div class="quiz-rank-progression">
         <div class="quiz-rank-ladder">${ladderHtml}</div>
         <p class="quiz-rank-next-hint">${nextHintHtml}</p>
       </div>
-      <div class="quiz-honor-invite">
-        <p class="quiz-honor-invite-text">${inviteText}</p>
-        <div class="quiz-honor-invite-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-quiz-action="retry">⚔️ Làm lại để ${nextRank ? "thăng cấp" : "giữ ngôi"}</button>
-          <button type="button" class="btn btn-secondary btn-sm" data-quiz-action="regenerate">↻ Tạo bộ đề mới</button>
-          ${typeof handlers.onUnderstood === "function" ? `<button type="button" class="btn btn-primary btn-sm" data-quiz-action="understood">${escapeHtml(handlers.understoodLabel || "✓ Đã hiểu — hoàn tất & học bài tiếp")}</button>` : ""}
-        </div>
-      </div>
     `;
 
+    banner.querySelector('[data-quiz-action="feedback"]').addEventListener("click", () => {
+      focusQuizContent(feedback.firstElementChild);
+    });
     const retryBtn = banner.querySelector('[data-quiz-action="retry"]');
     if (retryBtn && typeof handlers.onRetry === "function") {
       retryBtn.addEventListener("click", handlers.onRetry);
@@ -2808,7 +2842,7 @@ ${content}${notesPart}`;
   }
 
   function renderLessonQuizResultBanner(lesson, score, total) {
-    renderRenaissanceRankBannerInto(el.lessonQuizResultBanner, score, total, {
+    renderRenaissanceRankBannerInto(el.lessonQuizResultBanner, score, total, el.lessonQuizQuestions, {
       understoodLabel: lesson.completed
         ? "✓ Đã hiểu — chuyển sang bài tiếp theo"
         : "✓ Đã hiểu — hoàn tất & học bài tiếp",
@@ -2837,9 +2871,7 @@ ${content}${notesPart}`;
     const score = questions.reduce((acc, q) => acc + (answers[q.id] === q.correct_index ? 1 : 0), 0);
     renderFolioBreadcrumb(lesson);
     showToast(`Đã chấm điểm: ${score}/${questions.length} câu đúng!`);
-    requestAnimationFrame(() => {
-      el.lessonQuizSection?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    revealQuizRank(el.lessonQuizResultBanner);
 
     try {
       const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/quiz-attempt`, {
@@ -3381,7 +3413,6 @@ ${content}${notesPart}`;
     }
     const questions = study.questions || [];
     const answers = state.fileStudyDraftAnswers;
-    const letters = ["A", "B", "C", "D"];
 
     el.fileStudyQuestions.replaceChildren();
     questions.forEach((question, questionIndex) => {
@@ -3406,29 +3437,13 @@ ${content}${notesPart}`;
       qText.className = "lesson-quiz-question-text";
       qText.innerHTML = formatInline(escapeHtml(question.question || ""));
 
-      const optsWrap = document.createElement("div");
-      optsWrap.className = "lesson-quiz-options";
-      const chosen = answers[question.id];
-
-      (question.options || []).forEach((option, optionIndex) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "lesson-quiz-option";
-        if (chosen === optionIndex) btn.classList.add("selected");
-
-        const letter = document.createElement("span");
-        letter.className = "lesson-quiz-option-letter";
-        letter.textContent = letters[optionIndex] || String(optionIndex + 1);
-
-        const label = document.createElement("span");
-        label.innerHTML = formatInline(escapeHtml(option));
-
-        btn.append(letter, label);
-        btn.addEventListener("click", () => {
+      const optsWrap = renderQuizOptions(question.options || [], {
+        chosen: answers[question.id],
+        graded: false,
+        onSelect: (optionIndex) => {
           state.fileStudyDraftAnswers[question.id] = optionIndex;
-          renderFileStudyQuiz(study);
-        });
-        optsWrap.appendChild(btn);
+          updateFileStudyAnswerProgress(questions.length);
+        },
       });
 
       card.append(top, qText, optsWrap);
@@ -3453,14 +3468,13 @@ ${content}${notesPart}`;
   function renderFileStudyResults(study) {
     const result = study.result;
     if (!result) return;
-    el.fileStudyScore.textContent = `${result.score}%`;
-    el.fileStudyScoreDetail.textContent = `${result.correct_count}/${result.question_count} câu đúng`;
     const lesson = getSelectedLesson();
     const sourceAttachment = lesson && (lesson.attachments || []).find((a) => a.id === study.attachment_id);
     renderRenaissanceRankBannerInto(
       el.fileStudyRankBanner,
       Number(result.correct_count || 0),
       Number(result.question_count || (study.questions || []).length || 1),
+      el.fileStudyFeedback,
       {
         onRetry: startFileStudyQuiz,
         onRegenerate: () => {
@@ -3473,7 +3487,6 @@ ${content}${notesPart}`;
 
     el.fileStudyFeedback.replaceChildren();
     const questionsById = new Map((study.questions || []).map((question) => [question.id, question]));
-    const letters = ["A", "B", "C", "D"];
     result.results.forEach((item, index) => {
       const question = questionsById.get(item.question_id);
       if (!question) return;
@@ -3497,26 +3510,10 @@ ${content}${notesPart}`;
       qText.className = "lesson-quiz-question-text";
       qText.innerHTML = formatInline(escapeHtml(question.question || ""));
 
-      const optsWrap = document.createElement("div");
-      optsWrap.className = "lesson-quiz-options";
-      const userChoice = Number.isInteger(item.selected_index) ? item.selected_index : null;
-      (question.options || []).forEach((optText, optIdx) => {
-        const optBtn = document.createElement("button");
-        optBtn.type = "button";
-        optBtn.disabled = true;
-        optBtn.className = "lesson-quiz-option";
-        if (optIdx === item.correct_index) optBtn.classList.add("is-correct");
-        else if (userChoice === optIdx) optBtn.classList.add("is-wrong");
-
-        const letter = document.createElement("span");
-        letter.className = "lesson-quiz-option-letter";
-        letter.textContent = letters[optIdx] || String(optIdx + 1);
-
-        const label = document.createElement("span");
-        label.innerHTML = formatInline(escapeHtml(optText));
-
-        optBtn.append(letter, label);
-        optsWrap.appendChild(optBtn);
+      const optsWrap = renderQuizOptions(question.options || [], {
+        chosen: item.selected_index,
+        correctIndex: item.correct_index,
+        graded: true,
       });
 
       card.append(top, qText, optsWrap);
@@ -3632,9 +3629,7 @@ ${content}${notesPart}`;
       if (graded) {
         showToast(`Đã chấm điểm: ${graded.correct_count}/${graded.question_count} câu đúng!`);
       }
-      requestAnimationFrame(() => {
-        el.fileStudyResults?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      revealQuizRank(el.fileStudyRankBanner);
     } catch (error) {
       showToast(error.message || "Không thể chấm bài.");
       el.fileStudySubmitButton.disabled = false;
@@ -4923,6 +4918,7 @@ ${content}${notesPart}`;
             ? state.lessonBookmarks[targetLesson.id]
             : resumeLesson ? state.lastScroll : 0
         );
+        persistBookmark(targetLesson.id, resumeScroll);
         if (resumeLesson && resumeScroll > 0) {
           requestAnimationFrame(() => {
             el.readerPane.scrollTop = resumeScroll;

@@ -8,7 +8,7 @@ Một học giả trở về thư phòng thường mang theo hai thứ: bản v�
 
 ## Trang bìa và bàn đọc
 
-Trang bìa đặt một bức tranh Phục Hưng bên cạnh việc học còn dang dở. Chú thích ghi tên tác phẩm, họa sĩ và nguồn ảnh. Phần trích dẫn cũng dẫn về nguồn để người đọc có thể tìm văn cảnh. Ở **Bàn học hôm nay**, bạn xem số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành. Nút mở bài giúp trở lại chỗ đã đánh dấu.
+Trang bìa đưa nhan đề bài đang học lên trước tranh Phục Hưng. Bấm **Tiếp tục bài học** để trở lại chỗ đã đánh dấu. Chú thích tranh và phần trích dẫn dẫn về nguồn. Ở **Bàn học hôm nay**, bạn xem số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành.
 
 Bố cục bất đối xứng, mảng đỏ thẫm, nền xanh mực và các đường cắt chéo lấy cảm hứng từ *Metaphor: ReFantazio*. Chúng hiện rõ ở trang bìa, dải điều hướng và những lựa chọn trong phần trắc nghiệm. Khi mở bài, nền đọc phẳng và chữ Literata dành nhiều khoảng thở hơn cho văn bản. Có chế độ sáng, tối và ba cỡ chữ trong menu **Công cụ**. Bạn cũng có thể thu gọn thanh bên để có thêm chỗ đọc.
 
@@ -17,7 +17,7 @@ Bố cục bất đối xứng, mảng đỏ thẫm, nền xanh mực và các �
 1. **Lập danh mục.** Thêm lĩnh vực ở thanh bên rồi bấm **Tạo bài học mới**. Đặt nhan đề, viết nội dung và để phần ghi chú riêng cho những nhận xét của mình. Có thể tìm lại bài theo nhan đề, môn hoặc nội dung và ghim những bài thường dùng.
 2. **Chú giải bản văn.** Trình đọc hỗ trợ Markdown, bảng, khối mã có nút sao chép và công thức LaTeX qua MathJax. Bài mở ở chế độ chỉ đọc. Bấm **Mở khóa sửa** khi muốn bổ sung hoặc hiệu đính.
 3. **Ghi dấu chỗ đang học.** Thanh **Lộ trình · Folio** giúp định vị trong bài. Đánh dấu từng phần đã học và dùng trạng thái **Đã ôn** cho cả bài. Ứng dụng ghi nhớ bài đang mở và vị trí đọc để có thể trở lại sau khi tải lại trang.
-4. **Tập trung và tự nhắc lại.** Đặt đồng hồ tập trung theo thời lượng mong muốn. Dùng **Ẩn ghi chú** khi muốn tự trình bày lại một định nghĩa hay chứng minh trước khi đối chiếu với lời chú của mình.
+4. **Tập trung và tự nhắc lại.** Đặt đồng hồ tập trung theo thời lượng mong muốn. Trong menu **Công cụ**, chọn **Ẩn ghi chú** khi muốn tự trình bày lại một định nghĩa hay chứng minh trước khi đối chiếu với lời chú của mình.
 
 ## Đọc tài liệu và lập đề tự khảo
 
@@ -34,7 +34,7 @@ Gemini phân tích tài liệu để soạn phần ôn lý thuyết trước ph�
 - **Dùng Gemini trên trình duyệt.** Sao chép prompt do CODEX REGIA soạn, gửi trong Gemini, rồi dán kết quả JSON trở lại hộp thoại để nhập đề. Cách này không cần cài khóa API trong CODEX REGIA.
 - **Tạo qua API.** Sau khi cấu hình khóa Gemini, yêu cầu ứng dụng tạo đề ngay trong bài.
 
-Các lựa chọn được xáo trộn khi lập đề. Sau khi chấm, ứng dụng hiện đáp án, giải thích nếu có và tước hiệu ứng với số câu đúng. Sáu bậc mang tên từ *Apprendista* (Học Việc) đến *Imperatore del Rinascimento* (Hoàng Đế Phục Hưng). Có thể làm lại đề để luyện phần vừa vấp hoặc đánh dấu đã hiểu và sang bài kế.
+Các lựa chọn được xáo trộn khi lập đề. Sau khi chấm, **Bảng vàng phong tước** hiển thị điểm và tước hiệu, từ *Apprendista* (Học Việc) đến *Imperatore del Rinascimento* (Hoàng Đế Phục Hưng). Bấm **Xem lời giải** để đến phần đối chiếu, nơi đáp án đúng và lựa chọn sai của bạn được ghi rõ. Bạn có thể làm lại đề hoặc đánh dấu đã hiểu và sang bài kế.
 
 ## Khởi chạy trên Windows
 
