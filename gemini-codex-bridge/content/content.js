@@ -1,6 +1,6 @@
 (function (root) {
   const ns = (root.CodexBridge = root.CodexBridge || {});
-  const { ADAPTER, EXTRACTOR, OBSERVER, MESSAGES, UTILS } = ns;
+  const { ADAPTER, EXTRACTOR, OBSERVER, MESSAGES, UTILS, CONSTANTS } = ns;
 
   let collectionIds = new Set();
   let toastTimer = null;
@@ -10,6 +10,7 @@
     if (!toast) {
       toast = document.createElement("div");
       toast.className = "codex-bridge-toast";
+      toast.setAttribute("aria-live", "polite");
       document.body.appendChild(toast);
     }
     toast.innerHTML = "";
@@ -54,6 +55,7 @@
     if (addBtn) {
       addBtn.disabled = streaming;
       addBtn.classList.toggle("is-added", inCollection);
+      addBtn.setAttribute("aria-pressed", String(inCollection));
       addBtn.textContent = inCollection ? "✓ Đã thêm" : "+ Bộ sưu tập";
       addBtn.title = streaming
         ? "Đang chờ Gemini trả lời xong..."
@@ -88,6 +90,7 @@
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "codex-bridge-btn codex-btn-collect";
+    addBtn.setAttribute("aria-label", "Bộ sưu tập");
     addBtn.textContent = "+ Bộ sưu tập";
 
     quickBtn.addEventListener("click", async (e) => {
@@ -187,11 +190,12 @@
     }
   }
 
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg && msg.type === MESSAGES.COLLECTION_UPDATED && msg.payload) {
-      collectionIds = new Set((msg.payload.items || []).map((i) => i.response_id));
-      scanResponses();
-    }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const collection = changes[CONSTANTS.STORAGE_KEYS.COLLECTION];
+    if (area !== "local" || !collection) return;
+    const items = Array.isArray(collection.newValue) ? collection.newValue : [];
+    collectionIds = new Set(items.map((item) => item.response_id));
+    scanResponses();
   });
 
   let jumpTimer = null;

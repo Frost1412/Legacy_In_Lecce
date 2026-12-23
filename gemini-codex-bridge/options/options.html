@@ -2,48 +2,51 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Cài đặt — CODEX REGIA Royal Import Bridge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=Philosopher:wght@700&family=Yeseva+One&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Philosopher:wght@700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../theme.css" />
   <link rel="stylesheet" href="options.css" />
 </head>
 <body>
-  <div class="options-astrolabe" aria-hidden="true"></div>
   <main class="options-card">
     <header class="options-header">
       <div class="options-logo-wrap">
-        <img src="../icons/icon128.png" alt="CODEX REGIA" class="options-logo" />
+        <img src="../icons/icon128.png" alt="" class="options-logo" />
       </div>
       <div>
-        <h1>CODEX REGIA — Royal Import Bridge</h1>
-        <p>Cấu hình kết nối &amp; ghép nối bảo mật với ứng dụng học tập trên máy</p>
+        <h1>Royal Import Bridge</h1>
+        <p>Kết nối với CODEX REGIA trên máy này</p>
       </div>
     </header>
 
-    <section class="card-section">
-      <h2><span class="step-diamond">1</span>Địa chỉ máy chủ CODEX REGIA</h2>
-      <div class="field-row">
-        <input id="input-endpoint" type="url" value="http://127.0.0.1:5000" placeholder="http://127.0.0.1:5000" />
-        <button id="btn-test-health" class="btn-secondary" type="button">Kiểm tra</button>
-      </div>
-      <p id="health-status" class="hint"></p>
-    </section>
+    <div class="options-fields">
+      <section class="card-section">
+        <h2><label for="input-endpoint">Địa chỉ máy chủ</label></h2>
+        <div class="field-row">
+          <input id="input-endpoint" type="url" value="http://127.0.0.1:5000" placeholder="http://127.0.0.1:5000" />
+          <button id="btn-test-health" class="btn-secondary" type="button">Kiểm tra</button>
+        </div>
+        <p id="health-status" class="hint" role="status"></p>
+      </section>
 
-    <section class="card-section">
-      <h2><span class="step-diamond">2</span>Ghép nối (Pairing)</h2>
-      <p class="hint">
-        Mở <strong>CODEX REGIA → Cài đặt Gemini → Tạo mã ghép nối</strong>, sau đó dán mã vào ô dưới đây.
-      </p>
-      <div class="field-row">
-        <input id="input-pairing-code" type="text" placeholder="Ví dụ: 4821-9304" />
-        <button id="btn-pair" class="btn-primary" type="button">✦ Ghép nối</button>
-      </div>
-      <div class="pair-footer">
-        <span id="pair-status" class="pair-status">Đang kiểm tra...</span>
-        <button id="btn-disconnect" class="btn-danger hidden" type="button">Ngắt kết nối</button>
-      </div>
-    </section>
+      <section class="card-section">
+        <h2>Ghép nối</h2>
+        <p class="hint">
+          Trong CODEX REGIA, mở <strong>Công cụ → Cài đặt Gemini → Tạo mã ghép nối</strong>, rồi dán mã vào đây.
+        </p>
+        <div class="field-row">
+          <input id="input-pairing-code" type="text" aria-label="Mã ghép nối" placeholder="Ví dụ: 4821-9304" />
+          <button id="btn-pair" class="btn-primary" type="button">✦ Ghép nối</button>
+        </div>
+        <div class="pair-footer">
+          <span id="pair-status" class="pair-status" role="status">Đang kiểm tra...</span>
+          <button id="btn-disconnect" class="btn-danger hidden" type="button">Ngắt kết nối</button>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script src="../shared/constants.js"></script>

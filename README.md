@@ -4,13 +4,15 @@ CODEX REGIA (*Learning Master*) là một thư phòng tự học trên máy tín
 
 Một học giả trở về thư phòng thường mang theo hai thứ: bản văn đã đọc và những câu hỏi bản văn ấy để lại. CODEX REGIA dành chỗ cho cả hai. Mỗi môn có danh mục riêng, mỗi bài có lề cho lời chú giải, và phần tự khảo cho thấy đoạn nào đã hiểu đủ để vận dụng, đoạn nào còn đáng đọc thêm.
 
-![Trang bìa CODEX REGIA với tranh Phục Hưng, danh mục bài học và nút tiếp tục học](docs/codex-regia.png)
+![Trang bìa CODEX REGIA với tranh người vẽ bản đồ, menu Sổ học và nút tiếp tục học](docs/codex-redesign/after-desktop-cover.webp)
+
+[Báo cáo nghiên cứu Metaphor: ReFantazio và ảnh trước–sau](docs/bao-cao-dai-tu-giao-dien.md)
 
 ## Trang bìa và bàn đọc
 
-Trang bìa đưa nhan đề bài đang học lên trước tranh Phục Hưng. Bấm **Tiếp tục bài học** để trở lại chỗ đã đánh dấu. Chú thích tranh và phần trích dẫn dẫn về nguồn. Ở **Bàn học hôm nay**, bạn xem số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành.
+Trang bìa đưa nhan đề bài đang học lên trước tranh người vẽ bản đồ. Bấm **Tiếp tục bài học** để trở lại chỗ đã đánh dấu. Menu **Sổ học** chứa danh mục bài và kho tài liệu. **Bàn học hôm nay** hiển thị số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành. Tranh Phục Hưng và danh ngôn có chú thích và liên kết nguồn ở bên dưới.
 
-Bố cục bất đối xứng, mảng đỏ thẫm, nền xanh mực và các đường cắt chéo lấy cảm hứng từ *Metaphor: ReFantazio*. Chúng hiện rõ ở trang bìa, dải điều hướng và những lựa chọn trong phần trắc nghiệm. Khi mở bài, nền đọc phẳng và chữ Literata dành nhiều khoảng thở hơn cho văn bản. Có chế độ sáng, tối và ba cỡ chữ trong menu **Công cụ**. Bạn cũng có thể thu gọn thanh bên để có thêm chỗ đọc.
+Bố cục bất đối xứng, mảng đỏ son, nền xanh mực và các đường cắt chéo lấy cảm hứng từ *Metaphor: ReFantazio*. Chúng hiện rõ ở trang bìa, dải điều hướng và những lựa chọn trong phần trắc nghiệm. Khi mở bài, nền đọc phẳng và chữ Literata dành nhiều khoảng thở hơn cho văn bản. Có chế độ sáng, tối và ba cỡ chữ trong menu **Công cụ**. Bạn cũng có thể thu gọn thanh bên để có thêm chỗ đọc.
 
 ## Biên soạn, đọc và ghi nhớ
 

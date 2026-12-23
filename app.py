@@ -88,6 +88,7 @@ class OfficeArchiveLimitError(ValueError):
 
 DATA_DIR = os.path.join(BASE_DIR, "data")
 DATA_FILE = os.path.join(DATA_DIR, "study_notes.json")
+COVER_PORTRAIT_FILE = "codex-cover-portrait.webp"
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
 FILE_STUDY_DIR = os.path.join(DATA_DIR, "file_study_sessions")
@@ -715,10 +716,18 @@ def _lesson_generation_response_schema() -> dict:
 
 @app.route("/")
 def index():
-    css_path = os.path.join(BASE_DIR, "static", "style.css")
-    js_path = os.path.join(BASE_DIR, "static", "app.js")
-    v = int(max(os.path.getmtime(css_path), os.path.getmtime(js_path)))
-    return render_template("index.html", asset_v=v)
+    assets = ("style.css", "codex.css", "app.js")
+    v = max(os.stat(os.path.join(BASE_DIR, "static", asset)).st_mtime_ns for asset in assets)
+    try:
+        cover_portrait_v = os.stat(os.path.join(DATA_DIR, COVER_PORTRAIT_FILE)).st_mtime_ns
+    except FileNotFoundError:
+        cover_portrait_v = None
+    return render_template("index.html", asset_v=v, cover_portrait_v=cover_portrait_v)
+
+
+@app.route("/api/cover-portrait")
+def cover_portrait():
+    return send_from_directory(DATA_DIR, COVER_PORTRAIT_FILE)
 
 
 @app.route("/api/lessons", methods=["GET"])

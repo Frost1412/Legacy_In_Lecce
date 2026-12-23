@@ -7,8 +7,12 @@ Tiện ích trình duyệt Manifest V3 (hỗ trợ **Microsoft Edge** và **Goog
 - **Microsoft Edge:** Mở `edge://extensions` → bật **Developer mode** → bấm **Load unpacked** → chọn thư mục `gemini-codex-bridge`.
 - **Google Chrome:** Mở `chrome://extensions` → bật **Developer mode** → bấm **Load unpacked** → chọn thư mục `gemini-codex-bridge`.
 
+## Cập nhật bản cài hiện có
+
+Trong trang quản lý tiện ích, tìm Royal Import Bridge và bấm **Reload / Tải lại** ngay trên tiện ích đã cài. Tải lại tab Gemini đang mở để cập nhật nút thao tác trên trang. Bản 1.1.0 dùng các thiết lập ghép nối và bộ sưu tập đã lưu của bản cài đó.
+
 ## Ghép nối lần đầu
 
 1. Khởi động **CODEX REGIA** (`start_learning_master.bat`).
-2. Trên giao diện web CODEX REGIA, mở **Cài đặt Gemini** → bấm **Tạo mã ghép nối** → copy mã `XXXX-XXXX`.
+2. Trên giao diện web CODEX REGIA, mở **Công cụ → Cài đặt Gemini** → bấm **Tạo mã ghép nối** → copy mã `XXXX-XXXX`.
 3. Mở **Options** của extension → dán mã ghép nối → bấm **Ghép nối**.

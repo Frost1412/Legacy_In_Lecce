@@ -1,136 +1,67 @@
-/* ==========================================================================
-   CODEX REGIA × METAPHOR: REFANTAZIO — ROYAL IMPORT BRIDGE
-   Content Script Styles: Command Menu Buttons, Royal Decree Toast,
-   & Full-Screen Summoning Ritual (Spotlight + Astrolabe + Gold Dust)
-   ========================================================================== */
-
-/* ---------- 1. Injected Action Bar (Metaphor Command Buttons) ---------- */
+/* Controls injected alongside Gemini's own actions. */
 .codex-bridge-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-left: 10px;
-  vertical-align: middle;
   flex-wrap: wrap;
+  gap: 7px;
+  max-width: 100%;
+  margin-inline-start: 8px;
+  vertical-align: middle;
 }
 
 .codex-bridge-btn {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 14px 6px 11px;
-  overflow: hidden;
-  border: 1px solid rgba(242, 204, 106, 0.85);
-  border-radius: 0;
-  background: linear-gradient(128deg, #0b1326 0%, #192b52 55%, #471423 100%);
-  color: #fce9b4;
-  font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.25;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 0;
+  color: #f7ecda;
+  background: transparent;
+  font: 700 12px/1.3 "Be Vietnam Pro", system-ui, sans-serif;
   cursor: pointer;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 192, 0.48),
-    inset 0 -1px 0 rgba(185, 38, 56, 0.55),
-    0 3px 12px rgba(8, 12, 26, 0.42),
-    0 0 0 1px rgba(201, 162, 39, 0.2);
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.2s ease,
-              border-color 0.2s ease,
-              opacity 0.16s ease;
 }
 
 .codex-bridge-btn::before {
-  content: "";
   position: absolute;
+  z-index: -1;
   inset: 0;
-  background: linear-gradient(
-    112deg,
-    transparent 20%,
-    rgba(255, 242, 196, 0.38) 46%,
-    rgba(255, 255, 240, 0.68) 50%,
-    rgba(255, 224, 130, 0.28) 54%,
-    transparent 78%
-  );
-  transform: translateX(-135%) skewX(-18deg);
-  pointer-events: none;
+  content: "";
+  background: var(--codex-command-bg);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
 }
 
-.codex-bridge-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: #ffe38f;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 220, 0.8),
-    0 6px 18px rgba(229, 190, 88, 0.42),
-    0 0 14px rgba(194, 59, 75, 0.32);
-}
+.codex-bridge-btn:hover:not(:disabled)::before { background: var(--codex-command-hover); }
+.codex-bridge-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.codex-bridge-btn:hover:not(:disabled)::before {
-  animation: codexBtnSheen 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.codex-bridge-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.97);
-}
-
-.codex-bridge-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.codex-bridge-btn:focus-visible,
+.codex-bridge-toast-btn:focus-visible {
+  outline: 2px solid #efc693;
+  outline-offset: 2px;
 }
 
 .codex-btn-quick {
-  padding-right: 16px;
-  background: linear-gradient(125deg, #0b1428 0%, #1c315c 48%, #5e1828 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 244, 206, 0.65),
-    2px 2px 0 rgba(185, 38, 56, 0.55),
-    0 4px 14px rgba(8, 12, 26, 0.45);
-}
-
-.codex-btn-quick::after {
-  content: "◆";
-  margin-left: 1px;
-  font-size: 9px;
-  color: #ffd970;
-  text-shadow: 0 0 8px rgba(255, 217, 112, 0.85);
+  --codex-command-bg: linear-gradient(105deg, #9c3627 0 91%, #b34e3a 91%);
+  --codex-command-hover: #ad4130;
 }
 
 .codex-btn-collect {
-  background: linear-gradient(128deg, #111b30 0%, #182746 72%, #2b2316 100%);
-  color: #f3d785;
-  border-color: rgba(218, 178, 76, 0.68);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 176, 0.34),
-    2px 2px 0 rgba(201, 162, 39, 0.32),
-    0 3px 10px rgba(6, 10, 22, 0.35);
+  --codex-command-bg: linear-gradient(105deg, #1b3235 0 91%, #315a58 91%);
+  --codex-command-hover: #315a58;
 }
 
 .codex-btn-collect.is-added {
-  background: linear-gradient(128deg, #0c261d 0%, #144432 58%, #284b36 100%);
-  color: #bef7db;
-  border-color: rgba(88, 224, 160, 0.82);
-  box-shadow:
-    inset 0 1px 0 rgba(180, 255, 220, 0.48),
-    2px 2px 0 rgba(24, 112, 74, 0.55),
-    0 0 14px rgba(56, 184, 124, 0.36);
+  --codex-command-bg: #244b43;
+  --codex-command-hover: #2f6156;
+  color: #c9efda;
 }
 
 .codex-bridge-icon {
   width: 16px;
   height: 16px;
-  border-radius: 3px;
   object-fit: cover;
-  border: 1px solid rgba(255, 228, 148, 0.65);
-  box-shadow: 0 0 6px rgba(229, 190, 88, 0.4);
-}
-
-@keyframes codexBtnSheen {
-  0% { transform: translateX(-135%) skewX(-18deg); }
-  100% { transform: translateX(145%) skewX(-18deg); }
 }
 
 /* ---------- 2. Gold Spark Burst on Button Click ---------- */
@@ -170,13 +101,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 390px;
+  max-width: min(390px, calc(100vw - 44px));
   padding: 12px 18px 12px 16px;
   overflow: hidden;
   border-radius: 0;
   background:
     radial-gradient(ellipse 80% 140% at 0% 50%, rgba(194, 59, 75, 0.24), transparent 62%),
-    linear-gradient(125deg, #070d1c 0%, #142240 66%, #2c1322 100%);
+    linear-gradient(125deg, #10191d 0%, #1b3235 66%, #2c3430 100%);
   color: #fcf0cf;
   border: 1px solid rgba(242, 204, 106, 0.85);
   border-left: 4px solid #d83b50;
@@ -226,7 +157,7 @@
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -288,9 +219,10 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 26px;
+  max-width: calc(100vw - 28px);
+  padding: 8px clamp(12px, 3vw, 26px);
   border: 1px solid rgba(246, 214, 122, 0.9);
-  background: linear-gradient(120deg, rgba(8, 13, 28, 0.94) 0%, rgba(24, 38, 72, 0.94) 52%, rgba(92, 20, 34, 0.94) 100%);
+  background: linear-gradient(120deg, #10191d 0%, #213b3d 52%, #773529 100%);
   color: #fce8b2;
   font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   font-size: 12px;
@@ -360,10 +292,10 @@
   position: absolute;
   inset: -8px;
   z-index: 2147483644;
-  border: 1px solid rgba(246, 212, 118, 0.78);
+  border: 1px solid #efc693;
   background: transparent;
   box-shadow:
-    0 0 0 1px rgba(185, 38, 56, 0.42),
+    0 0 0 1px #9c3627ae,
     0 0 24px rgba(229, 190, 88, 0.34),
     0 0 42px rgba(185, 38, 56, 0.18),
     inset 0 0 14px rgba(229, 190, 88, 0.08);
@@ -653,7 +585,7 @@
   align-items: center;
   gap: 8px;
   padding: 5px 16px 5px 12px;
-  background: linear-gradient(125deg, #070d1c 0%, #17274b 54%, #6a1628 100%);
+  background: linear-gradient(125deg, #10191d 0%, #294845 54%, #9c3627 100%);
   color: #fce9b2;
   border: 1px solid rgba(246, 214, 122, 0.96);
   font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
@@ -701,10 +633,24 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .codex-ritual-frame,
+  .codex-spark,
+  .codex-ritual-shockwave,
   .codex-ritual-mote,
-  .codex-metaphor-highlight,
-  .codex-sweep-layer::after {
-    animation: none !important;
+  .codex-sweep-layer {
+    display: none;
   }
+
+  .codex-bridge-toast,
+  .codex-ritual-layer,
+  .codex-ritual-banner,
+  .codex-ritual-frame,
+  .codex-ritual-corner,
+  .codex-metaphor-highlight,
+  .codex-metaphor-settled,
+  .codex-metaphor-pin {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .codex-ritual-banner { opacity: 1; transform: translateX(-50%); }
 }

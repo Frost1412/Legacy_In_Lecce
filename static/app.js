@@ -1125,6 +1125,21 @@
     });
   }
 
+  const mobileSidebar = window.matchMedia("(max-width: 860px)");
+
+  function updateSidebarToggle() {
+    const isOpen = mobileSidebar.matches
+      ? el.sidebar.classList.contains("open")
+      : !document.body.classList.contains("sidebar-collapsed");
+    el.sidebar.inert = !isOpen;
+    el.btnToggleSidebar.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function setMobileSidebar(isOpen) {
+    el.sidebar.classList.toggle("open", isOpen);
+    updateSidebarToggle();
+  }
+
   function renderLessonList() {
     const filtered = getFilteredLessons();
     const totalDone = state.lessons.filter((l) => l.completed).length;
@@ -1146,6 +1161,7 @@
       const item = document.createElement("button");
       item.type = "button";
       item.className = `lesson-item${lesson.id === state.selectedId ? " active" : ""}`;
+      if (lesson.id === state.selectedId) item.setAttribute("aria-current", "page");
 
       const topDiv = document.createElement("div");
       topDiv.className = "lesson-item-top";
@@ -1213,7 +1229,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ lesson_id: lesson.id, scroll: state.lastScroll }),
         }).catch(() => {});
-        el.sidebar.classList.remove("open");
+        setMobileSidebar(false);
         renderLessonList();
         renderMainPane();
         el.readerPane.scrollTop = state.lastScroll;
@@ -2010,7 +2026,7 @@
           el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "all"));
           renderTagFilters();
           renderLessonList();
-          el.sidebar.classList.add("open");
+          setMobileSidebar(true);
           showToast(`Đang lọc môn học: ${tag}`);
         });
         el.subjectMasteryList.appendChild(row);
@@ -3848,7 +3864,7 @@ ${content}${notesPart}`;
     }
 
     renderEditSubjectSelector();
-    el.sidebar.classList.remove("open");
+    setMobileSidebar(false);
     renderMainPane();
     if (isCreate && importSession) {
       syncNavigationState();
@@ -4872,7 +4888,7 @@ ${content}${notesPart}`;
       el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "todo"));
       renderTagFilters();
       renderLessonList();
-      el.sidebar.classList.add("open");
+      setMobileSidebar(true);
       showToast("Đang lọc các bài học chưa ôn.");
     });
     el.btnHomeReview.addEventListener("click", () => el.statCardTodo.click());
@@ -4902,7 +4918,7 @@ ${content}${notesPart}`;
       el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "pinned"));
       renderTagFilters();
       renderLessonList();
-      el.sidebar.classList.add("open");
+      setMobileSidebar(true);
       showToast("Đang lọc các bài học đã ghim.");
     });
     el.btnOpenLatestLesson.addEventListener("click", () => {
@@ -5009,19 +5025,20 @@ ${content}${notesPart}`;
       if (el.readerPane) el.readerPane.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    el.brandHome.style.cursor = "pointer";
-    el.brandHome.title = "Về trang chào mừng";
     el.brandHome.addEventListener("click", goToCodexCover);
 
     if (el.btnBackToCover) {
       el.btnBackToCover.addEventListener("click", goToCodexCover);
     }
 
+    updateSidebarToggle();
+    mobileSidebar.addEventListener("change", updateSidebarToggle);
     el.btnToggleSidebar.addEventListener("click", () => {
-      if (window.innerWidth <= 860) {
-        el.sidebar.classList.toggle("open");
+      if (mobileSidebar.matches) {
+        setMobileSidebar(!el.sidebar.classList.contains("open"));
       } else {
         document.body.classList.toggle("sidebar-collapsed");
+        updateSidebarToggle();
       }
       requestAnimationFrame(updateLessonReadingProgress);
     });

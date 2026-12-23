@@ -18,7 +18,7 @@ async function updateActionBadge() {
   const { items } = await getCollectionState();
   const count = items.length;
   await chrome.action.setBadgeText({ text: count > 0 ? String(count) : "" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#b58917" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#9c3627" });
 }
 
 function broadcastCollectionUpdated(state) {

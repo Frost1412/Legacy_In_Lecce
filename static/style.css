@@ -3576,7 +3576,7 @@ body {
   margin-top: auto;
   border-color: #dfc77f;
   background: #d3b65e;
-  color: #211e18 !important;
+  color: #211e18;
 }
 
 .home-resume-btn:hover {
@@ -5780,15 +5780,13 @@ body {
   background: rgba(71, 85, 105, 0.08);
 }
 
-[data-theme="light"] .cover-bookmark-card .btn-primary,
-[data-theme="light"] #btn-open-latest-lesson {
+[data-theme="light"] .cover-bookmark-card .btn-primary {
   background: linear-gradient(135deg, #d4af37, #b89225);
   color: #12100c;
   border-color: rgba(230, 198, 101, 0.75);
 }
 
-[data-theme="light"] .cover-bookmark-card .btn-primary:hover,
-[data-theme="light"] #btn-open-latest-lesson:hover {
+[data-theme="light"] .cover-bookmark-card .btn-primary:hover {
   background: linear-gradient(135deg, #e0bd48, #c79f2e);
   color: #0d0b08;
 }

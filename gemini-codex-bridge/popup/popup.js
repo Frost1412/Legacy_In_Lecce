@@ -62,6 +62,7 @@
       const upBtn = document.createElement("button");
       upBtn.type = "button";
       upBtn.className = "item-btn";
+      upBtn.setAttribute("aria-label", `Đưa phản hồi ${idx + 1} lên`);
       upBtn.textContent = "↑";
       upBtn.disabled = idx === 0;
       upBtn.addEventListener("click", async () => {
@@ -76,6 +77,7 @@
       const downBtn = document.createElement("button");
       downBtn.type = "button";
       downBtn.className = "item-btn";
+      downBtn.setAttribute("aria-label", `Đưa phản hồi ${idx + 1} xuống`);
       downBtn.textContent = "↓";
       downBtn.disabled = idx === items.length - 1;
       downBtn.addEventListener("click", async () => {
@@ -90,6 +92,7 @@
       const rmBtn = document.createElement("button");
       rmBtn.type = "button";
       rmBtn.className = "item-btn remove";
+      rmBtn.setAttribute("aria-label", `Bỏ phản hồi ${idx + 1} khỏi bộ sưu tập`);
       rmBtn.textContent = "×";
       rmBtn.addEventListener("click", async () => {
         const res = await chrome.runtime.sendMessage({

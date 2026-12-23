@@ -5,15 +5,15 @@
   <title>CODEX REGIA — Royal Import Bridge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cinzel:wght@600;700&family=Philosopher:wght@700&family=Yeseva+One&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Philosopher:wght@700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../theme.css" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <div class="popup-astrolabe" aria-hidden="true"></div>
-  <div class="popup-shell">
+  <main class="popup-shell">
     <header class="popup-header">
       <div class="popup-logo-wrap">
-        <img src="../icons/icon48.png" alt="CODEX REGIA" class="popup-logo" />
+        <img src="../icons/icon48.png" alt="" class="popup-logo" />
       </div>
       <div class="popup-title-wrap">
         <h1>CODEX REGIA</h1>
@@ -22,14 +22,14 @@
       <button id="btn-open-options" class="icon-btn" type="button" title="Cài đặt &amp; Ghép nối" aria-label="Cài đặt và ghép nối">⚙</button>
     </header>
 
-    <section id="status-bar" class="status-bar">
+    <div id="status-bar" class="status-bar" role="status">
       <span id="status-dot" class="status-dot"></span>
       <span id="status-text">Đang kiểm tra kết nối...</span>
-    </section>
+    </div>
 
     <section class="collection-section">
       <div class="section-header">
-        <h2><span class="heading-gem" aria-hidden="true">◆</span>Bộ sưu tập (<span id="collection-count">0</span>)</h2>
+        <h2>Bộ sưu tập (<span id="collection-count">0</span>)</h2>
         <button id="btn-clear-collection" class="link-btn hidden" type="button">Xóa hết</button>
       </div>
 
@@ -38,7 +38,7 @@
       </div>
 
       <div id="collection-body" class="hidden">
-        <input id="input-collection-title" type="text" placeholder="Tiêu đề bài học dự kiến..." />
+        <input id="input-collection-title" type="text" aria-label="Tiêu đề bài học dự kiến" placeholder="Tiêu đề bài học dự kiến..." />
         <ul id="collection-list" class="collection-list"></ul>
         <div class="collection-actions">
           <button id="btn-import-collection" class="btn-primary" type="button">✦ Import Bộ sưu tập</button>
@@ -46,8 +46,8 @@
       </div>
     </section>
 
-    <p id="popup-feedback" class="feedback hidden"></p>
-  </div>
+    <p id="popup-feedback" class="feedback hidden" role="status"></p>
+  </main>
   <script src="../shared/constants.js"></script>
   <script src="../shared/messages.js"></script>
   <script src="popup.js"></script>

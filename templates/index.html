@@ -3,27 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CODEX REGIA — Royal Renaissance Studiolo</title>
+  <title>Codex Regia — Learning Master</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,500&family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&family=Yeseva+One&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_v|default('20261221')) }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='codex.css', v=asset_v) }}" />
 </head>
 <body>
   <!-- Top Toolbar -->
   <header class="topbar">
     <div class="topbar-left">
-      <button id="btn-toggle-sidebar" class="icon-btn" type="button" aria-label="Thu gọn / Mở thanh bên" title="Thu gọn / Mở danh sách bài học (Chế độ đọc tập trung)">
+      <button id="btn-toggle-sidebar" class="icon-btn" type="button" aria-controls="sidebar" aria-label="Thu gọn / Mở thanh bên" title="Thu gọn / Mở danh sách bài học (Chế độ đọc tập trung)">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <div class="brand">
-        <img class="brand-crest" src="{{ url_for('static', filename='favicon.svg') }}" alt="Codex Regia Crest" />
+      <button class="brand" type="button" aria-label="Về trang bìa">
+        <img class="brand-crest" src="{{ url_for('static', filename='favicon.svg') }}" alt="" />
         <div class="brand-titles">
           <span class="brand-name">CODEX REGIA</span>
-          <span class="brand-sub">ROYAL STUDIOLO</span>
+          <span class="brand-sub">LEARNING MASTER</span>
         </div>
-      </div>
+      </button>
 
       <div id="topbar-date-badge" class="topbar-date-badge" aria-label="Thứ và ngày hiện tại">
         <span id="topbar-weekday" class="topbar-weekday"></span>
@@ -58,7 +59,7 @@
         </div>
       </div>
 
-      <button id="btn-tools" class="tool-btn" type="button" popovertarget="topbar-tools">
+      <button id="btn-tools" class="tool-btn" type="button" aria-label="Công cụ" popovertarget="topbar-tools">
         <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
         <span>Công cụ</span>
       </button>
@@ -101,20 +102,21 @@
 
   <div class="app-layout">
     <!-- Left Sidebar -->
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-header">
+    <aside id="sidebar" class="sidebar" aria-labelledby="codex-index-title">
+      <h2 id="codex-index-title" class="codex-index-title">Sổ học</h2>
+      <nav class="sidebar-header" aria-label="Thao tác học tập">
         <button id="btn-new-lesson" class="btn btn-primary btn-full" type="button">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Tạo bài học mới
+          <span>Tạo bài học mới</span>
         </button>
         <input id="file-lesson-input" type="file" class="hidden" />
         <button id="btn-new-file-lesson" class="btn btn-secondary btn-full" type="button" title="Tải PDF, Word, Excel, PowerPoint, ảnh hoặc văn bản để AI soạn lý thuyết chi tiết kèm bài tập tùy chỉnh">
-          ✦ Học từ file
+          <span class="index-command-icon" aria-hidden="true">✦</span><span>Học từ file</span>
         </button>
         <button id="btn-open-material-library" class="btn btn-secondary btn-full" type="button">
-          Kho tài liệu <span id="material-library-count" class="material-library-count">0</span>
+          <span class="index-command-icon" aria-hidden="true">▤</span><span>Kho tài liệu</span> <span id="material-library-count" class="material-library-count">0</span>
         </button>
-      </div>
+      </nav>
 
       <div class="sidebar-search">
         <svg class="icon search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -162,14 +164,16 @@
 
     <!-- Main Reading & Learning Area -->
     <main class="reader-pane">
-      <!-- Grand Renaissance Palazzo Welcome Hall -->
-      <section id="empty-state" class="welcome-folio hidden">
-        <div class="astrolabe-backdrop" aria-hidden="true">
-          <div class="astrolabe-ring outer"></div>
-          <div class="astrolabe-ring inner"></div>
-        </div>
-
+      <!-- Cover, curriculum and reading progress -->
+      <section id="empty-state" class="welcome-folio hidden" aria-label="Trang bìa">
         <header class="home-masthead">
+          {% if cover_portrait_v is not none %}
+          <div class="cover-art cover-art--portrait" aria-hidden="true">
+            <img src="{{ url_for('cover_portrait', v=cover_portrait_v) }}" alt="" fetchpriority="high" />
+          </div>
+          {% else %}
+          <div class="cover-art" aria-hidden="true"></div>
+          {% endif %}
           <div class="home-masthead-copy">
             <div class="home-date-line">
               <span class="home-date-mark" aria-hidden="true">&#10022;</span>
@@ -183,23 +187,6 @@
               Tạo bài học đầu tiên
             </button>
           </div>
-          <!-- Artwork-led opening panel -->
-          <div class="palazzo-gallery-card">
-            <div class="painting-arch-frame">
-              <img id="welcome-painting-img" alt="Kiệt tác Phục Hưng" />
-              <div id="welcome-painting-fallback" class="painting-fallback hidden">
-                <span>RINASCIMENTO</span>
-              </div>
-              <div class="painting-vignette" aria-hidden="true"></div>
-            </div>
-          </div>
-          <div class="painting-plaque">
-            <div id="painting-title" class="plaque-title">Scuola di Atene</div>
-            <div id="painting-artist" class="plaque-artist">Raffaello Sanzio · 1509–1511</div>
-            <a id="painting-source-link" class="source-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">
-              Nguồn tranh · Wikimedia Commons ↗
-            </a>
-          </div>
         </header>
 
         <div class="palazzo-grid">
@@ -208,7 +195,7 @@
               <h2>Bàn học hôm nay</h2>
             </div>
             <button id="btn-home-review" class="home-ledger-action" type="button">
-              <span class="home-ledger-symbol" aria-hidden="true">Ⅰ</span>
+              <span class="home-ledger-symbol" aria-hidden="true">◇</span>
               <span class="home-ledger-copy">
                 <strong><span id="home-todo-count">0</span> bài chưa ôn</strong>
                 <small>Xem lại danh sách cần ôn</small>
@@ -216,7 +203,7 @@
               <span class="home-ledger-arrow" aria-hidden="true">↗</span>
             </button>
             <button id="btn-home-unlearned" class="home-ledger-action" type="button">
-              <span class="home-ledger-symbol" aria-hidden="true">Ⅱ</span>
+              <span class="home-ledger-symbol" aria-hidden="true">✧</span>
               <span class="home-ledger-copy">
                 <strong><span id="home-unlearned-count">0</span> phần chưa học</strong>
                 <small>Đi thẳng tới phần còn lại</small>
@@ -230,6 +217,79 @@
             </div>
           </div>
 
+          <div id="royal-progress-report" class="royal-report-panel">
+            <div class="royal-report-header">
+              <div class="royal-report-title-group">
+                <h2 class="royal-report-heading">Hành trình tri thức</h2>
+              </div>
+              <div class="royal-rank-group">
+                <div id="royal-rank-badge" class="royal-rank-badge">NOVICE SCRIBE</div>
+              </div>
+            </div>
+
+            <div class="royal-exp-row">
+              <div class="exp-label-row">
+                <span class="exp-title">Kinh nghiệm hành trình</span>
+                <span id="royal-exp-text" class="exp-value">0 / 80 EXP · Tiếp theo: Scholar</span>
+              </div>
+              <div class="exp-track">
+                <div id="royal-exp-bar" class="exp-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="royal-stat-grid">
+              <div class="royal-stat-card">
+                <div class="stat-label">Tổng bài học</div>
+                <div id="stat-total" class="stat-value">0</div>
+              </div>
+              <div class="royal-stat-card stat-accent-done">
+                <div class="stat-label">Đã ôn xong</div>
+                <div id="stat-completed" class="stat-value">0 (0%)</div>
+              </div>
+              <div class="royal-stat-card stat-accent-pomodoro">
+                <div class="stat-label">Phiên Pomodoro</div>
+                <div id="stat-pomodoro" class="stat-value">0</div>
+              </div>
+              <div class="royal-stat-card royal-stat-split">
+                <button type="button" id="stat-card-todo" class="stat-mini-btn" title="Lọc nhanh các bài chưa ôn">
+                  <span class="stat-label">Cần ôn:</span>
+                  <strong id="stat-todo">0</strong>
+                </button>
+                <button type="button" id="stat-card-pinned" class="stat-mini-btn" title="Lọc nhanh các bài đã ghim">
+                  <span class="stat-label">Đang ghim:</span>
+                  <strong id="stat-pinned">0</strong>
+                </button>
+              </div>
+            </div>
+
+            <div class="royal-mastery-section">
+              <div class="mastery-section-title">Tiến độ ôn tập theo môn</div>
+              <div id="subject-mastery-list" class="subject-mastery-list"></div>
+            </div>
+
+            <div id="royal-evaluation-box" class="royal-evaluation-box"></div>
+          </div>
+        </div>
+
+        <div class="home-culture">
+          <figure class="home-gallery">
+            <div class="palazzo-gallery-card">
+              <div class="painting-arch-frame">
+                <img id="welcome-painting-img" alt="Kiệt tác Phục Hưng" />
+                <div id="welcome-painting-fallback" class="painting-fallback hidden">
+                  <span>RINASCIMENTO</span>
+                </div>
+                <div class="painting-vignette" aria-hidden="true"></div>
+              </div>
+            </div>
+            <figcaption class="painting-plaque">
+              <div id="painting-title" class="plaque-title">Scuola di Atene</div>
+              <div id="painting-artist" class="plaque-artist">Raffaello Sanzio · 1509–1511</div>
+              <a id="painting-source-link" class="source-link" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">
+                Nguồn tranh · Wikimedia Commons ↗
+              </a>
+            </figcaption>
+          </figure>
           <!-- Quote folio follows the artwork -->
           <div class="folio-frame">
             <span class="folio-corner tl" aria-hidden="true"></span>
@@ -313,60 +373,6 @@
           </div>
         </details>
 
-        <!-- Separated Metaphor-Style Royal Virtues & Rank Report -->
-        <div id="royal-progress-report" class="royal-report-panel">
-          <div class="royal-report-header">
-            <div class="royal-report-title-group">
-              <span class="royal-report-ribbon">IL CAMMINO</span>
-              <h2 class="royal-report-heading">Hành trình tri thức</h2>
-            </div>
-            <div class="royal-rank-group">
-              <div id="royal-rank-badge" class="royal-rank-badge">NOVICE SCRIBE</div>
-            </div>
-          </div>
-
-          <div class="royal-exp-row">
-            <div class="exp-label-row">
-              <span class="exp-title">Kinh nghiệm hành trình</span>
-              <span id="royal-exp-text" class="exp-value">0 / 80 EXP · Tiếp theo: Scholar</span>
-            </div>
-            <div class="exp-track">
-              <div id="royal-exp-bar" class="exp-fill" style="width: 0%"></div>
-            </div>
-          </div>
-
-          <div class="royal-stat-grid">
-            <div class="royal-stat-card">
-              <div class="stat-label">Tổng bài học</div>
-              <div id="stat-total" class="stat-value">0</div>
-            </div>
-            <div class="royal-stat-card stat-accent-done">
-              <div class="stat-label">Đã ôn xong</div>
-              <div id="stat-completed" class="stat-value">0 (0%)</div>
-            </div>
-            <div class="royal-stat-card stat-accent-pomodoro">
-              <div class="stat-label">Phiên Pomodoro</div>
-              <div id="stat-pomodoro" class="stat-value">0</div>
-            </div>
-            <div class="royal-stat-card royal-stat-split">
-              <button type="button" id="stat-card-todo" class="stat-mini-btn" title="Lọc nhanh các bài chưa ôn">
-                <span class="stat-label">Cần ôn:</span>
-                <strong id="stat-todo">0</strong>
-              </button>
-              <button type="button" id="stat-card-pinned" class="stat-mini-btn" title="Lọc nhanh các bài đã ghim">
-                <span class="stat-label">Đang ghim:</span>
-                <strong id="stat-pinned">0</strong>
-              </button>
-            </div>
-          </div>
-
-          <div class="royal-mastery-section">
-            <div class="mastery-section-title">Tiến độ ôn tập theo môn</div>
-            <div id="subject-mastery-list" class="subject-mastery-list"></div>
-          </div>
-
-          <div id="royal-evaluation-box" class="royal-evaluation-box"></div>
-        </div>
       </section>
 
       <!-- Read-Only / Locked View (Default) -->
