@@ -2851,12 +2851,16 @@ def import_lesson_quiz(lesson_id: str):
             or correct_idx >= 4
         ):
             continue
+        shuffled_options, shuffled_correct_idx = _shuffle_quiz_options(
+            [opt.strip() for opt in options],
+            correct_idx,
+        )
         normalized_questions.append({
             "id": f"lq{idx}",
             "source_section": source_section,
             "question": q_text,
-            "options": [opt.strip() for opt in options],
-            "correct_index": correct_idx,
+            "options": shuffled_options,
+            "correct_index": shuffled_correct_idx,
             "explanation": explanation,
         })
 

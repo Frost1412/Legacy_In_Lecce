@@ -166,6 +166,51 @@ class StudySectionTests(unittest.TestCase):
                     response_json_schema={"type": "object"},
                 )
 
+    def test_imported_lesson_quiz_shuffles_options_on_server(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_dir = os.path.join(temp_dir, "data")
+            os.makedirs(data_dir)
+            data_file = os.path.join(data_dir, "study_notes.json")
+            with open(data_file, "w", encoding="utf-8") as file:
+                json.dump([{
+                    "id": "lesson-1",
+                    "title": "Bài học thử",
+                    "content": "Nội dung đủ dài để tạo một bộ câu hỏi ôn tập.",
+                }], file, ensure_ascii=False)
+
+            with mock.patch.multiple(
+                learning_app,
+                DATA_DIR=data_dir,
+                DATA_FILE=data_file,
+                UPLOAD_DIR=os.path.join(data_dir, "uploads"),
+                LEGACY_DATA_FILE=os.path.join(temp_dir, "old.json"),
+                LEGACY_UPLOAD_DIR=os.path.join(temp_dir, "old-uploads"),
+            ), mock.patch.object(
+                learning_app.random,
+                "shuffle",
+                side_effect=lambda values: values.reverse(),
+            ):
+                with learning_app.app.test_client() as client:
+                    response = client.post(
+                        "/api/lessons/lesson-1/import-quiz",
+                        json={
+                            "lesson_quiz": {
+                                "quiz_title": "Đề thử",
+                                "questions": [{
+                                    "question": "Đáp án đúng là gì?",
+                                    "options": ["Đúng", "Sai 1", "Sai 2", "Sai 3"],
+                                    "correct_index": 0,
+                                    "explanation": "Vì đây là đáp án đúng.",
+                                }],
+                            },
+                        },
+                    )
+
+            self.assertEqual(response.status_code, 200)
+            question = response.get_json()["lesson"]["lesson_quiz"]["questions"][0]
+            self.assertEqual(question["options"], ["Sai 3", "Sai 2", "Sai 1", "Đúng"])
+            self.assertEqual(question["correct_index"], 3)
+
     def test_merge_preserves_learned_status_and_adds_new_sections(self):
         existing = [{
             "id": "learned-1",
