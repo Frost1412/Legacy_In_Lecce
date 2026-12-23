@@ -378,6 +378,17 @@ def _write_lessons(lessons: list[dict]) -> None:
     os.replace(tmp_path, DATA_FILE)
 
 
+def _discard_file_study_key(session_id: str | None) -> None:
+    if not isinstance(session_id, str) or not re.fullmatch(r"[0-9a-f]{32}", session_id):
+        return
+    try:
+        os.remove(os.path.join(FILE_STUDY_DIR, f"{session_id}.json"))
+    except FileNotFoundError:
+        pass
+    except OSError:
+        app.logger.warning("Could not remove retired file-study answer key %s", session_id, exc_info=True)
+
+
 def _normalize_tags(raw_tags) -> list[str]:
     if isinstance(raw_tags, str):
         items = [t.strip() for t in raw_tags.split(",")]
@@ -928,10 +939,12 @@ def delete_lesson(lesson_id: str):
         _ensure_data_file()
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             lessons = json.load(f)
-        new_lessons = [l for l in lessons if l.get("id") != lesson_id]
-        if len(new_lessons) == len(lessons):
+        target = next((lesson for lesson in lessons if lesson.get("id") == lesson_id), None)
+        if target is None:
             return jsonify({"error": "Không tìm thấy bài học."}), 404
+        new_lessons = [lesson for lesson in lessons if lesson.get("id") != lesson_id]
         _write_lessons(new_lessons)
+        _discard_file_study_key((target.get("file_study") or {}).get("session_id"))
 
     lesson_upload_dir = os.path.join(UPLOAD_DIR, lesson_id)
     if os.path.isdir(lesson_upload_dir):
@@ -1761,6 +1774,7 @@ def create_file_study(lesson_id: str):
                 "ai_subject": subject,
                 "ai_analyzed_at": created_at,
             })
+            previous_session_id = (target.get("file_study") or {}).get("session_id")
             temp_key_path = f"{key_path}.tmp"
             with open(temp_key_path, "w", encoding="utf-8") as file:
                 json.dump(private_session, file, ensure_ascii=False)
@@ -1771,7 +1785,12 @@ def create_file_study(lesson_id: str):
                 if category:
                     target["tags"] = [category]
             target["updated_at"] = created_at
-            _write_lessons(latest_lessons)
+            try:
+                _write_lessons(latest_lessons)
+            except OSError:
+                _discard_file_study_key(session_id)
+                raise
+            _discard_file_study_key(previous_session_id)
         return jsonify({"study": study}), 200
     except TimeoutError:
         return jsonify({
@@ -1924,6 +1943,10 @@ def grade_file_study(lesson_id: str):
         with open(key_path, "r", encoding="utf-8") as file:
             private_session = json.load(file)
     except FileNotFoundError:
+        lesson = next((item for item in _read_lessons() if item.get("id") == lesson_id), None)
+        current_session = (lesson.get("file_study") or {}).get("session_id") if lesson else None
+        if current_session and current_session != session_id:
+            return jsonify({"error": "Bộ câu hỏi này đã được thay thế. Hãy mở phiên mới."}), 409
         return jsonify({"error": "Không tìm thấy đáp án của phiên này. Hãy tạo lại bộ câu hỏi."}), 404
     except (OSError, ValueError) as exc:
         return jsonify({"error": f"Không thể đọc phiên làm bài: {exc}"}), 500

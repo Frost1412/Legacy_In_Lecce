@@ -34,7 +34,7 @@ echo Dang dam bao cac thu vien trong requirements.txt...
 if errorlevel 1 goto setup_error
 
 echo Dang chay unit tests...
-"%PY_EXE%" -m unittest discover -s tests -v
+"%PY_EXE%" -B -m unittest discover -s tests -v
 set "TEST_RESULT=%ERRORLEVEL%"
 if not "%TEST_RESULT%"=="0" echo [LOI] Co test that bai. Xem chi tiet o phia tren.
 exit /b %TEST_RESULT%

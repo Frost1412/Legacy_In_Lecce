@@ -917,9 +917,32 @@ class StudySectionTests(unittest.TestCase):
                         },
                     )
 
-                self.assertEqual(grade_response.status_code, 200)
-                self.assertEqual(grade_response.get_json()["result"]["score"], 100)
-                self.assertEqual(learning_app._read_lessons()[0]["file_study"]["result"]["correct_count"], 3)
+                    self.assertEqual(grade_response.status_code, 200)
+                    self.assertEqual(grade_response.get_json()["result"]["score"], 100)
+                    self.assertEqual(learning_app._read_lessons()[0]["file_study"]["result"]["correct_count"], 3)
+
+                    previous_key = f"{study['session_id']}.json"
+                    study_request = {"attachment_id": "att-1", "question_count": 3}
+                    with mock.patch.object(learning_app, "_write_lessons", side_effect=OSError("disk full")):
+                        failed = client.post("/api/lessons/lesson-1/file-study", json=study_request)
+                    self.assertEqual(failed.status_code, 500)
+                    self.assertEqual(os.listdir(learning_app.FILE_STUDY_DIR), [previous_key])
+                    self.assertEqual(learning_app._read_lessons()[0]["file_study"]["session_id"], study["session_id"])
+
+                    replacement = client.post("/api/lessons/lesson-1/file-study", json=study_request)
+                    self.assertEqual(replacement.status_code, 200)
+                    replacement_id = replacement.get_json()["study"]["session_id"]
+                    self.assertNotEqual(replacement_id, study["session_id"])
+                    self.assertEqual(os.listdir(learning_app.FILE_STUDY_DIR), [f"{replacement_id}.json"])
+                    stale_grade = client.post(
+                        "/api/lessons/lesson-1/file-study/grade",
+                        json={"session_id": study["session_id"], "answers": answers},
+                    )
+                    self.assertEqual(stale_grade.status_code, 409)
+
+                    deleted = client.delete("/api/lessons/lesson-1")
+                    self.assertEqual(deleted.status_code, 200)
+                    self.assertEqual(os.listdir(learning_app.FILE_STUDY_DIR), [])
 
     def test_file_study_grade_requires_all_answers(self):
         with tempfile.TemporaryDirectory() as temp_dir:
