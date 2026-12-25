@@ -44,7 +44,6 @@ class DataSafetyCase(unittest.TestCase):
             LEGACY_DATA_FILE=os.path.join(root, "none.json"),
             LEGACY_UPLOAD_DIR=os.path.join(root, "none"),
             ROMANTIC_PHOTO_PATH=os.path.join(root, "static", "photo.jpg"),
-            SEED_ROMANTIC_SOURCE="",
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -166,6 +165,15 @@ class ImportStatusTests(DataSafetyCase):
         self.assertEqual((done["status"], done["lesson_id"]), ("completed", "bai-1"))
         missing = self.client.get("/api/v1/imports/khong-ton-tai/status", headers=auth)
         self.assertEqual(missing.get_json()["status"], "missing")
+
+
+class FocusTimerTests(DataSafetyCase):
+    def test_a_run_finished_in_several_tabs_counts_once(self):
+        def finish(**kwargs):
+            return self.client.post("/api/stats/pomodoro", **kwargs).get_json()["pomodoro_sessions"]
+
+        self.assertEqual([finish(json={"run_id": "a"}), finish(json={"run_id": "a"}), finish(json={"run_id": "b"})], [1, 1, 2])
+        self.assertEqual([finish(), finish(), finish(json=["b"])], [3, 4, 5])
 
 
 class PersonalPhotoTests(DataSafetyCase):

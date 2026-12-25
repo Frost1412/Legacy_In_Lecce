@@ -33,3 +33,7 @@ Desktop.ini
 
 # Temporary session handoff note
 HANDOFF.md
+
+# Private photo: older versions kept it in tracked folders. It lives in data/ now.
+/static/romantic_frame.jpg
+/iu.jpg

@@ -10,7 +10,7 @@ Một học giả trở về thư phòng thường mang theo hai thứ: bản v�
 
 ## Trang bìa và bàn đọc
 
-Trang bìa đưa nhan đề bài đang học lên trước tranh người vẽ bản đồ. Thực đơn chính xòe ra bên dưới nhan đề: **Tiếp tục bài học** (trở lại chỗ đã đánh dấu), **Tạo bài học mới**, **Học từ file**, **Kho tài liệu** và **Ôn bài còn lại**. Dùng chuột, hoặc phím ↑ ↓ rồi Enter. Dòng chữ dưới tranh giải thích lệnh đang chọn. Menu **Sổ học** chứa danh mục bài và kho tài liệu. **Bàn học hôm nay** hiển thị số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành. Tranh Phục Hưng và danh ngôn có chú thích và liên kết nguồn ở bên dưới.
+Trang bìa đưa nhan đề bài đang học lên trước tranh người vẽ bản đồ. Thực đơn chính xòe ra bên dưới nhan đề: **Tiếp tục bài học** (trở lại chỗ đã đánh dấu), **Lịch ôn tập**, **Tạo bài học mới**, **Học từ file**, **Kho tài liệu** và **Ôn bài còn lại**. Dùng chuột, hoặc phím ↑ ↓ rồi Enter. Dòng chữ dưới tranh giải thích lệnh đang chọn. Menu **Sổ học** chứa danh mục bài và kho tài liệu. **Bàn học hôm nay** hiển thị số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành. Tranh Phục Hưng và danh ngôn có chú thích và liên kết nguồn ở bên dưới.
 
 Giao diện lấy cảm hứng từ *Metaphor: ReFantazio*: chữ gothic lớn, nét dựng hình mảnh và một quy tắc chung cho toàn ứng dụng là **mục đang chọn luôn nằm trên một vệt sơn**. Mỗi phòng có màu sơn riêng: đỏ son cho menu và khảo hạch, vàng đất cho kho tài liệu và đồng hồ, lam thép cho Gemini, lục đồng cho bàn soạn bài. Khi mở bài, phần đọc trở lại nền phẳng với chữ Literata. Có chế độ sáng, tối và ba cỡ chữ trong menu **Công cụ**. Bạn cũng có thể thu gọn thanh bên để có thêm chỗ đọc.
 
@@ -69,6 +69,22 @@ Có thể tự soạn bài, đọc, đính kèm tài liệu và ghi tiến độ
 
 [Royal Import Bridge](gemini-codex-bridge/README.md) dành cho người đã có câu trả lời trong phiên Gemini trên Chrome hoặc Edge. Sau khi cài và ghép nối qua **Công cụ → Cài đặt Gemini**, có thể nhập nhanh một phản hồi hoặc gom nhiều phản hồi để tạo bài học. Tiện ích không cần khóa API.
 
+## Lịch ôn tập
+
+Khi đánh dấu **Đã ôn**, bài sẽ quay lại vào ngày hôm sau, rồi thưa dần: **1, 3, 7, 14, 30, 60, 120 ngày**. Đến hạn, bài hiện trên Trang bìa, trong Sổ học và trong **Lịch ôn tập**. Bài quá hạn được dồn về hôm nay.
+
+![Lịch ôn tập với ngày đã qua bị gạch mực, ngày đến hạn nằm trên vệt sơn đỏ](docs/codex-redesign/v4-calendar.webp)
+
+Có hai cách báo lại mình nhớ đến đâu. Nộp bộ câu hỏi thì lịch tự tính theo điểm, còn không thì tự chọn ngay đầu bài:
+
+| Tự đánh giá | Điểm trắc nghiệm | Lần ôn sau |
+| --- | --- | --- |
+| Nhớ rõ | Từ 80% | Giãn thêm một nấc |
+| Nhớ một phần | 50–79% | Giữ nguyên khoảng cách |
+| Quên nhiều | Dưới 50% | Trở về ngày mai |
+
+Ôn trước hạn không đẩy lịch ra xa hơn, nên làm lại một đề nhiều lần trong một tối vẫn chỉ tính là một lần ôn. Điểm và ngày của từng lần được giữ ở mục **Các lần ôn** cuối bài, kể cả khi đã đổi hoặc xóa bộ câu hỏi. Trong lịch có thể dùng phím mũi tên, `PageUp`, `PageDown` và dời một bài sang ngày sau.
+
 ## Dữ liệu và sao lưu
 
 Các bản thảo thuộc về người giữ thư phòng. Dữ liệu được lưu ngay trong thư mục dự án, với từng phần có vị trí riêng:
@@ -78,7 +94,7 @@ Các bản thảo thuộc về người giữ thư phòng. Dữ liệu được 
 | `data/study_notes.json` | Bài học, ghi chú, trạng thái ôn tập và dữ liệu trắc nghiệm của bài |
 | `data/uploads/` | Tệp đính kèm |
 | `data/file_study_sessions/` | Dữ liệu chấm điểm cho các phiên học từ file |
-| `data/romantic-photo.jpg` | Ảnh kỷ niệm đổi từ Trang bìa |
+| `data/romantic-photo.jpg` | Ảnh kỷ niệm, chỉ nằm trên máy này |
 | `data/backups/` | Bản tự cất trước mỗi lần khôi phục |
 | `config.json` | Cài đặt Gemini, dấu trang và các tùy chọn cục bộ |
 
@@ -101,6 +117,7 @@ Máy chủ **Python và Flask** phục vụ giao diện tại địa chỉ cục
 | [static/codex.css](static/codex.css), [static/ink/](static/ink/) | Lớp giao diện chính và các nét cọ, lưới dựng hình tự vẽ |
 | [static/style.css](static/style.css) | Khung bố cục nền, nằm trong một cascade layer bên dưới `codex.css` |
 | [static/app.js](static/app.js) | Trình đọc, trạng thái bài học và tương tác trắc nghiệm |
+| [review_schedule.py](review_schedule.py) | Quy tắc xếp lịch ôn và lịch sử các lần ôn |
 | [backup.py](backup.py) | Tạo, kiểm tra và khôi phục gói sao lưu |
 | [import_bridge.py](import_bridge.py), [gemini-codex-bridge/](gemini-codex-bridge/) | Ghép nối trình duyệt và nhập bài từ Gemini |
 | [tests/](tests/) | Bộ kiểm thử Python |

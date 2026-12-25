@@ -16,8 +16,10 @@ import unicodedata
 import uuid
 import zipfile
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import NoReturn
+
+import review_schedule
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -95,10 +97,9 @@ FILE_STUDY_DIR = os.path.join(DATA_DIR, "file_study_sessions")
 LEGACY_DATA_FILE = os.path.join(BASE_DIR, "study_notes.json")
 LEGACY_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
 PAINTING_DIR = os.path.join(BASE_DIR, "static", "paintings")
-# Older copies live in static/, which Git tracks. New photos go to data/, which it ignores.
+# A personal photo must never be written to static/: Git publishes that folder. Older copies are only read.
 ROMANTIC_PHOTO_PATH = os.path.join(BASE_DIR, "static", "romantic_frame.jpg")
 ROMANTIC_PHOTO_FILE = "romantic-photo.jpg"
-SEED_ROMANTIC_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796895836491_9a443f2f.jpg"
 ORNATE_FRAME_PATH = os.path.join(BASE_DIR, "static", "ornate_gold_frame.jpg")
 SEED_ORNATE_FRAME_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796896108619_381879a8.jpg"
 _file_lock = threading.RLock()
@@ -144,6 +145,16 @@ FILE_STUDY_GEMINI_TIMEOUT_SECONDS = 300
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _today() -> date:
+    return date.today()
+
+
+def _set_completed(lesson: dict, completed: bool) -> None:
+    if completed and not lesson.get("completed"):
+        review_schedule.mark_studied(lesson, _now_iso(), _today())
+    lesson["completed"] = completed
 
 
 DEFAULT_LESSONS = [
@@ -309,6 +320,7 @@ def _read_config() -> dict:
         "default_gemini_url": "https://gemini.google.com/app/shared-python-study-session",
         "subjects": ["Python OOP", "Data Science", "Tiếng Ý"],
         "pomodoro_sessions": 0,
+        "last_pomodoro_run": "",
         "last_lesson_id": "",
         "last_scroll": 0,
         "lesson_bookmarks": {},
@@ -339,6 +351,7 @@ def _read_config() -> dict:
             "default_gemini_url": data.get("default_gemini_url") if "default_gemini_url" in data else default_cfg["default_gemini_url"],
             "subjects": data.get("subjects") if isinstance(data.get("subjects"), list) else default_cfg["subjects"],
             "pomodoro_sessions": int(data.get("pomodoro_sessions", 0) or 0),
+            "last_pomodoro_run": str(data.get("last_pomodoro_run", "") or ""),
             "last_lesson_id": last_lesson_id,
             "last_scroll": last_scroll,
             "lesson_bookmarks": lesson_bookmarks,
@@ -765,6 +778,7 @@ def get_lessons():
         "last_lesson_id": cfg.get("last_lesson_id", ""),
         "last_scroll": cfg.get("last_scroll", 0),
         "lesson_bookmarks": cfg.get("lesson_bookmarks", {}),
+        "review_intervals": review_schedule.INTERVALS,
     })
 
 
@@ -816,11 +830,12 @@ def create_lesson():
         "chat_history": [],
         "study_sections": _merge_study_sections([], content_val),
         "file_lesson": False,
-        "completed": bool(payload.get("completed", False)),
+        "completed": False,
         "pinned": bool(payload.get("pinned", False)),
         "created_at": now,
         "updated_at": now,
     }
+    _set_completed(new_lesson, bool(payload.get("completed", False)))
     if request_id:
         new_lesson["client_request_id"] = request_id
 
@@ -987,7 +1002,7 @@ def update_lesson(lesson_id: str):
                 lesson.update(edited)
                 _reconcile_study_sections(lesson)
                 if "completed" in payload:
-                    lesson["completed"] = bool(payload["completed"])
+                    _set_completed(lesson, bool(payload["completed"]))
                 if "pinned" in payload:
                     lesson["pinned"] = bool(payload["pinned"])
                 lesson.setdefault("attachments", [])
@@ -1083,7 +1098,7 @@ def patch_lesson_status(lesson_id: str):
         for lesson in lessons:
             if lesson.get("id") == lesson_id:
                 if "completed" in payload:
-                    lesson["completed"] = bool(payload["completed"])
+                    _set_completed(lesson, bool(payload["completed"]))
                 if "pinned" in payload:
                     lesson["pinned"] = bool(payload["pinned"])
                 target = lesson
@@ -1093,6 +1108,38 @@ def patch_lesson_status(lesson_id: str):
         _write_lessons(lessons)
 
     return jsonify(target), 200
+
+
+@app.route("/api/lessons/<lesson_id>/review", methods=["POST"])
+def review_lesson(lesson_id: str):
+    """Grade a review from memory, move it to a later day, or take the last of those back."""
+    payload = request.get_json(silent=True) or {}
+    grade, days, undo = payload.get("grade"), payload.get("postpone_days"), payload.get("undo") is True
+    if sum((grade is not None, days is not None, undo)) != 1:
+        return jsonify({"error": "Yêu cầu xếp lịch không hợp lệ."}), 400
+    if grade is not None and grade not in review_schedule.GRADES:
+        return jsonify({"error": "Mức ghi nhớ không hợp lệ."}), 400
+    if days is not None and (
+        isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= review_schedule.MAX_POSTPONE_DAYS
+    ):
+        return jsonify({"error": f"Chỉ có thể dời từ 1 đến {review_schedule.MAX_POSTPONE_DAYS} ngày."}), 400
+
+    with _file_lock:
+        lessons = _read_lessons()
+        target = next((item for item in lessons if item.get("id") == lesson_id), None)
+        if not target:
+            return jsonify({"error": "Không tìm thấy bài học."}), 404
+        if not target.get("completed"):
+            return jsonify({"error": "Bài chưa được đánh dấu đã ôn nên chưa có trong lịch."}), 409
+        if undo:
+            if not review_schedule.undo(target):
+                return jsonify({"error": "Không còn thao tác nào để hoàn tác."}), 409
+        elif grade is not None:
+            review_schedule.self_grade(target, grade, _now_iso(), _today())
+        else:
+            review_schedule.postpone(target, days, _today())
+        _write_lessons(lessons)
+    return jsonify({"lesson": target}), 200
 
 
 @app.route("/api/export", methods=["GET"])
@@ -1847,6 +1894,7 @@ def create_file_study(lesson_id: str):
             with open(temp_key_path, "w", encoding="utf-8") as file:
                 json.dump(private_session, file, ensure_ascii=False)
             os.replace(temp_key_path, key_path)
+            review_schedule.ensure(target)
             target["file_study"] = study
             if target.get("file_lesson"):
                 target["title"] = title
@@ -2057,6 +2105,9 @@ def grade_file_study(lesson_id: str):
         study = lesson.get("file_study") or {}
         if study.get("session_id") != session_id:
             return jsonify({"error": "Bộ câu hỏi này đã được thay thế. Hãy mở phiên mới."}), 409
+        review_schedule.record_score(
+            lesson, "file", correct_count, len(answer_key), grade["graded_at"], _today(),
+        )
         study["result"] = grade
         lesson["file_study"] = study
         _write_lessons(lessons)
@@ -2490,10 +2541,15 @@ def generate_lesson_content(lesson_id: str):
 
 @app.route("/api/stats/pomodoro", methods=["POST"])
 def record_pomodoro_session():
+    payload = request.get_json(silent=True)
+    run_id = str(payload.get("run_id") or "")[:64] if isinstance(payload, dict) else ""
     with _file_lock:
         cfg = _read_config()
-        cfg["pomodoro_sessions"] = int(cfg.get("pomodoro_sessions", 0) or 0) + 1
-        _write_config(cfg)
+        # Several tabs can finish the same run at the same moment.
+        if not run_id or run_id != cfg.get("last_pomodoro_run"):
+            cfg["pomodoro_sessions"] = int(cfg.get("pomodoro_sessions", 0) or 0) + 1
+            cfg["last_pomodoro_run"] = run_id
+            _write_config(cfg)
     return jsonify({"pomodoro_sessions": cfg["pomodoro_sessions"]}), 200
 
 
@@ -2623,7 +2679,6 @@ def _read_windows_media_session() -> dict | None:
 
 @app.route("/api/romantic-photo", methods=["GET", "POST"])
 def romantic_photo():
-    os.makedirs(os.path.dirname(ROMANTIC_PHOTO_PATH), exist_ok=True)
     if request.method == "POST":
         if "file" not in request.files:
             return jsonify({"error": "Không có ảnh được chọn."}), 400
@@ -2636,11 +2691,6 @@ def romantic_photo():
 
     if os.path.exists(os.path.join(DATA_DIR, ROMANTIC_PHOTO_FILE)):
         return send_from_directory(DATA_DIR, ROMANTIC_PHOTO_FILE)
-    if not os.path.exists(ROMANTIC_PHOTO_PATH) and os.path.exists(SEED_ROMANTIC_SOURCE):
-        try:
-            shutil.copy2(SEED_ROMANTIC_SOURCE, ROMANTIC_PHOTO_PATH)
-        except OSError:
-            pass
     if os.path.exists(ROMANTIC_PHOTO_PATH):
         return send_from_directory(os.path.dirname(ROMANTIC_PHOTO_PATH), os.path.basename(ROMANTIC_PHOTO_PATH))
     return jsonify({"error": "Chưa có ảnh"}), 404
@@ -2879,6 +2929,7 @@ def generate_lesson_quiz(lesson_id: str):
             target = next((item for item in latest_lessons if item.get("id") == lesson_id), None)
             if not target:
                 return jsonify({"error": "Bài học không còn tồn tại."}), 404
+            review_schedule.ensure(target)
             target["lesson_quiz"] = lesson_quiz
             target["updated_at"] = _now_iso()
             _write_lessons(latest_lessons)
@@ -2948,6 +2999,7 @@ def import_lesson_quiz(lesson_id: str):
         if not target:
             return jsonify({"error": "Không tìm thấy bài học."}), 404
 
+        review_schedule.ensure(target)
         target["lesson_quiz"] = {
             "quiz_title": str(quiz_data.get("quiz_title", "")).strip() or f"Ôn tập: {target.get('title', 'Bài học')}",
             "focus_mode": focus_mode,
@@ -2985,11 +3037,14 @@ def save_lesson_quiz_attempt(lesson_id: str):
                 if answers[qid] == q.get("correct_index"):
                     correct_count += 1
 
+        submitted_at = _now_iso()
+        if questions:
+            review_schedule.record_score(target, "quiz", correct_count, len(questions), submitted_at, _today())
         target["lesson_quiz"]["last_attempt"] = {
             "answers": cleaned_answers,
             "score": correct_count,
             "total": len(questions),
-            "submitted_at": _now_iso(),
+            "submitted_at": submitted_at,
         }
         _write_lessons(lessons)
 
@@ -3003,6 +3058,7 @@ def delete_lesson_quiz(lesson_id: str):
         target = next((item for item in lessons if item.get("id") == lesson_id), None)
         if not target:
             return jsonify({"error": "Không tìm thấy bài học."}), 404
+        review_schedule.ensure(target)
         target.pop("lesson_quiz", None)
         _write_lessons(lessons)
 

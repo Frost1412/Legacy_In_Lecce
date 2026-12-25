@@ -213,6 +213,7 @@
     starFilled: '<svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     checkCircle: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
     circle: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>',
+    calendar: '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4z"/><path d="M4 10h16M8 2v5M16 2v5"/></svg>',
     file: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
     play: '<polygon points="5 3 19 12 5 21 5 3"/>',
     pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -220,6 +221,11 @@
 
   const state = {
     lessons: [],
+    reviewIntervals: [1],
+    reviewOutcome: null, // {id, canUndo}: the lesson that was just rescheduled
+    reviewHistoryOpen: false,
+    calendarDay: "",
+    calendarMonth: "",
     tags: [],
     selectedId: null,
     activeTag: "ALL",
@@ -316,6 +322,36 @@
     paintingTitle: document.getElementById("painting-title"),
     paintingArtist: document.getElementById("painting-artist"),
     paintingSourceLink: document.getElementById("painting-source-link"),
+    btnHomeDate: document.getElementById("btn-home-date"),
+    homeDue: document.getElementById("home-due"),
+    fanDueCount: document.getElementById("fan-due-count"),
+    btnHomeDue: document.getElementById("btn-home-due"),
+    homeDueCount: document.getElementById("home-due-count"),
+    homeDueNote: document.getElementById("home-due-note"),
+    readReview: document.getElementById("read-review"),
+    reviewNotice: document.getElementById("review-notice"),
+    reviewNoticeText: document.getElementById("review-notice-text"),
+    reviewGrades: document.getElementById("review-grades"),
+    btnReviewQuiz: document.getElementById("btn-review-quiz"),
+    btnReviewUndo: document.getElementById("btn-review-undo"),
+    btnReviewNext: document.getElementById("btn-review-next"),
+    reviewHistory: document.getElementById("review-history"),
+    reviewHistoryList: document.getElementById("review-history-list"),
+    btnReviewHistoryAll: document.getElementById("btn-review-history-all"),
+    btnOpenCalendar: document.getElementById("btn-open-calendar"),
+    calendarModal: document.getElementById("calendar-modal"),
+    calendarMonth: document.getElementById("calendar-month"),
+    calendarGrid: document.getElementById("calendar-grid"),
+    calendarDayNumber: document.getElementById("calendar-day-number"),
+    calendarDayWeekday: document.getElementById("calendar-day-weekday"),
+    calendarDayDistance: document.getElementById("calendar-day-distance"),
+    calendarDayBody: document.getElementById("calendar-day-body"),
+    calendarStatus: document.getElementById("calendar-status"),
+    btnCalendarPrevious: document.getElementById("btn-calendar-previous"),
+    btnCalendarNext: document.getElementById("btn-calendar-next"),
+    btnCalendarToday: document.getElementById("btn-calendar-today"),
+    btnCloseCalendar: document.getElementById("btn-close-calendar"),
+    reviewGradeButtons: [...document.querySelectorAll("[data-review-grade]")],
     homeDate: document.getElementById("home-date"),
     homeDay: document.getElementById("home-day"),
     topbarDay: document.getElementById("topbar-day"),
@@ -323,6 +359,7 @@
     commandHintText: document.getElementById("command-hint-text"),
     fanNewLesson: document.getElementById("fan-new-lesson"),
     fanReview: document.getElementById("fan-review"),
+    fanCalendar: document.getElementById("fan-calendar"),
     fanTodoCount: document.getElementById("fan-todo-count"),
     fanLibraryCount: document.getElementById("fan-library-count"),
     royalRankNumeral: document.getElementById("royal-rank-numeral"),
@@ -1196,6 +1233,34 @@
     updateSidebarToggle();
   }
 
+  /** Open a lesson where it was left, or from the top when it is due for another look. */
+  async function openLesson(lesson, fromTop = false) {
+    if (!(await leaveEditor("Hủy thay đổi để chuyển bài?", "Chuyển bài"))) return;
+    if (state.selectedId !== lesson.id) {
+      state.geminiAttachmentIds = [];
+      state.geminiFiles = [];
+      state.reviewOutcome = null;
+      state.reviewHistoryOpen = false;
+    }
+    state.selectedId = lesson.id;
+    state.mode = "read";
+    state.isDirty = false;
+    state.lastLessonId = lesson.id;
+    state.lastScroll = Number(state.lessonBookmarks[lesson.id] || 0);
+    localStorage.setItem("lm_last_lesson_id", lesson.id);
+    localStorage.setItem("lm_last_scroll", String(state.lastScroll));
+    fetch("/api/stats/bookmark", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lesson_id: lesson.id, scroll: state.lastScroll }),
+    }).catch(() => {});
+    closeCalendar();
+    setMobileSidebar(false);
+    renderLessonList();
+    renderMainPane();
+    el.readerPane.scrollTop = fromTop ? 0 : state.lastScroll;
+  }
+
   function renderLessonList() {
     const filtered = getFilteredLessons();
     const totalDone = state.lessons.filter((l) => l.completed).length;
@@ -1243,6 +1308,13 @@
         badgesDiv.appendChild(c);
       }
 
+      if (isDue(lesson)) {
+        const due = makeElement("span", "lesson-due-badge");
+        due.title = "Đến hạn ôn lại";
+        due.innerHTML = `${ICONS.calendar}<span class="visually-hidden">Đến hạn ôn lại</span>`;
+        badgesDiv.appendChild(due);
+      }
+
       topDiv.append(titleDiv, badgesDiv);
       item.appendChild(topDiv);
 
@@ -1258,29 +1330,7 @@
         item.appendChild(tagsDiv);
       }
 
-      item.addEventListener("click", async () => {
-        if (!(await leaveEditor("Hủy thay đổi để chuyển bài?", "Chuyển bài"))) return;
-        if (state.selectedId !== lesson.id) {
-          state.geminiAttachmentIds = [];
-          state.geminiFiles = [];
-        }
-        state.selectedId = lesson.id;
-        state.mode = "read";
-        state.isDirty = false;
-        state.lastLessonId = lesson.id;
-        state.lastScroll = Number(state.lessonBookmarks[lesson.id] || 0);
-        localStorage.setItem("lm_last_lesson_id", lesson.id);
-        localStorage.setItem("lm_last_scroll", String(state.lastScroll));
-        fetch("/api/stats/bookmark", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lesson_id: lesson.id, scroll: state.lastScroll }),
-        }).catch(() => {});
-        setMobileSidebar(false);
-        renderLessonList();
-        renderMainPane();
-        el.readerPane.scrollTop = state.lastScroll;
-      });
+      item.addEventListener("click", () => openLesson(lesson));
 
       el.lessonList.appendChild(item);
     });
@@ -2039,6 +2089,7 @@
     if (el.topbarWeekday && el.topbarFullDate) {
       updateTopbarClock();
     }
+    renderReviewSummary();
     el.homeTodoCount.textContent = String(todo);
     el.homeFocusSessions.textContent = String(state.pomodoroSessions);
 
@@ -2118,6 +2169,7 @@
     el.homeNextTitle.classList.toggle("hidden", !nextLesson);
     el.homeFocusKicker.classList.toggle("hidden", !nextLesson);
     el.fanNewLesson.classList.toggle("hidden", !nextLesson);
+    el.fanCalendar.classList.toggle("hidden", !nextLesson);
     el.fanReview.classList.toggle("hidden", todo === 0);
     el.fanTodoCount.textContent = String(todo);
     if (nextLesson) {
@@ -3001,11 +3053,14 @@ ${content}${notesPart}`;
       const data = await response.json();
       if (!response.ok || !data.lesson) throw new Error("Attempt was not stored");
       forget(quizDraftKey("lesson", lesson.id));
-      const idx = state.lessons.findIndex((item) => item.id === lesson.id);
-      if (idx >= 0) state.lessons[idx] = data.lesson;
+      const wasDue = isDue(lesson);
+      storeLesson(data.lesson);
+      const reviewNote = announceQuizReview(data.lesson, wasDue);
+      if (reviewNote) showToast(`Đã chấm điểm: ${score}/${questions.length} câu đúng!${reviewNote}`);
       if (state.selectedId === data.lesson.id) {
         renderFolioBreadcrumb(data.lesson);
       }
+      refreshReviewViews();
     } catch {
       // The grade is already on screen; the kept answers let it be submitted again after a reload.
       showToast("Chưa lưu được điểm. Câu trả lời vẫn được giữ: hãy tải lại trang rồi nộp lại.");
@@ -3018,7 +3073,7 @@ ${content}${notesPart}`;
     const ok = await askCodexConfirm({
       kicker: "CODEX · BỘ CÂU HỎI ÔN TẬP",
       title: "Xóa bộ câu hỏi ôn tập?",
-      message: "Bộ câu hỏi và kết quả chấm điểm hiện tại của bài học này sẽ bị xóa.",
+      message: "Bộ câu hỏi và lời giải hiện tại của bài học này sẽ bị xóa. Điểm các lần trước vẫn còn ở mục Các lần ôn.",
       confirmLabel: "Xóa bộ câu hỏi",
       danger: true,
     });
@@ -3136,6 +3191,7 @@ ${content}${notesPart}`;
     el.readTitle.textContent = lesson.title;
     setTitleScale(el.readTitle, lesson.title);
     renderDraftNotice(lesson);
+    renderReview(lesson);
     el.readTags.innerHTML = "";
     (lesson.tags || []).forEach((tag) => {
       const badge = document.createElement("span");
@@ -3754,10 +3810,13 @@ ${content}${notesPart}`;
       if (!response.ok) throw new Error(data.error || "Không thể chấm bài.");
       forget(quizDraftKey("file", lesson.id));
       state.fileStudyQuizSessionId = "";
+      const wasDue = isDue(lesson);
+      if (wasDue) state.reviewOutcome = { id: lesson.id, canUndo: false };
       await loadLessons(lesson.id);
       const graded = getSelectedLesson()?.file_study?.result;
       if (graded) {
-        showToast(`Đã chấm điểm: ${graded.correct_count}/${graded.question_count} câu đúng!`);
+        const reviewNote = announceQuizReview(getSelectedLesson(), wasDue);
+        showToast(`Đã chấm điểm: ${graded.correct_count}/${graded.question_count} câu đúng!${reviewNote}`);
       }
       revealQuizRank(el.fileStudyRankBanner);
     } catch (error) {
@@ -4415,6 +4474,7 @@ ${content}${notesPart}`;
       if (!res.ok) throw new Error("Failed to load lessons");
       const data = await res.json().catch(() => ({}));
       state.lessons = data.lessons || [];
+      state.reviewIntervals = data.review_intervals || state.reviewIntervals;
       state.tags = data.tags || [];
       state.hasApiKey = Boolean(data.has_api_key);
       state.geminiModel = data.gemini_model || "gemini-2.5-flash";
@@ -4941,7 +5001,10 @@ ${content}${notesPart}`;
       if (field === "pinned") {
         showToast(nextVal ? "Đã ghim bài học lên đầu danh sách!" : "Đã bỏ ghim bài học.");
       } else {
-        showToast(nextVal ? "Đã đánh dấu đã ôn xong!" : "Đã chuyển về trạng thái chưa ôn.");
+        const updated = getSelectedLesson();
+        showToast(nextVal
+          ? `Đã đánh dấu đã ôn xong! Ôn lại ${describeWait(reviewOf(updated).wait)}.`
+          : "Đã chuyển về trạng thái chưa ôn.");
       }
     } catch {
       showToast("Không thể cập nhật trạng thái bài học.");
@@ -5263,15 +5326,20 @@ ${content}${notesPart}`;
       renderTimer();
       return;
     }
-    // Every open tab shows the same session, so only the first one to get here counts it.
+    // Every open tab shows the same session. Two can get here at once, so the server counts each run once.
+    const runId = state.timerRunId;
     const stored = storedJson(TIMER_RUN_KEY);
-    const counts = Boolean(stored) && stored.id === state.timerRunId;
+    const counts = Boolean(stored) && stored.id === runId;
     resetTimer();
-    if (counts) completeTimer();
+    if (counts) completeTimer(runId);
   }
 
-  function completeTimer() {
-    fetch("/api/stats/pomodoro", { method: "POST" })
+  function completeTimer(runId) {
+    fetch("/api/stats/pomodoro", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ run_id: runId }),
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && typeof data.pomodoro_sessions === "number") {
@@ -5375,6 +5443,10 @@ ${content}${notesPart}`;
   function updateTopbarClock() {
     if (!el.topbarWeekday || !el.topbarFullDate) return;
     const now = new Date();
+    const today = dayKey(now);
+    const dayPassed = state.clockDay && state.clockDay !== today;
+    state.clockDay = today;
+    if (dayPassed) refreshReviewViews();
     el.topbarWeekday.textContent = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(now);
     const dateStr = new Intl.DateTimeFormat("vi-VN", {
       day: "2-digit",
@@ -5408,6 +5480,506 @@ ${content}${notesPart}`;
     if (!state.clockInterval) {
       state.clockInterval = setInterval(updateTopbarClock, 1000);
     }
+  }
+
+  // ---------- Review calendar ----------
+  // Days are local calendar days written as YYYY-MM-DD, the same form the server stores.
+  const REVIEW_GRADES = { again: "Quên nhiều", hard: "Nhớ một phần", good: "Nhớ rõ" };
+  const REVIEW_KINDS = { read: "Đánh dấu đã ôn", quiz: "Bộ câu hỏi", file: "Học từ file", self: "Tự đánh giá" };
+  const REVIEW_HISTORY_PREVIEW = 5;
+
+  const dayKey = (date) => [
+    date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+  // Noon keeps day arithmetic clear of daylight-saving changes.
+  const dayDate = (key) => {
+    const [year, month, day] = key.split("-").map(Number);
+    return new Date(year, month - 1, day, 12);
+  };
+  const daysBetween = (from, to) => Math.round((dayDate(to) - dayDate(from)) / 86400000);
+  const shiftDay = (key, days) => {
+    const date = dayDate(key);
+    date.setDate(date.getDate() + days);
+    return dayKey(date);
+  };
+  const weekdayName = (key) => {
+    const name = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(dayDate(key));
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  };
+  const shortDay = (key) => key.split("-").reverse().slice(0, 2).join("/");
+  const longDay = (key) => key.split("-").reverse().join("/");
+
+  function makeElement(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function reviewOf(lesson) {
+    const stored = lesson.review || {};
+    const today = dayKey(new Date());
+    let history = Array.isArray(stored.history) ? stored.history : null;
+    if (!history) {
+      // Lessons from before the calendar only carry the latest result of each question set.
+      const attempt = lesson.lesson_quiz && lesson.lesson_quiz.last_attempt;
+      const result = lesson.file_study && lesson.file_study.result;
+      history = [
+        attempt && { at: attempt.submitted_at, kind: "quiz", score: attempt.score, total: attempt.total },
+        result && { at: result.graded_at, kind: "file", score: result.correct_count, total: result.question_count },
+      ].filter((item) => item && item.at).sort((a, b) => new Date(a.at) - new Date(b.at));
+    }
+    const due = lesson.completed ? stored.due || today : "";
+    return {
+      history,
+      due,
+      wait: due ? daysBetween(today, due) : null,
+      stage: Number(stored.stage) || 0,
+      scheduled: Boolean(stored.due),
+    };
+  }
+
+  const isDue = (lesson) => lesson.completed && reviewOf(lesson).wait <= 0;
+
+  function dueLessons() {
+    return state.lessons
+      .filter(isDue)
+      .map((lesson) => ({ lesson, review: reviewOf(lesson) }))
+      .sort((a, b) => a.review.wait - b.review.wait || a.review.stage - b.review.stage)
+      .map((item) => item.lesson);
+  }
+
+  function describeWait(wait) {
+    if (wait < 0) return `quá hạn ${-wait} ngày`;
+    return ["hôm nay", "ngày mai"][wait] || `còn ${wait} ngày`;
+  }
+
+  function describeEntry(entry) {
+    if (Number(entry.total) > 0) {
+      return `${entry.score}/${entry.total} · ${Math.round((entry.score / entry.total) * 100)}%`;
+    }
+    return REVIEW_GRADES[entry.grade] || "";
+  }
+
+  function gradeInterval(review, grade) {
+    const intervals = state.reviewIntervals;
+    const stage = { again: 0, hard: review.stage, good: Math.min(review.stage + 1, intervals.length - 1) }[grade];
+    return intervals[stage];
+  }
+
+  async function sendReview(lesson, body) {
+    const response = await fetch(`/api/lessons/${encodeURIComponent(lesson.id)}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.lesson) throw new Error(data.error || "Không thể cập nhật lịch ôn.");
+    storeLesson(data.lesson);
+    return data.lesson;
+  }
+
+  function storeLesson(lesson) {
+    const index = state.lessons.findIndex((item) => item.id === lesson.id);
+    if (index >= 0) state.lessons[index] = lesson;
+  }
+
+  // The schedule shows in the Sổ học, on the cover, inside the lesson and in the calendar.
+  function refreshReviewViews() {
+    renderLessonList();
+    const selected = getSelectedLesson();
+    if (state.mode === "read" && selected) renderReview(selected);
+    if (state.mode === "read" && !selected) renderRoyalProgressReport();
+    if (!el.calendarModal.classList.contains("hidden")) renderCalendar();
+  }
+
+  function renderReviewSummary() {
+    const due = dueLessons().length;
+    const next = state.lessons
+      .filter((lesson) => lesson.completed && !isDue(lesson))
+      .map((lesson) => reviewOf(lesson).wait)
+      .sort((a, b) => a - b)[0];
+    el.homeDueCount.textContent = String(due);
+    el.fanDueCount.textContent = String(due);
+    el.fanDueCount.classList.toggle("hidden", due === 0);
+    const upcoming = next === undefined ? "" : next === 1 ? "Lần ôn tới: ngày mai" : `Còn ${next} ngày tới lần ôn`;
+    el.homeDue.textContent = due ? `${due} bài đến hạn ôn` : upcoming;
+    el.homeDue.classList.toggle("is-due", due > 0);
+    el.homeDueNote.textContent = due
+      ? "Mở lịch và ôn lần lượt"
+      : upcoming || "Bài vào lịch sau khi bạn đánh dấu đã ôn";
+  }
+
+  function renderReview(lesson) {
+    const review = reviewOf(lesson);
+    const outcome = state.reviewOutcome && state.reviewOutcome.id === lesson.id ? state.reviewOutcome : null;
+    const due = lesson.completed && review.wait <= 0;
+
+    el.readReview.classList.toggle("hidden", !lesson.completed);
+    if (lesson.completed) {
+      el.readReview.textContent = due
+        ? review.wait < 0 ? `Quá hạn ôn ${-review.wait} ngày` : "Đến hạn ôn hôm nay"
+        : `Ôn lại ${shortDay(review.due)}, ${describeWait(review.wait)}`;
+      el.readReview.classList.toggle("is-due", due);
+      el.readReview.onclick = () => openCalendar(due ? dayKey(new Date()) : review.due);
+    }
+
+    el.reviewNotice.classList.toggle("hidden", !due && !outcome);
+    el.reviewGrades.classList.toggle("hidden", !due);
+    el.btnReviewUndo.classList.toggle("hidden", due || !outcome || !outcome.canUndo);
+    const nextLesson = dueLessons().find((item) => item.id !== lesson.id);
+    el.btnReviewNext.classList.toggle("hidden", due || !outcome || !nextLesson);
+    if (due) {
+      const questions = ((lesson.lesson_quiz || {}).questions || []).length;
+      const fileQuestions = ((lesson.file_study || {}).questions || []).length;
+      el.reviewNoticeText.textContent = !review.scheduled
+        ? "Bài này chưa có lịch ôn. Bạn còn nhớ đến đâu?"
+        : review.wait < 0
+          ? `Quá hạn ${-review.wait} ngày. Bạn còn nhớ đến đâu?`
+          : "Đến hạn ôn lại. Bạn còn nhớ đến đâu?";
+      el.btnReviewQuiz.classList.toggle("hidden", !questions && !fileQuestions);
+      el.btnReviewQuiz.textContent = `Làm ${questions || fileQuestions} câu hỏi`;
+      el.btnReviewQuiz.onclick = () => startReviewQuiz(lesson, Boolean(questions));
+      el.reviewGradeButtons.forEach((button) => {
+        const days = gradeInterval(review, button.dataset.reviewGrade);
+        button.querySelector("small").textContent = days === 1 ? "ngày mai" : `${days} ngày`;
+        button.onclick = () => gradeReview(lesson, button.dataset.reviewGrade);
+      });
+    } else if (outcome) {
+      el.reviewNoticeText.textContent = `Đã xếp lịch: ôn lại ${longDay(review.due)}, ${describeWait(review.wait)}.`;
+      el.btnReviewUndo.onclick = () => undoReview(lesson);
+      el.btnReviewNext.onclick = () => nextLesson && openLesson(nextLesson, true);
+    }
+    renderReviewHistory(review.history);
+  }
+
+  function renderReviewHistory(history) {
+    el.reviewHistory.classList.toggle("hidden", history.length === 0);
+    const newest = [...history].reverse();
+    const shown = state.reviewHistoryOpen ? newest : newest.slice(0, REVIEW_HISTORY_PREVIEW);
+    el.reviewHistoryList.replaceChildren(...shown.map((entry) => {
+      const row = makeElement("li", "review-entry");
+      const time = makeElement("time", "", longDay(dayKey(new Date(entry.at))));
+      time.dateTime = entry.at;
+      row.append(time, makeElement("span", "review-entry-kind", REVIEW_KINDS[entry.kind] || ""));
+      const share = Number(entry.total) > 0 ? Math.round((entry.score / entry.total) * 100) : null;
+      const meter = makeElement("span", "review-entry-meter");
+      if (share !== null) {
+        const fill = makeElement("i");
+        fill.style.width = `${share}%`;
+        meter.append(fill);
+      } else {
+        meter.classList.add("is-empty");
+      }
+      meter.setAttribute("aria-hidden", "true");
+      row.append(meter, makeElement("strong", "", describeEntry(entry)));
+      return row;
+    }));
+    const hiddenCount = history.length - REVIEW_HISTORY_PREVIEW;
+    el.btnReviewHistoryAll.classList.toggle("hidden", hiddenCount <= 0);
+    el.btnReviewHistoryAll.textContent = state.reviewHistoryOpen ? "Thu gọn" : `Xem cả ${history.length} lần`;
+    el.btnReviewHistoryAll.setAttribute("aria-expanded", String(Boolean(state.reviewHistoryOpen)));
+  }
+
+  function startReviewQuiz(lesson, isLessonQuiz) {
+    if (!isLessonQuiz) {
+      startFileStudyQuiz();
+      return;
+    }
+    if (state.lessonQuizSubmitted) {
+      state.lessonQuizDraftAnswers = {};
+      state.lessonQuizSubmitted = false;
+      renderLessonQuiz(lesson);
+    }
+    el.lessonQuizSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.lessonQuizQuestions.querySelector("button")?.focus({ preventScroll: true });
+  }
+
+  function setReviewBusy(busy) {
+    el.reviewGradeButtons.forEach((button) => { button.disabled = busy; });
+    el.btnReviewUndo.disabled = busy;
+  }
+
+  async function gradeReview(lesson, grade) {
+    setReviewBusy(true);
+    try {
+      const updated = await sendReview(lesson, { grade });
+      state.reviewOutcome = { id: lesson.id, canUndo: true };
+      refreshReviewViews();
+      setReviewBusy(false); // A disabled button cannot take the focus.
+      showToast(`${REVIEW_GRADES[grade]}: ôn lại ${describeWait(reviewOf(updated).wait)}.`);
+      (el.btnReviewNext.classList.contains("hidden") ? el.btnReviewUndo : el.btnReviewNext).focus({ preventScroll: true });
+    } catch (error) {
+      showToast(error.message || "Không thể cập nhật lịch ôn.");
+    } finally {
+      setReviewBusy(false);
+    }
+  }
+
+  async function undoReview(lesson) {
+    setReviewBusy(true);
+    try {
+      await sendReview(lesson, { undo: true });
+      state.reviewOutcome = null;
+      refreshReviewViews();
+      showToast("Đã hoàn tác, lịch ôn trở lại như trước.");
+    } catch (error) {
+      showToast(error.message || "Không thể hoàn tác.");
+    } finally {
+      setReviewBusy(false);
+    }
+    el.reviewGradeButtons[0].focus({ preventScroll: true });
+  }
+
+  /** A graded question set has just moved the schedule on the server. */
+  function announceQuizReview(lesson, wasDue) {
+    if (!lesson.completed) return "";
+    if (wasDue) state.reviewOutcome = { id: lesson.id, canUndo: false };
+    const review = reviewOf(lesson);
+    return ` Ôn lại ${describeWait(review.wait)} (${shortDay(review.due)}).`;
+  }
+
+  function openCalendar(day) {
+    const today = dayKey(new Date());
+    state.calendarDay = typeof day === "string" ? day : today;
+    state.calendarMonth = state.calendarDay.slice(0, 7);
+    setCalendarStatus("");
+    el.calendarModal.classList.remove("hidden");
+    renderCalendar();
+    focusCalendarDay();
+  }
+
+  function closeCalendar() {
+    el.calendarModal.classList.add("hidden");
+  }
+
+  function setCalendarStatus(text, onUndo = null) {
+    el.calendarStatus.replaceChildren();
+    if (!text) return;
+    el.calendarStatus.append(text);
+    if (onUndo) {
+      const undo = makeElement("button", "link-btn", "Hoàn tác");
+      undo.type = "button";
+      undo.addEventListener("click", onUndo);
+      el.calendarStatus.append(" ", undo);
+    }
+  }
+
+  function focusCalendarDay() {
+    el.calendarGrid.querySelector(`[data-day="${state.calendarDay}"]`)?.focus({ preventScroll: true });
+  }
+
+  function selectCalendarDay(day, focus = true) {
+    state.calendarDay = day;
+    state.calendarMonth = day.slice(0, 7);
+    renderCalendar();
+    if (focus) focusCalendarDay();
+  }
+
+  function shiftCalendarMonth(step, focus = false) {
+    const [year, month] = state.calendarMonth.split("-").map(Number);
+    const lastDay = new Date(year, month - 1 + step + 1, 0, 12).getDate();
+    const day = Math.min(Number(state.calendarDay.slice(8)), lastDay);
+    selectCalendarDay(dayKey(new Date(year, month - 1 + step, day, 12)), focus);
+  }
+
+  function calendarEntries() {
+    const today = dayKey(new Date());
+    const days = new Map();
+    const at = (day) => {
+      if (!days.has(day)) days.set(day, { due: [], done: [] });
+      return days.get(day);
+    };
+    state.lessons.forEach((lesson) => {
+      const review = reviewOf(lesson);
+      // Overdue lessons wait on today's page instead of hiding on a day that has passed.
+      if (review.due) at(review.wait < 0 ? today : review.due).due.push({ lesson, review });
+      review.history.forEach((entry) => at(dayKey(new Date(entry.at))).done.push({ lesson, entry }));
+    });
+    days.forEach((day) => {
+      day.due.sort((a, b) => a.review.wait - b.review.wait || a.review.stage - b.review.stage);
+      day.done.sort((a, b) => new Date(b.entry.at) - new Date(a.entry.at));
+    });
+    return days;
+  }
+
+  function renderCalendar() {
+    const today = dayKey(new Date());
+    const entries = calendarEntries();
+    const [year, month] = state.calendarMonth.split("-").map(Number);
+    el.calendarMonth.replaceChildren(makeElement("strong", "", `Tháng ${month}`), makeElement("span", "", String(year)));
+
+    const first = dayKey(new Date(year, month - 1, 1, 12));
+    const lead = (dayDate(first).getDay() + 6) % 7;
+    const length = new Date(year, month, 0, 12).getDate();
+    const weeks = Math.ceil((lead + length) / 7);
+    const rows = [];
+    for (let week = 0; week < weeks; week += 1) {
+      const row = makeElement("tr");
+      for (let column = 0; column < 7; column += 1) {
+        const day = shiftDay(first, week * 7 + column - lead);
+        row.append(calendarCell(day, today, entries.get(day)));
+      }
+      rows.push(row);
+    }
+    el.calendarGrid.replaceChildren(...rows);
+    renderCalendarDay(today, entries);
+  }
+
+  function calendarCell(day, today, entry = { due: [], done: [] }) {
+    const selected = day === state.calendarDay;
+    const cell = makeElement("td");
+    cell.setAttribute("aria-selected", String(selected));
+    const button = makeElement("button", "calendar-cell");
+    button.type = "button";
+    button.dataset.day = day;
+    button.tabIndex = selected ? 0 : -1;
+    button.classList.toggle("is-selected", selected);
+    button.classList.toggle("is-outside", !day.startsWith(state.calendarMonth));
+    button.classList.toggle("is-past", day < today);
+    button.classList.toggle("is-today", day === today);
+    button.classList.toggle("has-due", entry.due.length > 0);
+    button.classList.toggle("has-done", entry.done.length > 0);
+    if (day === today) button.setAttribute("aria-current", "date");
+    button.setAttribute("aria-label", [
+      `${weekdayName(day)} ${longDay(day)}`,
+      day === today && "hôm nay",
+      entry.due.length && `${entry.due.length} bài đến hạn`,
+      entry.done.length && `đã ôn ${entry.done.length} lần`,
+    ].filter(Boolean).join(", "));
+    button.append(makeElement("b", "", String(Number(day.slice(8)))));
+    const note = makeElement("span");
+    if (entry.due.length) note.append(String(entry.due.length), makeElement("i", "", " bài"));
+    else if (entry.done.length) note.append(`✓${entry.done.length > 1 ? ` ${entry.done.length}` : ""}`);
+    else if (day === today) note.append("nay");
+    button.append(note);
+    button.addEventListener("click", () => selectCalendarDay(day));
+    cell.append(button);
+    return cell;
+  }
+
+  function renderCalendarDay(today, entries) {
+    const day = state.calendarDay;
+    const { due, done } = entries.get(day) || { due: [], done: [] };
+    const distance = daysBetween(today, day);
+    el.calendarDayNumber.textContent = String(Number(day.slice(8)));
+    el.calendarDayWeekday.textContent = weekdayName(day);
+    el.calendarDayDistance.textContent = distance === 0
+      ? "Hôm nay"
+      : distance > 0 ? (distance === 1 ? "Ngày mai" : `Còn ${distance} ngày`) : distance === -1 ? "Hôm qua" : `${-distance} ngày trước`;
+
+    const parts = [];
+    if (due.length) {
+      const list = makeElement("ul", "calendar-list");
+      list.append(...due.map((item) => calendarDueItem(item)));
+      parts.push(makeElement("h4", "", distance > 0 ? "Sẽ ôn" : "Cần ôn"), list);
+    }
+    if (done.length) {
+      const list = makeElement("ul", "calendar-list");
+      list.append(...done.map(({ lesson, entry }) => {
+        const item = makeElement("li", "calendar-item is-done");
+        const open = makeElement("button", "calendar-item-title", lesson.title);
+        open.type = "button";
+        open.addEventListener("click", () => openLesson(lesson, true));
+        const detail = [REVIEW_KINDS[entry.kind], describeEntry(entry)].filter(Boolean).join(" · ");
+        item.append(open, makeElement("small", "", detail));
+        return item;
+      }));
+      parts.push(makeElement("h4", "", "Đã ôn"), list);
+    }
+    if (!parts.length) {
+      const enrolled = state.lessons.some((lesson) => lesson.completed);
+      parts.push(makeElement("p", "calendar-empty", enrolled
+        ? distance < 0 ? "Ngày này không có lần ôn nào." : "Không có bài đến hạn."
+        : "Đánh dấu “Đã ôn” ở một bài học, bài sẽ quay lại sau 1, 3, 7 ngày rồi thưa dần."));
+      const upcoming = [...entries.keys()].filter((key) => key > day && entries.get(key).due.length).sort()[0];
+      if (upcoming && distance >= 0) {
+        const jump = makeElement("button", "link-btn", `Tới ngày ôn kế tiếp: ${shortDay(upcoming)}`);
+        jump.type = "button";
+        jump.addEventListener("click", () => selectCalendarDay(upcoming));
+        parts.push(jump);
+      }
+    }
+    el.calendarDayBody.replaceChildren(...parts);
+  }
+
+  function calendarDueItem({ lesson, review }) {
+    const item = makeElement("li", "calendar-item");
+    const last = [...review.history].reverse().find((entry) => describeEntry(entry));
+    const detail = [
+      (lesson.tags || []).join(" · "),
+      review.wait < 0 && `Quá hạn ${-review.wait} ngày`,
+      last && `Lần trước: ${describeEntry(last)}`,
+    ].filter(Boolean).join(" · ");
+    const steps = makeElement("span", "calendar-steps");
+    steps.setAttribute("role", "img");
+    steps.setAttribute("aria-label", `Nấc ${review.stage + 1} trên ${state.reviewIntervals.length}`);
+    steps.title = `Nấc ${review.stage + 1}/${state.reviewIntervals.length}: cách nhau ${state.reviewIntervals[review.stage]} ngày`;
+    state.reviewIntervals.forEach((_, index) => steps.append(makeElement("i", index <= review.stage ? "is-on" : "")));
+
+    const open = makeElement("button", `btn btn-sm ${review.wait <= 0 ? "btn-primary" : "btn-secondary"}`, review.wait <= 0 ? "Ôn bài" : "Ôn sớm");
+    open.type = "button";
+    open.setAttribute("aria-label", `${open.textContent}: ${lesson.title}`);
+    open.addEventListener("click", () => openLesson(lesson, true));
+    const later = makeElement("button", "link-btn", "Dời 1 ngày");
+    later.type = "button";
+    later.setAttribute("aria-label", `Dời 1 ngày: ${lesson.title}`);
+    later.addEventListener("click", () => postponeReview(lesson, later));
+    const actions = makeElement("div", "calendar-item-actions");
+    actions.append(open, later);
+    item.append(makeElement("strong", "calendar-item-title", lesson.title), makeElement("small", "", detail), steps, actions);
+    return item;
+  }
+
+  async function postponeReview(lesson, button) {
+    button.disabled = true;
+    try {
+      const updated = await sendReview(lesson, { postpone_days: 1 });
+      refreshReviewViews();
+      setCalendarStatus(`Đã dời “${lesson.title}” sang ${shortDay(reviewOf(updated).due)}.`, async () => {
+        try {
+          await sendReview(lesson, { undo: true });
+          setCalendarStatus("Đã hoàn tác.");
+          refreshReviewViews();
+        } catch (error) {
+          setCalendarStatus(error.message);
+        }
+        focusCalendarDay();
+      });
+      focusCalendarDay();
+    } catch (error) {
+      button.disabled = false;
+      setCalendarStatus(error.message || "Không thể dời lịch ôn.");
+    }
+  }
+
+  function bindCalendar() {
+    [el.btnOpenCalendar, el.btnHomeDate, el.btnHomeDue].forEach((button) => {
+      button.addEventListener("click", () => openCalendar());
+    });
+    el.btnCloseCalendar.addEventListener("click", closeCalendar);
+    el.btnCalendarPrevious.addEventListener("click", () => shiftCalendarMonth(-1));
+    el.btnCalendarNext.addEventListener("click", () => shiftCalendarMonth(1));
+    el.btnCalendarToday.addEventListener("click", () => selectCalendarDay(dayKey(new Date())));
+    el.calendarModal.addEventListener("click", (event) => {
+      if (event.target === el.calendarModal) closeCalendar();
+    });
+    el.calendarGrid.addEventListener("keydown", (event) => {
+      const weekday = (dayDate(state.calendarDay).getDay() + 6) % 7;
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -weekday, End: 6 - weekday }[event.key];
+      if (step !== undefined) {
+        event.preventDefault();
+        selectCalendarDay(shiftDay(state.calendarDay, step));
+      } else if (event.key === "PageUp" || event.key === "PageDown") {
+        event.preventDefault();
+        shiftCalendarMonth(event.key === "PageUp" ? -1 : 1, true);
+      }
+    });
+    el.btnReviewHistoryAll.addEventListener("click", () => {
+      state.reviewHistoryOpen = !state.reviewHistoryOpen;
+      const lesson = getSelectedLesson();
+      if (lesson) renderReviewHistory(reviewOf(lesson).history);
+    });
   }
 
   function openBackupModal() {
@@ -5564,6 +6136,7 @@ ${content}${notesPart}`;
 
   function bindEvents() {
     bindCommandFan();
+    bindCalendar();
     bindDialogFocus();
     el.btnShuffleQuote.addEventListener("click", () => {
       renderRandomQuote(true);
@@ -5571,6 +6144,13 @@ ${content}${notesPart}`;
     });
 
     if (el.btnChangeRomanticPhoto && el.inputRomanticPhoto) {
+      // The photo stays on this machine, so a fresh copy of the project starts with an empty frame.
+      const showPhotoState = (empty) => {
+        el.romanticFrameImg.parentElement.classList.toggle("is-empty", empty);
+        el.btnChangeRomanticPhoto.textContent = empty ? "Thêm ảnh" : "Đổi ảnh";
+      };
+      el.romanticFrameImg.addEventListener("error", () => showPhotoState(true));
+      if (el.romanticFrameImg.complete && !el.romanticFrameImg.naturalWidth) showPhotoState(true);
       el.btnChangeRomanticPhoto.addEventListener("click", () => el.inputRomanticPhoto.click());
       el.inputRomanticPhoto.addEventListener("change", async (e) => {
         const file = e.target.files[0];
@@ -5582,6 +6162,7 @@ ${content}${notesPart}`;
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || "Upload failed");
           el.romanticFrameImg.src = data.url;
+          showPhotoState(false);
           showToast("Đã cập nhật ảnh khung kỷ niệm!");
         } catch {
           showToast("Không thể cập nhật ảnh.");
@@ -6215,6 +6796,7 @@ ${content}${notesPart}`;
         closeLessonQuizModal();
         closeMaterialLibrary();
         closeBackupModal();
+        closeCalendar();
         closeConflict();
         closeCodexConfirm(false);
       }

@@ -95,6 +95,12 @@
           <span id="api-status-dot" class="status-dot offline" title="Chưa cấu hình API Key"></span>
         </button>
 
+        <!-- Review calendar -->
+        <button id="btn-open-calendar" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Xem bài đến hạn ôn và các lần ôn đã qua">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4z"/><path d="M4 10h16M8 2v5M16 2v5"/></svg>
+          <span>Lịch ôn tập</span>
+        </button>
+
         <!-- Backup and restore -->
         <button id="btn-open-backup" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Tải gói sao lưu trọn bộ hoặc khôi phục từ gói đã có">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -180,16 +186,20 @@
           {% endif %}
           <div class="cover-geometry" aria-hidden="true"></div>
           <div class="home-masthead-copy">
-            <div class="home-date-line">
+            <button id="btn-home-date" class="home-date-line" type="button" title="Mở lịch ôn tập">
               <span id="home-day" class="home-day" aria-hidden="true"></span>
-              <time id="home-date"></time>
-            </div>
+              <span class="home-date-copy">
+                <time id="home-date"></time>
+                <span id="home-due" class="home-due"></span>
+              </span>
+            </button>
             <p id="home-focus-kicker" class="home-focus-kicker hidden"></p>
             <h1 id="home-intro-title">Tri thức là <em>một hành trình.</em></h1>
             <h1 id="home-next-title" class="hidden"></h1>
             <p id="home-next-meta" class="home-next-meta">Tạo bài học đầu tiên hoặc nhập tài liệu để bắt đầu.</p>
             <nav id="command-fan" class="command-fan" aria-label="Thực đơn chính">
               <button id="btn-open-latest-lesson" class="fan-command home-resume-btn is-current" type="button">Tạo bài học đầu tiên</button>
+              <button id="fan-calendar" class="fan-command" type="button" data-proxy="btn-open-calendar" data-hint="Xem bài đến hạn, dời lịch và nhìn lại các lần đã ôn.">Lịch ôn tập <span id="fan-due-count" class="fan-count hidden">0</span></button>
               <button id="fan-new-lesson" class="fan-command" type="button" data-proxy="btn-new-lesson" data-hint="Soạn nhan đề, nội dung Markdown và ghi chú riêng.">Tạo bài học mới</button>
               <button class="fan-command" type="button" data-proxy="btn-new-file-lesson" data-hint="Chọn PDF, Office, ảnh hoặc văn bản để ôn lý thuyết và làm bài.">Học từ file</button>
               <button class="fan-command" type="button" data-proxy="btn-open-material-library" data-hint="Tìm lại mọi tệp đã tải lên, lọc theo lĩnh vực và thời gian.">Kho tài liệu <span id="fan-library-count" class="fan-count">0</span></button>
@@ -213,6 +223,14 @@
             <div class="home-ledger-heading">
               <h2>Bàn học hôm nay</h2>
             </div>
+            <button id="btn-home-due" class="home-ledger-action" type="button">
+              <span id="home-due-count" class="home-ledger-number">0</span>
+              <span class="home-ledger-copy">
+                <strong>bài đến hạn ôn</strong>
+                <small id="home-due-note"></small>
+              </span>
+              <span class="home-ledger-arrow" aria-hidden="true">↗</span>
+            </button>
             <button id="btn-home-review" class="home-ledger-action" type="button">
               <span id="home-todo-count" class="home-ledger-number">0</span>
               <span class="home-ledger-copy">
@@ -424,6 +442,7 @@
           <div class="lesson-meta-row">
             <div id="read-tags" class="tag-list"></div>
             <span id="read-updated" class="lesson-updated"></span>
+            <button id="read-review" class="lesson-review-link hidden" type="button" title="Xem trong lịch ôn tập"></button>
           </div>
           <nav class="file-study-steps file-study-steps-header hidden" aria-label="Điều hướng bài học từ file">
             <button class="file-study-step active" type="button" data-study-step="theory"><span>01</span> Nhận diện &amp; ôn tập</button>
@@ -490,6 +509,18 @@
             </div>
           </div>
         </header>
+
+        <div id="review-notice" class="review-notice hidden" role="group" aria-labelledby="review-notice-text">
+          <p id="review-notice-text" role="status"></p>
+          <div id="review-grades" class="review-actions">
+            <button class="btn btn-secondary btn-sm" type="button" data-review-grade="again">Quên nhiều <small></small></button>
+            <button class="btn btn-secondary btn-sm" type="button" data-review-grade="hard">Nhớ một phần <small></small></button>
+            <button class="btn btn-secondary btn-sm" type="button" data-review-grade="good">Nhớ rõ <small></small></button>
+            <button id="btn-review-quiz" class="btn btn-primary btn-sm" type="button"></button>
+          </div>
+          <button id="btn-review-undo" class="link-btn hidden" type="button">Hoàn tác</button>
+          <button id="btn-review-next" class="btn btn-primary btn-sm hidden" type="button">Bài đến hạn kế tiếp</button>
+        </div>
 
         <div id="draft-notice" class="draft-notice hidden" role="status">
           <span id="draft-notice-text"></span>
@@ -632,6 +663,12 @@
               <button id="btn-lesson-quiz-submit" class="btn btn-primary btn-sm" type="button" disabled>Chấm điểm &amp; Xem giải thích</button>
             </div>
           </div>
+        </section>
+
+        <section id="review-history" class="review-history hidden" aria-labelledby="review-history-title">
+          <h2 id="review-history-title">Các lần ôn</h2>
+          <ol id="review-history-list" class="review-history-list"></ol>
+          <button id="btn-review-history-all" class="link-btn hidden" type="button" aria-controls="review-history-list"></button>
         </section>
 
         <section id="study-sections" class="study-sections-card hidden">
@@ -1162,6 +1199,44 @@
         <button class="btn btn-secondary" type="button" data-conflict-choice="theirs">Dùng bản đang lưu</button>
         <button class="btn btn-secondary" type="button" data-conflict-choice="copy">Giữ cả hai thành hai bài</button>
         <button class="btn btn-primary" type="button" data-conflict-choice="mine">Dùng bản của tôi</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="calendar-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
+    <section class="modal-card calendar-card">
+      <header class="calendar-head">
+        <h3 id="calendar-title">Lịch ôn tập</h3>
+        <div class="calendar-nav">
+          <button id="btn-calendar-previous" class="btn btn-secondary btn-sm" type="button" aria-label="Tháng trước">‹</button>
+          <p id="calendar-month" class="calendar-month" aria-live="polite"></p>
+          <button id="btn-calendar-next" class="btn btn-secondary btn-sm" type="button" aria-label="Tháng sau">›</button>
+          <button id="btn-calendar-today" class="link-btn" type="button">Hôm nay</button>
+        </div>
+      </header>
+      <div class="calendar-body">
+        <table class="calendar-sheet" role="grid" aria-labelledby="calendar-title">
+          <thead>
+            <tr>
+              <th scope="col" abbr="Thứ Hai">T2</th><th scope="col" abbr="Thứ Ba">T3</th><th scope="col" abbr="Thứ Tư">T4</th><th scope="col" abbr="Thứ Năm">T5</th><th scope="col" abbr="Thứ Sáu">T6</th><th scope="col" abbr="Thứ Bảy">T7</th><th scope="col" abbr="Chủ Nhật">CN</th>
+            </tr>
+          </thead>
+          <tbody id="calendar-grid"></tbody>
+        </table>
+        <section class="calendar-day" aria-labelledby="calendar-day-weekday">
+          <header class="calendar-day-head">
+            <span id="calendar-day-number" class="calendar-day-number" aria-hidden="true"></span>
+            <div>
+              <strong id="calendar-day-weekday"></strong>
+              <span id="calendar-day-distance"></span>
+            </div>
+          </header>
+          <div id="calendar-day-body"></div>
+        </section>
+      </div>
+      <div class="modal-actions">
+        <p id="calendar-status" class="calendar-status" role="status"></p>
+        <button id="btn-close-calendar" class="btn btn-secondary" type="button">Đóng</button>
       </div>
     </section>
   </div>

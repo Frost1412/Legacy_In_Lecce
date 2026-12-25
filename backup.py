@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request, send_file
 
+import review_schedule
+
 BACKUP_FORMAT = "codex-regia-backup"
 BACKUP_VERSION = 1
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
@@ -101,6 +103,9 @@ def _validate_lessons(raw) -> list[dict]:
             raise BackupError(f"{where} có phiên Học từ file không hợp lệ.")
         if not isinstance(lesson.get("lesson_quiz") or {}, dict):
             raise BackupError(f"{where} có bộ câu hỏi không hợp lệ.")
+        review = review_schedule.clean(lesson.pop("review", None))
+        if review:
+            lesson["review"] = review
     return raw
 
 

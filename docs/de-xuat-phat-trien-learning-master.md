@@ -1,6 +1,6 @@
 # Đánh giá hệ thống và đề xuất phát triển Learning Master
 
-> **Cập nhật 25/12/2026:** các mục 1–6 (P0 và P1), tìm không dấu và giữ đồng hồ khi tải lại đã làm xong. Xem [Đợt 3 trong báo cáo giao diện](bao-cao-dai-tu-giao-dien.md). Phần dưới giữ nguyên hiện trạng tại thời điểm đánh giá.
+> **Cập nhật 25/12/2026:** các mục 1–6 (P0 và P1), tìm không dấu và giữ đồng hồ khi tải lại đã làm xong. **Lịch ôn và lịch sử theo bài** cũng đã có. Xem [Đợt 3 và Đợt 4 trong báo cáo giao diện](bao-cao-dai-tu-giao-dien.md). Phần dưới giữ nguyên hiện trạng tại thời điểm đánh giá.
 
 Learning Master đã đủ cho **một quy trình tự học cá nhân trọn vẹn**. Có thể lưu bài và tài liệu, viết ghi chú, đọc tiếp đúng chỗ, tạo câu hỏi, tự chấm và nhập nội dung từ Gemini. Bản sắc Codex Regia hiện rõ ở trang bìa, Sổ học và màn kết quả. Giai đoạn tiếp theo nên tập trung bảo toàn công sức người học, giúp họ quay lại đúng việc cần làm, rồi bổ sung lịch ôn.
 

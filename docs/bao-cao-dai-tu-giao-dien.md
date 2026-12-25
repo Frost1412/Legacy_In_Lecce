@@ -1,5 +1,36 @@
 # Codex Regia — Đại tu giao diện Learning Master
 
+## Đợt 4 (25/12/2026): lịch ôn tập
+
+Lịch đếm ngày là nhịp chính của *Metaphor: ReFantazio*, và cũng là phần Learning Master còn thiếu: bài đã ôn xong thì không bao giờ quay lại. Đợt này đưa hai điều đó vào cùng một màn.
+
+![Lịch ôn tập: ngày qua bị gạch mực, ngày đến hạn nằm trên vệt sơn đỏ](codex-redesign/v4-calendar.webp)
+![Bài đến hạn hỏi người học còn nhớ đến đâu](codex-redesign/v4-review.webp)
+
+- **Trang bìa:** khối ngày lớn đếm ngược tới lần ôn kế tiếp và mở lịch khi bấm. Có thêm lệnh **Lịch ôn tập** và số bài đến hạn ở Bàn học hôm nay.
+- **Lịch:** xem theo tháng, đi bằng phím mũi tên, dời bài sang hôm sau và hoàn tác. Ngày đã qua cho biết hôm đó ôn gì, được mấy điểm.
+- **Bài học:** bài đến hạn hỏi còn nhớ đến đâu, mỗi lựa chọn ghi sẵn số ngày. Điểm trắc nghiệm cũng tự xếp lại lịch.
+- **Các lần ôn:** giữ điểm và ngày của từng lần. Trước đây hệ thống chỉ nhớ lần gần nhất và mất luôn khi đổi bộ câu hỏi.
+
+Ảnh bổ sung: [lịch trên điện thoại](codex-redesign/v4-calendar-mobile.webp).
+
+Hai lỗi có từ trước cũng được sửa. Khi nhiều tab cùng hết giờ, một phiên tập trung có thể bị tính hai lần. Trang bìa mở qua nửa đêm vẫn hiện ngày cũ.
+
+### Kiểm chứng đợt 4
+
+| Lớp kiểm thử | Kết quả |
+| --- | --- |
+| Bộ kiểm thử Python | **78/78 đạt**, có 18 bài mới cho lịch ôn và ảnh riêng |
+| Lịch ôn trên Edge | **71/71 đạt** |
+| Chức năng cũ trên Edge | **135/135 đạt** |
+| Bản nháp, hai tab, đồng hồ, sao lưu trên Edge | **54/54 đạt** |
+| Extension thật nối với máy chủ Codex thật | **21/21 đạt** |
+| Bố cục và tương phản | 28 trạng thái × 7 bề ngang (320–1920 px) × 2 nền: không tràn ngang, không có chữ dưới ngưỡng WCAG AA mà bộ đo tính được |
+
+Gemini và trang Gemini trong các phiên này vẫn là bản giả lập.
+
+---
+
 ## Đợt 3 (25/12/2026): không để mất phần đang làm
 
 Đợt này xử lý sáu phát hiện P0 và P1 trong [bản đánh giá hệ thống](de-xuat-phat-trien-learning-master.md).
