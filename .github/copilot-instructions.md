@@ -30,7 +30,7 @@
 ## Architecture
 
 - `app.py` is the monolithic Flask backend and primary integration point. It owns lesson, subject, attachment, statistics, Gemini, file-study, media, painting, and quiz routes.
-- `templates/index.html`, `static/app.js`, and `static/style.css` are the browser UI. `app.js` is plain JavaScript in a single IIFE; it owns navigation, persisted UI state, Markdown/LaTeX rendering helpers, quiz behavior, and API calls. There is no frontend framework or bundler.
+- `templates/index.html`, `static/app.js`, `static/codex.css`, and `static/style.css` are the browser UI. `style.css` is imported into `@layer base` and supplies structure; `codex.css` is unlayered, so it always wins. Make visual changes in `codex.css`, and do not add `!important` to `style.css`, because inside a layer it would outrank the theme. `app.js` is plain JavaScript in a single IIFE; it owns navigation, persisted UI state, Markdown/LaTeX rendering helpers, quiz behavior, and API calls. There is no frontend framework or bundler.
 - `import_bridge.py` defines a Flask Blueprint for the Gemini import bridge and is registered into `app.py` at startup. It provides pairing, CORS-allowlisted extension endpoints, HTML sanitization, Markdown conversion, import sessions, and idempotency handling.
 - `gemini-codex-bridge/` is an independent Manifest V3 browser extension for importing content from Gemini. It uses vanilla JavaScript modules and is loaded unpacked; it has no npm build step.
 - The repository uses local JSON files rather than a database:
@@ -51,5 +51,5 @@
 - Uploaded files and Gemini parts use the existing MIME allowlists and 25 MB upload limit. Do not add unrestricted file parsing or raw HTML rendering.
 - The browser UI keeps theme, font size, hidden-notes state, and timer duration in `localStorage`; navigation state is persisted through URL hashes and `lm_nav_state` in `sessionStorage`. When changing navigation, preserve F5 recovery and scroll/bookmark behavior.
 - The UI uses custom confirmation and rank-result components rather than native `window.confirm()`/`window.alert()` for destructive or quiz flows.
-- Server-rendered asset cache busting derives a version from the modification times of `static/style.css` and `static/app.js` in `index()`.
+- Server-rendered asset cache busting derives a version from the modification times of `static/style.css`, `static/codex.css`, and `static/app.js` in `index()`.
 - The extension and bridge are paired locally with short-lived pairing codes and bearer bridge tokens. Import HTML must pass the allowlist/sanitizer before Markdown conversion or storage.

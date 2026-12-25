@@ -4,21 +4,21 @@ CODEX REGIA (*Learning Master*) là một thư phòng tự học trên máy tín
 
 Một học giả trở về thư phòng thường mang theo hai thứ: bản văn đã đọc và những câu hỏi bản văn ấy để lại. CODEX REGIA dành chỗ cho cả hai. Mỗi môn có danh mục riêng, mỗi bài có lề cho lời chú giải, và phần tự khảo cho thấy đoạn nào đã hiểu đủ để vận dụng, đoạn nào còn đáng đọc thêm.
 
-![Trang bìa CODEX REGIA với tranh người vẽ bản đồ, menu Sổ học và nút tiếp tục học](docs/codex-redesign/after-desktop-cover.webp)
+![Trang bìa Codex Regia với thực đơn chữ lớn xòe ra từ nhân vật, lệnh đang chọn nằm trên vệt sơn đỏ](docs/codex-redesign/v2-cover.webp)
 
 [Báo cáo nghiên cứu Metaphor: ReFantazio và ảnh trước–sau](docs/bao-cao-dai-tu-giao-dien.md)
 
 ## Trang bìa và bàn đọc
 
-Trang bìa đưa nhan đề bài đang học lên trước tranh người vẽ bản đồ. Bấm **Tiếp tục bài học** để trở lại chỗ đã đánh dấu. Menu **Sổ học** chứa danh mục bài và kho tài liệu. **Bàn học hôm nay** hiển thị số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành. Tranh Phục Hưng và danh ngôn có chú thích và liên kết nguồn ở bên dưới.
+Trang bìa đưa nhan đề bài đang học lên trước tranh người vẽ bản đồ. Thực đơn chính xòe ra bên dưới nhan đề: **Tiếp tục bài học** (trở lại chỗ đã đánh dấu), **Tạo bài học mới**, **Học từ file**, **Kho tài liệu** và **Ôn bài còn lại**. Dùng chuột, hoặc phím ↑ ↓ rồi Enter. Dòng chữ dưới tranh giải thích lệnh đang chọn. Menu **Sổ học** chứa danh mục bài và kho tài liệu. **Bàn học hôm nay** hiển thị số bài chưa ôn, số phần chưa học và số phiên tập trung đã hoàn thành. Tranh Phục Hưng và danh ngôn có chú thích và liên kết nguồn ở bên dưới.
 
-Bố cục bất đối xứng, mảng đỏ son, nền xanh mực và các đường cắt chéo lấy cảm hứng từ *Metaphor: ReFantazio*. Chúng hiện rõ ở trang bìa, dải điều hướng và những lựa chọn trong phần trắc nghiệm. Khi mở bài, nền đọc phẳng và chữ Literata dành nhiều khoảng thở hơn cho văn bản. Có chế độ sáng, tối và ba cỡ chữ trong menu **Công cụ**. Bạn cũng có thể thu gọn thanh bên để có thêm chỗ đọc.
+Giao diện lấy cảm hứng từ *Metaphor: ReFantazio*: chữ gothic lớn, nét dựng hình mảnh và một quy tắc chung cho toàn ứng dụng là **mục đang chọn luôn nằm trên một vệt sơn**. Mỗi phòng có màu sơn riêng: đỏ son cho menu và khảo hạch, vàng đất cho kho tài liệu và đồng hồ, lam thép cho Gemini, lục đồng cho bàn soạn bài. Khi mở bài, phần đọc trở lại nền phẳng với chữ Literata. Có chế độ sáng, tối và ba cỡ chữ trong menu **Công cụ**. Bạn cũng có thể thu gọn thanh bên để có thêm chỗ đọc.
 
 ## Biên soạn, đọc và ghi nhớ
 
-1. **Lập danh mục.** Thêm lĩnh vực ở thanh bên rồi bấm **Tạo bài học mới**. Đặt nhan đề, viết nội dung và để phần ghi chú riêng cho những nhận xét của mình. Có thể tìm lại bài theo nhan đề, môn hoặc nội dung và ghim những bài thường dùng.
+1. **Lập danh mục.** Thêm lĩnh vực ở thanh bên rồi bấm **Tạo bài học mới**. Đặt nhan đề, viết nội dung và để phần ghi chú riêng cho những nhận xét của mình. Có thể tìm lại bài theo nhan đề, môn hoặc nội dung, gõ có dấu hay không dấu đều được, và ghim những bài thường dùng.
 2. **Chú giải bản văn.** Trình đọc hỗ trợ Markdown, bảng, khối mã có nút sao chép và công thức LaTeX qua MathJax. Bài mở ở chế độ chỉ đọc. Bấm **Mở khóa sửa** khi muốn bổ sung hoặc hiệu đính.
-3. **Ghi dấu chỗ đang học.** Thanh **Lộ trình · Folio** giúp định vị trong bài. Đánh dấu từng phần đã học và dùng trạng thái **Đã ôn** cho cả bài. Ứng dụng ghi nhớ bài đang mở và vị trí đọc để có thể trở lại sau khi tải lại trang.
+3. **Ghi dấu chỗ đang học.** Thanh lộ trình đánh số La Mã ở mép trên giúp định vị và nhảy tới từng phần trong bài. Đánh dấu từng phần đã học và dùng trạng thái **Đã ôn** cho cả bài. Ứng dụng ghi nhớ bài đang mở và vị trí đọc để có thể trở lại sau khi tải lại trang.
 4. **Tập trung và tự nhắc lại.** Đặt đồng hồ tập trung theo thời lượng mong muốn. Trong menu **Công cụ**, chọn **Ẩn ghi chú** khi muốn tự trình bày lại một định nghĩa hay chứng minh trước khi đối chiếu với lời chú của mình.
 
 ## Đọc tài liệu và lập đề tự khảo
@@ -90,7 +90,9 @@ Máy chủ **Python và Flask** phục vụ giao diện tại địa chỉ cục
 | --- | --- |
 | [app.py](app.py) | Máy chủ Flask, lưu bài học, quản lý tài liệu và gọi Gemini |
 | [templates/index.html](templates/index.html) | Khung giao diện và các màn hình chính |
-| [static/style.css](static/style.css), [static/app.js](static/app.js) | Theme, trình đọc, trạng thái bài học và tương tác trắc nghiệm |
+| [static/codex.css](static/codex.css), [static/ink/](static/ink/) | Lớp giao diện chính và các nét cọ, lưới dựng hình tự vẽ |
+| [static/style.css](static/style.css) | Khung bố cục nền, nằm trong một cascade layer bên dưới `codex.css` |
+| [static/app.js](static/app.js) | Trình đọc, trạng thái bài học và tương tác trắc nghiệm |
 | [import_bridge.py](import_bridge.py), [gemini-codex-bridge/](gemini-codex-bridge/) | Ghép nối trình duyệt và nhập bài từ Gemini |
 | [tests/](tests/) | Bộ kiểm thử Python |
 

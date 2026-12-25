@@ -281,7 +281,7 @@
   }
 
   document.addEventListener("mathjax-ready", () => {
-    document.querySelectorAll(".markdown-body").forEach(typesetMath);
+    document.querySelectorAll(".markdown-body, #lesson-quiz-questions, #file-study-questions, #file-study-feedback").forEach(typesetMath);
     requestAnimationFrame(updateLessonReadingProgress);
   });
 
@@ -311,6 +311,16 @@
     paintingArtist: document.getElementById("painting-artist"),
     paintingSourceLink: document.getElementById("painting-source-link"),
     homeDate: document.getElementById("home-date"),
+    homeDay: document.getElementById("home-day"),
+    topbarDay: document.getElementById("topbar-day"),
+    commandFan: document.getElementById("command-fan"),
+    commandHintText: document.getElementById("command-hint-text"),
+    fanNewLesson: document.getElementById("fan-new-lesson"),
+    fanReview: document.getElementById("fan-review"),
+    fanTodoCount: document.getElementById("fan-todo-count"),
+    fanLibraryCount: document.getElementById("fan-library-count"),
+    royalRankNumeral: document.getElementById("royal-rank-numeral"),
+    inkWipe: document.getElementById("ink-wipe"),
     topbarWeekday: document.getElementById("topbar-weekday"),
     topbarFullDate: document.getElementById("topbar-full-date"),
     homeFocusKicker: document.getElementById("home-focus-kicker"),
@@ -502,6 +512,7 @@
     inputContent: document.getElementById("input-content"),
     inputNotes: document.getElementById("input-notes"),
     btnCancel: document.getElementById("btn-cancel"),
+    btnSave: document.getElementById("btn-save"),
 
     // Topbar
     focusTimerBox: document.querySelector(".focus-timer"),
@@ -655,7 +666,6 @@
     const resolve = state.lessonUpdatePromptResolver;
     state.lessonUpdatePromptResolver = null;
     resolve(value);
-    el.btnAiGenerateLesson.focus();
   }
 
   function escapeHtml(str) {
@@ -756,7 +766,7 @@
           <div class="code-block-wrapper">
             <div class="code-block-header">
               <span class="code-lang">${languageLabel}</span>
-              <button type="button" class="copy-code-btn" data-code-index="${idx}">📋 Copy code</button>
+              <button type="button" class="copy-code-btn" data-code-index="${idx}">Copy code</button>
             </div>
             <pre><code>${escapeHtml(trimmedCode)}</code></pre>
           </div>
@@ -955,7 +965,7 @@
           btn.classList.add("copied");
           showToast("Đã copy đoạn code!");
           setTimeout(() => {
-            btn.textContent = "📋 Copy code";
+            btn.textContent = "Copy code";
             btn.classList.remove("copied");
           }, 1800);
         } catch {
@@ -995,8 +1005,13 @@
     return state.lessons.find((l) => l.id === state.selectedId) || null;
   }
 
+  // "phoi canh" finds "Phối cảnh": strip tone marks, then fold đ, which has no decomposition.
+  function foldText(value) {
+    return String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d");
+  }
+
   function getFilteredLessons() {
-    const query = state.searchQuery.trim().toLowerCase();
+    const query = foldText(state.searchQuery.trim());
     return state.lessons.filter((lesson) => {
       const matchesTag =
         state.activeTag === "ALL" ||
@@ -1007,10 +1022,7 @@
         (state.statusFilter === "pinned" && Boolean(lesson.pinned));
       const matchesQuery =
         !query ||
-        lesson.title.toLowerCase().includes(query) ||
-        (lesson.tags || []).some((t) => t.toLowerCase().includes(query)) ||
-        (lesson.content || "").toLowerCase().includes(query) ||
-        (lesson.notes || "").toLowerCase().includes(query);
+        [lesson.title, ...(lesson.tags || []), lesson.content, lesson.notes].some((text) => foldText(text).includes(query));
       return matchesTag && matchesStatus && matchesQuery;
     });
   }
@@ -1019,7 +1031,7 @@
     if (state.hasApiKey) {
       el.apiStatusDot.classList.remove("offline");
       el.apiStatusDot.classList.add("online");
-      el.apiStatusDot.title = `Đã kết nối Gemini API (${state.geminiModel})`;
+      el.apiStatusDot.title = `Đã cấu hình Gemini API (${state.geminiModel})`;
       el.geminiKeyHint.innerHTML = `Model: <strong>${escapeHtml(state.geminiModel)}</strong>`;
     } else {
       el.apiStatusDot.classList.remove("online");
@@ -1133,6 +1145,22 @@
       : !document.body.classList.contains("sidebar-collapsed");
     el.sidebar.inert = !isOpen;
     el.btnToggleSidebar.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function setStatusFilter(status) {
+    state.statusFilter = status;
+    el.statusTabs.forEach((tab) => {
+      const isActive = tab.dataset.status === status;
+      tab.classList.toggle("active", isActive);
+      tab.setAttribute("aria-pressed", String(isActive));
+    });
+  }
+
+  // Cover shortcuts promise a filtered list, so bring the index into view and land on its first row.
+  function revealLessonIndex() {
+    document.body.classList.remove("sidebar-collapsed");
+    setMobileSidebar(true);
+    (el.lessonList.querySelector(".lesson-item") || el.searchInput).focus();
   }
 
   function setMobileSidebar(isOpen) {
@@ -1401,6 +1429,7 @@
       ? ""
       : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     el.materialLibraryCount.textContent = String(entries.length);
+    el.fanLibraryCount.textContent = String(entries.length);
     const selectedCategory = state.materialLibraryCategory;
     const categories = [...new Set(entries.map((entry) => entry.category))]
       .sort((a, b) => a.localeCompare(b, "vi"));
@@ -1441,16 +1470,16 @@
       : "all";
     state.materialLibraryDate = el.materialLibraryDate.value;
 
-    const query = state.materialLibraryQuery.trim().toLocaleLowerCase("vi");
+    const query = foldText(state.materialLibraryQuery.trim());
     const now = Date.now();
     const filtered = entries.filter((entry) => {
-      const searchable = [
+      const searchable = foldText([
         entry.attachment.filename,
         entry.lesson.title,
         entry.category,
         entry.topic,
         entry.subject,
-      ].join(" ").toLocaleLowerCase("vi");
+      ].join(" "));
       const matchesQuery = !query || searchable.includes(query);
       const matchesCategory = state.materialLibraryCategory === "all"
         || entry.category === state.materialLibraryCategory;
@@ -1538,7 +1567,6 @@
 
   function closeMaterialLibrary() {
     el.materialLibraryModal.classList.add("hidden");
-    el.btnOpenMaterialLibrary.focus();
   }
 
   async function openMaterialEntry(entry, action) {
@@ -1898,7 +1926,7 @@
         msg.files.forEach((fname) => {
           const tag = document.createElement("span");
           tag.className = "mini-tag";
-          tag.textContent = `📎 ${fname}`;
+          tag.textContent = fname;
           filesDiv.appendChild(tag);
         });
         bubble.appendChild(filesDiv);
@@ -1916,13 +1944,13 @@
         const btnToContent = document.createElement("button");
         btnToContent.type = "button";
         btnToContent.className = "btn btn-secondary btn-sm";
-        btnToContent.textContent = "➕ Chèn vào Nội dung";
+        btnToContent.textContent = "Chèn vào Nội dung";
         btnToContent.addEventListener("click", () => appendTextToLesson("content", msg.text));
 
         const btnToNotes = document.createElement("button");
         btnToNotes.type = "button";
         btnToNotes.className = "btn btn-secondary btn-sm";
-        btnToNotes.textContent = "📝 Chèn vào Ghi chú";
+        btnToNotes.textContent = "Chèn vào Ghi chú";
         btnToNotes.addEventListener("click", () => appendTextToLesson("notes", msg.text));
 
         actions.append(btnToContent, btnToNotes);
@@ -1933,6 +1961,44 @@
     });
 
     el.geminiChatMessages.scrollTop = el.geminiChatMessages.scrollHeight;
+  }
+
+  // Display type is huge; long Vietnamese titles step down instead of filling the screen.
+  function setTitleScale(element, title) {
+    const length = (title || "").length;
+    element.dataset.scale = length > 60 ? "sm" : length > 30 ? "md" : "lg";
+  }
+
+  function selectFanCommand(command) {
+    el.commandFan.querySelectorAll(".fan-command").forEach((item) => {
+      item.classList.toggle("is-current", item === command);
+    });
+    el.commandHintText.textContent = command.dataset.hint || "";
+  }
+
+  function bindCommandFan() {
+    const commands = [...el.commandFan.querySelectorAll(".fan-command")];
+    commands.forEach((command) => {
+      command.addEventListener("pointerenter", () => selectFanCommand(command));
+      command.addEventListener("focus", () => selectFanCommand(command));
+      if (command.dataset.proxy) {
+        command.title = command.dataset.hint;
+        command.addEventListener("click", () => document.getElementById(command.dataset.proxy).click());
+      }
+    });
+    el.commandFan.addEventListener("keydown", (event) => {
+      const visible = commands.filter((command) => !command.classList.contains("hidden"));
+      const index = visible.indexOf(document.activeElement);
+      const next = {
+        ArrowDown: (index + 1) % visible.length,
+        ArrowUp: (index - 1 + visible.length) % visible.length,
+        Home: 0,
+        End: visible.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      visible[next].focus();
+    });
   }
 
   function renderRoyalProgressReport() {
@@ -1950,12 +2016,15 @@
     el.statPinned.textContent = String(pinned);
     const now = new Date();
     if (el.homeDate) {
-      el.homeDate.textContent = new Intl.DateTimeFormat("vi-VN", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(now);
+      el.homeDay.textContent = String(now.getDate());
+      const weekday = document.createElement("strong");
+      weekday.textContent = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(now);
+      const day = document.createElement("span");
+      day.className = "visually-hidden";
+      day.textContent = `, ngày ${now.getDate()} `;
+      const month = document.createElement("span");
+      month.textContent = `Tháng ${now.getMonth() + 1} · ${now.getFullYear()}`;
+      el.homeDate.replaceChildren(weekday, day, month);
     }
     if (el.topbarWeekday && el.topbarFullDate) {
       updateTopbarClock();
@@ -1976,13 +2045,14 @@
       : "Chưa có phần học nào cần theo dõi";
 
     const ranks = [
-      { min: 0, max: 80, name: "NOVICE SCRIBE", next: "Scholar" },
-      { min: 80, max: 200, name: "SCHOLAR", next: "Archivist" },
-      { min: 200, max: 400, name: "ARCHIVIST", next: "Grand Magister" },
-      { min: 400, max: null, name: "GRAND MAGISTER", next: null },
+      { min: 0, max: 80, name: "Novice Scribe", next: "Scholar" },
+      { min: 80, max: 200, name: "Scholar", next: "Archivist" },
+      { min: 200, max: 400, name: "Archivist", next: "Grand Magister" },
+      { min: 400, max: null, name: "Grand Magister", next: null },
     ];
     const currentRank = ranks.find((r) => r.max === null || exp < r.max) || ranks[ranks.length - 1];
     el.royalRankBadge.textContent = currentRank.name;
+    el.royalRankNumeral.textContent = ["I", "II", "III", "IV"][ranks.indexOf(currentRank)];
 
     if (currentRank.next) {
       const span = currentRank.max - currentRank.min;
@@ -2022,11 +2092,10 @@
         `;
         row.addEventListener("click", () => {
           state.activeTag = tag;
-          state.statusFilter = "all";
-          el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "all"));
+          setStatusFilter("all");
           renderTagFilters();
           renderLessonList();
-          setMobileSidebar(true);
+          revealLessonIndex();
           showToast(`Đang lọc môn học: ${tag}`);
         });
         el.subjectMasteryList.appendChild(row);
@@ -2038,7 +2107,11 @@
     el.homeIntroTitle.classList.toggle("hidden", Boolean(nextLesson));
     el.homeNextTitle.classList.toggle("hidden", !nextLesson);
     el.homeFocusKicker.classList.toggle("hidden", !nextLesson);
+    el.fanNewLesson.classList.toggle("hidden", !nextLesson);
+    el.fanReview.classList.toggle("hidden", todo === 0);
+    el.fanTodoCount.textContent = String(todo);
     if (nextLesson) {
+      setTitleScale(el.homeNextTitle, nextLesson.title);
       const tags = (nextLesson.tags || []).join(" · ");
       el.homeFocusKicker.textContent = resumeLesson ? "Trang đã đánh dấu" : "Bài học đề xuất";
       el.homeNextTitle.textContent = nextLesson.title;
@@ -2050,11 +2123,16 @@
       el.btnOpenLatestLesson.title = resumeLesson
         ? `Quay lại bài "${resumeLesson.title}" tại vị trí đã lưu`
         : `Mở bài học "${nextLesson.title}"`;
+      el.btnOpenLatestLesson.dataset.hint = resumeLesson
+        ? "Mở lại bài tại đúng chỗ đã đánh dấu."
+        : "Mở bài chưa ôn đầu tiên trong Sổ học.";
     } else {
       el.homeNextMeta.textContent = "Tạo bài học đầu tiên hoặc nhập tài liệu để bắt đầu.";
       el.btnOpenLatestLesson.textContent = "Tạo bài học đầu tiên";
       el.btnOpenLatestLesson.title = "";
+      el.btnOpenLatestLesson.dataset.hint = "Soạn nhan đề, nội dung Markdown và ghi chú riêng.";
     }
+    selectFanCommand(el.commandFan.querySelector(".fan-command.is-current:not(.hidden)") || el.btnOpenLatestLesson);
 
     if (total === 0) {
       el.royalEvaluationBox.textContent =
@@ -2165,8 +2243,18 @@
     }
   }
 
+  function playInkWipe() {
+    const pane = el.readerPane.getBoundingClientRect();
+    el.inkWipe.style.left = `${pane.left}px`;
+    el.inkWipe.style.top = `${pane.top}px`;
+    el.inkWipe.classList.remove("is-running");
+    void el.inkWipe.offsetWidth;
+    el.inkWipe.classList.add("is-running");
+  }
+
   function triggerGrimoireTransition(element, className = "grimoire-enter") {
     if (!element) return;
+    playInkWipe();
     element.classList.remove("grimoire-enter", "grimoire-cover-enter");
     void element.offsetWidth;
     element.classList.add(className);
@@ -2203,7 +2291,7 @@
         ? RENAISSANCE_QUIZ_RANKS.find((r) => pct >= r.minPct && pct <= r.maxPct)
         : null;
       if (rank) {
-        el.breadcrumbRankStatus.textContent = `${rank.icon} ${rank.shortTitle} · ${pct}%`;
+        el.breadcrumbRankStatus.textContent = `${rank.shortTitle} · ${pct}%`;
         el.breadcrumbRankStatus.title = `${rank.title} (${pct}%)`;
         el.breadcrumbRankStatus.classList.remove("hidden");
       } else {
@@ -2217,7 +2305,7 @@
     }
     if (el.breadcrumbLockStatus) {
       const editing = state.mode === "edit" || state.mode === "create";
-      el.breadcrumbLockStatus.textContent = editing ? "🔓 Đang sửa" : "🔒 Chỉ đọc";
+      el.breadcrumbLockStatus.textContent = editing ? "Đang sửa" : "Chỉ đọc";
       el.breadcrumbLockStatus.className = `folio-status-chip ${editing ? "is-editing" : "is-locked"}`;
     }
   }
@@ -2441,7 +2529,7 @@ ${content}${notesPart}`;
 
       const num = document.createElement("span");
       num.className = "lesson-quiz-number";
-      num.textContent = `CÂU ${String(idx + 1).padStart(2, "0")}`;
+      num.innerHTML = `Câu <b>${String(idx + 1).padStart(2, "0")}</b>`;
       top.appendChild(num);
 
       if (q.source_section) {
@@ -3029,6 +3117,7 @@ ${content}${notesPart}`;
     syncNavigationState();
 
     el.readTitle.textContent = lesson.title;
+    setTitleScale(el.readTitle, lesson.title);
     el.readTags.innerHTML = "";
     (lesson.tags || []).forEach((tag) => {
       const badge = document.createElement("span");
@@ -3440,7 +3529,7 @@ ${content}${notesPart}`;
 
       const num = document.createElement("span");
       num.className = "lesson-quiz-number";
-      num.textContent = `CÂU ${String(questionIndex + 1).padStart(2, "0")}`;
+      num.innerHTML = `Câu <b>${String(questionIndex + 1).padStart(2, "0")}</b>`;
       top.appendChild(num);
 
       const srcLabel = study.topic || study.source_filename || "Tài liệu";
@@ -3515,7 +3604,7 @@ ${content}${notesPart}`;
 
       const num = document.createElement("span");
       num.className = "lesson-quiz-number";
-      num.textContent = `CÂU ${String(index + 1).padStart(2, "0")}`;
+      num.innerHTML = `Câu <b>${String(index + 1).padStart(2, "0")}</b>`;
 
       const statusTag = document.createElement("span");
       statusTag.className = `folio-status-chip ${item.is_correct ? "is-reviewed" : "is-pending"}`;
@@ -4070,6 +4159,7 @@ ${content}${notesPart}`;
 
   async function saveLesson(event) {
     event.preventDefault();
+    if (el.btnSave.disabled) return;
     const payload = {
       title: el.inputTitle.value.trim(),
       tags: [...state.selectedEditTags],
@@ -4106,6 +4196,8 @@ ${content}${notesPart}`;
     const url = isCreate ? "/api/lessons" : `/api/lessons/${encodeURIComponent(state.selectedId)}`;
     const method = isCreate ? "POST" : "PUT";
 
+    // A second submit while the first is in flight would create the lesson twice.
+    el.btnSave.disabled = true;
     try {
       const res = await fetch(url, {
         method,
@@ -4138,6 +4230,8 @@ ${content}${notesPart}`;
     } catch (err) {
       console.error(err);
       showToast("Lỗi kết nối khi lưu bài học.");
+    } finally {
+      el.btnSave.disabled = false;
     }
   }
 
@@ -4408,7 +4502,7 @@ ${content}${notesPart}`;
       if (state.activeTag.toLowerCase() === name.toLowerCase()) {
         state.activeTag = "ALL";
       }
-      await loadLessons(state.selectedId);
+      await loadLessons(state.selectedId, !state.selectedId);
       if (state.mode === "edit" || state.mode === "create") {
         state.selectedEditTags = state.selectedEditTags.filter((t) => t.toLowerCase() !== name.toLowerCase());
         renderEditSubjectSelector();
@@ -4802,10 +4896,10 @@ ${content}${notesPart}`;
     localStorage.setItem(STORAGE_KEYS.theme, safeTheme);
     if (safeTheme === "dark") {
       el.themeIcon.innerHTML = ICONS.sun;
-      el.themeText.textContent = "Light Mode";
+      el.themeText.textContent = "Nền giấy sáng";
     } else {
       el.themeIcon.innerHTML = ICONS.moon;
-      el.themeText.textContent = "Space Black";
+      el.themeText.textContent = "Nền mực tối";
     }
   }
 
@@ -4833,6 +4927,7 @@ ${content}${notesPart}`;
       second: "2-digit",
       hour12: false,
     }).format(now);
+    el.topbarDay.textContent = String(now.getDate());
     el.topbarFullDate.textContent = `${dateStr} · ${timeStr}`;
   }
 
@@ -4855,7 +4950,50 @@ ${content}${notesPart}`;
     }
   }
 
+  const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+
+  // Every dialog keeps Tab inside itself and hands focus back to whatever opened it.
+  function bindDialogFocus() {
+    const dialogs = [...document.querySelectorAll(".modal-backdrop")];
+    const openDialogs = () => dialogs.filter((dialog) => !dialog.classList.contains("hidden"));
+    let opener = null;
+
+    document.addEventListener("focusin", (event) => {
+      if (event.target.closest(".modal-backdrop")) return;
+      // Menu items vanish with their menu, so return to the button that opened it.
+      const menu = event.target.closest("[popover]");
+      opener = menu ? document.querySelector(`[popovertarget="${menu.id}"]`) : event.target;
+    });
+
+    const observer = new MutationObserver((records) => {
+      records.forEach(({ target, oldValue }) => {
+        const wasHidden = oldValue.split(/\s+/).includes("hidden");
+        const isHidden = target.classList.contains("hidden");
+        const active = document.activeElement;
+        if (wasHidden && !isHidden && !target.contains(active)) {
+          target.querySelector(FOCUSABLE)?.focus();
+        } else if (!wasHidden && isHidden && !openDialogs().length && opener?.isConnected) {
+          if (!active || active === document.body || target.contains(active)) opener.focus();
+        }
+      });
+    });
+    dialogs.forEach((dialog) => observer.observe(dialog, { attributeFilter: ["class"], attributeOldValue: true }));
+
+    document.addEventListener("keydown", (event) => {
+      const dialog = event.key === "Tab" && openDialogs().at(-1);
+      if (!dialog) return;
+      const items = [...dialog.querySelectorAll(FOCUSABLE)].filter((item) => item.getClientRects().length);
+      const [first, last] = [items[0], items.at(-1)];
+      if (document.activeElement === (event.shiftKey ? first : last) || !dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
+  }
+
   function bindEvents() {
+    bindCommandFan();
+    bindDialogFocus();
     el.btnShuffleQuote.addEventListener("click", () => {
       renderRandomQuote(true);
       resetQuoteAutoRotate();
@@ -4884,11 +5022,10 @@ ${content}${notesPart}`;
 
     el.statCardTodo.addEventListener("click", () => {
       state.activeTag = "ALL";
-      state.statusFilter = "todo";
-      el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "todo"));
+      setStatusFilter("todo");
       renderTagFilters();
       renderLessonList();
-      setMobileSidebar(true);
+      revealLessonIndex();
       showToast("Đang lọc các bài học chưa ôn.");
     });
     el.btnHomeReview.addEventListener("click", () => el.statCardTodo.click());
@@ -4914,11 +5051,10 @@ ${content}${notesPart}`;
 
     el.statCardPinned.addEventListener("click", () => {
       state.activeTag = "ALL";
-      state.statusFilter = "pinned";
-      el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === "pinned"));
+      setStatusFilter("pinned");
       renderTagFilters();
       renderLessonList();
-      setMobileSidebar(true);
+      revealLessonIndex();
       showToast("Đang lọc các bài học đã ghim.");
     });
     el.btnOpenLatestLesson.addEventListener("click", () => {
@@ -5123,8 +5259,7 @@ ${content}${notesPart}`;
 
     el.statusTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
-        state.statusFilter = tab.dataset.status;
-        el.statusTabs.forEach((t) => t.classList.toggle("active", t === tab));
+        setStatusFilter(tab.dataset.status);
         renderLessonList();
       });
     });
@@ -5489,6 +5624,11 @@ ${content}${notesPart}`;
           el.lessonForm.requestSubmit();
         }
       } else if (e.key === "Escape") {
+        const dialogOpen = document.querySelector(".modal-backdrop:not(.hidden)");
+        if (!dialogOpen && mobileSidebar.matches && el.sidebar.classList.contains("open")) {
+          setMobileSidebar(false);
+          el.btnToggleSidebar.focus();
+        }
         closeDeleteModal();
         closeSubjectModal();
         closeSettingsModal();
@@ -5534,8 +5674,7 @@ ${content}${notesPart}`;
     const savedNav = readPersistedNavigationState();
     if (savedNav.activeTag) state.activeTag = savedNav.activeTag;
     if (savedNav.statusFilter && ["all", "todo", "pinned"].includes(savedNav.statusFilter)) {
-      state.statusFilter = savedNav.statusFilter;
-      el.statusTabs.forEach((t) => t.classList.toggle("active", t.dataset.status === state.statusFilter));
+      setStatusFilter(savedNav.statusFilter);
     }
     const initialLessonId = savedNav.selectedId || null;
     loadLessons(initialLessonId, !initialLessonId, true).then(() => {

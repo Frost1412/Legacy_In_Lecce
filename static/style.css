@@ -5220,14 +5220,14 @@ body {
 
 /* Force single-column vertical rows for Subjects so names never truncate awkwardly */
 .tag-filter-list {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 0 !important;
-  max-height: 210px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: 210px;
 }
 
 .tag-pill {
-  width: 100% !important;
+  width: 100%;
   min-height: 36px;
 }
 
@@ -5243,20 +5243,20 @@ body {
 
 .file-study-tab {
   font-family: var(--font-ui);
-  font-size: 0.82rem !important;
-  font-weight: 600 !important;
-  color: var(--text-secondary) !important;
-  padding: 6px 12px !important;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 6px 12px;
   opacity: 0.88;
 }
 
 .file-study-tab:hover {
-  color: var(--text-primary) !important;
+  color: var(--text-primary);
   opacity: 1;
 }
 
 .file-study-tab.active {
-  color: var(--accent-gold) !important;
+  color: var(--accent-gold);
   opacity: 1;
   border-bottom: 2px solid var(--accent-gold);
 }
@@ -5481,22 +5481,22 @@ body {
 .file-study-identification h2,
 #file-study-topic {
   font-family: var(--font-ui);
-  font-size: 1.35rem !important;
+  font-size: 1.35rem;
   font-weight: 700;
-  line-height: 1.32 !important;
+  line-height: 1.32;
   margin-top: 4px;
 }
 
 .file-study-step {
   font-family: var(--font-ui);
-  font-size: 0.82rem !important;
-  font-weight: 600 !important;
-  color: var(--text-secondary) !important;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
   opacity: 0.88;
 }
 
 .file-study-step.active {
-  color: var(--accent-gold) !important;
+  color: var(--accent-gold);
   opacity: 1;
 }
 
@@ -5539,8 +5539,8 @@ body {
 }
 
 .home-date-line {
-  font-size: 1.05rem !important;
-  color: var(--text-primary) !important;
+  font-size: 1.05rem;
+  color: var(--text-primary);
   font-weight: 500;
 }
 
@@ -5554,40 +5554,40 @@ body {
    SIDEBAR & LESSON LIST FIXES (ZERO OVERLAP + MORE ROOM)
    ========================================================= */
 #lesson-list {
-  display: block !important;
-  flex: 1 1 0% !important;
-  min-height: 200px !important;
-  overflow-y: auto !important;
+  display: block;
+  flex: 1 1 0%;
+  min-height: 200px;
+  overflow-y: auto;
 }
 
 #lesson-list .lesson-item {
-  display: block !important;
-  width: 100% !important;
-  height: auto !important;
-  flex-shrink: 0 !important;
-  overflow: visible !important;
-  padding: 10px 11px !important;
+  display: block;
+  width: 100%;
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
+  padding: 10px 11px;
 }
 
 .tag-filter-list {
-  max-height: 156px !important;
+  max-height: 156px;
 }
 
 .tag-pill {
-  min-height: 30px !important;
-  padding: 4px 10px !important;
+  min-height: 30px;
+  padding: 4px 10px;
 }
 
 .sidebar-search input {
-  font-size: 0.84rem !important;
+  font-size: 0.84rem;
 }
 
 #btn-new-file-lesson {
   grid-column: 1 / -1;
   width: 100%;
-  white-space: nowrap !important;
-  font-size: 0.84rem !important;
-  padding: 8px 12px !important;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  padding: 8px 12px;
 }
 
 /* ============================================================
@@ -6360,7 +6360,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  padding: 0 6px 0 0 !important;
+  padding: 0 6px 0 0;
 }
 
 .tag-pill-select {
@@ -8490,7 +8490,7 @@ body {
   padding: 4px 12px 4px 8px;
   border-left: 2px solid #e34b5d;
   background: #131e31;
-  font-size: 0.79rem !important;
+  font-size: 0.79rem;
 }
 
 .home-masthead .home-date-mark {
