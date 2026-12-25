@@ -1,5 +1,40 @@
 # Codex Regia — Đại tu giao diện Learning Master
 
+## Đợt 3 (25/12/2026): không để mất phần đang làm
+
+Đợt này xử lý sáu phát hiện P0 và P1 trong [bản đánh giá hệ thống](de-xuat-phat-trien-learning-master.md).
+
+| Tình huống | Trước | Bây giờ |
+| --- | --- | --- |
+| Tải lại hoặc đóng tab khi đang viết | Mất phần chưa lưu | Bản nháp còn nguyên, có lệnh **Viết tiếp bản nháp** trên Trang bìa |
+| Làm trắc nghiệm dở rồi tải lại | Mất lựa chọn | Giữ lựa chọn, gắn với đúng bộ câu hỏi |
+| Hai tab sửa cùng một bài | Tab lưu sau xóa thay đổi của tab trước | Phần khác nhau tự gộp, phần trùng nhau được đưa ra đối chiếu |
+| Bấm Lưu nhưng mất phản hồi, rồi bấm lại | Có thể tạo hai bài | Vẫn là một bài |
+| Import bộ sưu tập nhưng tab không mở | Bộ sưu tập đã bị xóa | Giữ đến khi bài được lưu, có nút **Mở lại** |
+| Mất thư mục dự án | Chỉ có JSON bài học | Gói trọn bộ, xem trước, tự cất bản hiện tại, hoàn tác khi lỗi |
+| Đồng hồ tập trung | Mất khi tải lại, chạy chậm khi tab ẩn | Tính theo giờ thật, giữ qua tải lại, nhiều tab chỉ tính một phiên |
+
+![Lệnh Viết tiếp bản nháp trên thực đơn chính](codex-redesign/v3-drafts.webp)
+![Đối chiếu hai bản của cùng một bài](codex-redesign/v3-conflict.webp)
+
+Ảnh bổ sung: [sao lưu và khôi phục](codex-redesign/v3-backup.webp), [popup giữ bộ sưu tập](codex-redesign/v3-bridge-pending.webp).
+
+Lần kiểm tra này cũng tìm thấy hộp **Cài đặt Gemini** và **Nhập từ Gemini** bị cắt mất nút trên màn hình thấp. Mọi hộp thoại giờ tự cuộn khi thiếu chỗ. Ảnh kỷ niệm đổi từ Trang bìa nay được lưu trong `data/`, không còn ghi vào `static/` là nơi Git theo dõi.
+
+### Kiểm chứng đợt 3
+
+| Lớp kiểm thử | Kết quả |
+| --- | --- |
+| Bộ kiểm thử Python | **59/59 đạt**, có 17 bài mới cho gộp thay đổi, tạo lại bài, sao lưu, gói hỏng và hoàn tác |
+| Chức năng cũ trên Edge | **135/135 đạt** |
+| Bản nháp, hai tab, đồng hồ, sao lưu trên Edge | **54/54 đạt** |
+| Extension thật nối với máy chủ Codex thật | **21/21 đạt**, gồm tab không mở được, máy chủ tắt và phiên hết hạn |
+| Bố cục và tương phản | 23 trạng thái × 7 bề ngang (320–1920 px) × 2 nền, không tràn ngang và không có chữ dưới ngưỡng WCAG AA mà bộ đo tính được |
+
+Gemini và trang Gemini trong các phiên này vẫn là bản giả lập.
+
+---
+
 ## Đợt 2 (25/12/2026): từ "trang web có màu Metaphor" thành một thực đơn Metaphor
 
 ### Kết quả đánh giá trước khi sửa

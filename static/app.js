@@ -252,6 +252,12 @@
     timerSeconds: 25 * 60,
     timerRunning: false,
     timerInterval: null,
+    timerRunId: "",
+    timerEndsAt: 0,
+    editing: null,
+    draftTimer: 0,
+    conflictResolver: null,
+    backupFile: null,
     mediaInterval: null,
     mediaPollBusy: false,
     pomodoroSessions: 0,
@@ -599,6 +605,29 @@
     materialLibraryList: document.getElementById("material-library-list"),
 
     codexConfirmModal: document.getElementById("codex-confirm-modal"),
+    draftShelf: document.getElementById("draft-shelf"),
+    draftShelfList: document.getElementById("draft-shelf-list"),
+    fanDrafts: document.getElementById("fan-drafts"),
+    fanDraftCount: document.getElementById("fan-draft-count"),
+    draftNotice: document.getElementById("draft-notice"),
+    draftNoticeText: document.getElementById("draft-notice-text"),
+    btnDraftResume: document.getElementById("btn-draft-resume"),
+    btnDraftDiscard: document.getElementById("btn-draft-discard"),
+    draftBanner: document.getElementById("draft-banner"),
+    draftBannerText: document.getElementById("draft-banner-text"),
+    btnDraftReset: document.getElementById("btn-draft-reset"),
+    draftStatus: document.getElementById("draft-status"),
+    conflictModal: document.getElementById("conflict-modal"),
+    conflictFields: document.getElementById("conflict-fields"),
+    btnOpenBackup: document.getElementById("btn-open-backup"),
+    backupModal: document.getElementById("backup-modal"),
+    btnCloseBackup: document.getElementById("btn-close-backup"),
+    backupFile: document.getElementById("backup-file"),
+    btnPickBackup: document.getElementById("btn-pick-backup"),
+    backupPreview: document.getElementById("backup-preview"),
+    backupStatus: document.getElementById("backup-status"),
+    btnRestoreBackup: document.getElementById("btn-restore-backup"),
+    btnReloadAfterRestore: document.getElementById("btn-reload-after-restore"),
     codexConfirmKicker: document.getElementById("codex-confirm-kicker"),
     codexConfirmTitle: document.getElementById("codex-confirm-title"),
     codexConfirmMessage: document.getElementById("codex-confirm-message"),
@@ -1129,8 +1158,7 @@
         } else {
           state.selectedEditTags.push(tag);
         }
-        state.isDirty = true;
-        saveImportDraftIfPending();
+        scheduleDraft();
         renderEditSubjectSelector();
       });
       el.editSubjectSelector.appendChild(btn);
@@ -1231,16 +1259,7 @@
       }
 
       item.addEventListener("click", async () => {
-        if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-          const ok = await askCodexConfirm({
-            kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
-            title: "Hủy thay đổi để chuyển bài?",
-            message: "Bạn có thay đổi chưa lưu. Bạn muốn hủy thay đổi và mở bài học khác?",
-            confirmLabel: "Chuyển bài",
-            danger: true,
-          });
-          if (!ok) return;
-        }
+        if (!(await leaveEditor("Hủy thay đổi để chuyển bài?", "Chuyển bài"))) return;
         if (state.selectedId !== lesson.id) {
           state.geminiAttachmentIds = [];
           state.geminiFiles = [];
@@ -1570,16 +1589,7 @@
   }
 
   async function openMaterialEntry(entry, action) {
-    if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-      const ok = await askCodexConfirm({
-        kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
-        title: "Hủy thay đổi để mở tài liệu?",
-        message: "Bạn có thay đổi chưa lưu. Bỏ thay đổi và mở tài liệu này?",
-        confirmLabel: "Mở tài liệu",
-        danger: true,
-      });
-      if (!ok) return;
-    }
+    if (!(await leaveEditor("Hủy thay đổi để mở tài liệu?", "Mở tài liệu"))) return;
     state.selectedId = entry.lesson.id;
     state.mode = "read";
     state.isDirty = false;
@@ -2468,7 +2478,11 @@ ${content}${notesPart}`;
       state.lessonQuizActiveLessonId = lesson.id;
       state.lessonQuizCreatedAt = quiz.created_at || "";
       const attempt = quiz.last_attempt;
-      if (attempt && attempt.answers && typeof attempt.answers === "object") {
+      const unfinished = readQuizDraft("lesson", lesson.id, state.lessonQuizCreatedAt, questions);
+      if (unfinished) {
+        state.lessonQuizDraftAnswers = unfinished;
+        state.lessonQuizSubmitted = false;
+      } else if (attempt && attempt.answers && typeof attempt.answers === "object") {
         state.lessonQuizDraftAnswers = { ...attempt.answers };
         state.lessonQuizSubmitted = true;
       } else {
@@ -2549,6 +2563,7 @@ ${content}${notesPart}`;
         graded: submitted,
         onSelect: (index) => {
           state.lessonQuizDraftAnswers[q.id] = index;
+          writeQuizDraft("lesson", lesson.id, state.lessonQuizCreatedAt, state.lessonQuizDraftAnswers);
           updateLessonQuizAnswerProgress(questions);
         },
       });
@@ -2984,15 +2999,16 @@ ${content}${notesPart}`;
         body: JSON.stringify({ answers: state.lessonQuizDraftAnswers || {} }),
       });
       const data = await response.json();
-      if (response.ok && data.lesson) {
-        const idx = state.lessons.findIndex((item) => item.id === lesson.id);
-        if (idx >= 0) state.lessons[idx] = data.lesson;
-        if (state.selectedId === data.lesson.id) {
-          renderFolioBreadcrumb(data.lesson);
-        }
+      if (!response.ok || !data.lesson) throw new Error("Attempt was not stored");
+      forget(quizDraftKey("lesson", lesson.id));
+      const idx = state.lessons.findIndex((item) => item.id === lesson.id);
+      if (idx >= 0) state.lessons[idx] = data.lesson;
+      if (state.selectedId === data.lesson.id) {
+        renderFolioBreadcrumb(data.lesson);
       }
     } catch {
-      // Grading already shown locally
+      // The grade is already on screen; the kept answers let it be submitted again after a reload.
+      showToast("Chưa lưu được điểm. Câu trả lời vẫn được giữ: hãy tải lại trang rồi nộp lại.");
     }
   }
 
@@ -3099,6 +3115,7 @@ ${content}${notesPart}`;
       state.skipNextTransition = false;
       syncNavigationState();
       renderRoyalProgressReport();
+      renderDraftShelf();
       return;
     }
 
@@ -3118,6 +3135,7 @@ ${content}${notesPart}`;
 
     el.readTitle.textContent = lesson.title;
     setTitleScale(el.readTitle, lesson.title);
+    renderDraftNotice(lesson);
     el.readTags.innerHTML = "";
     (lesson.tags || []).forEach((tag) => {
       const badge = document.createElement("span");
@@ -3441,6 +3459,10 @@ ${content}${notesPart}`;
     const showResults = Boolean(result && !showQuiz);
     updateFileStudySteps(showResults ? "results" : showQuiz ? "quiz" : "theory", study, showQuiz);
     el.fileStudyStartWrap.classList.toggle("hidden", showQuiz || showResults);
+    const unfinished = readQuizDraft("file", lesson.id, study.session_id, study.questions || []);
+    el.fileStudyStartButton.textContent = unfinished
+      ? `Làm tiếp (${Object.keys(unfinished).length}/${study.questions.length} câu)`
+      : "Bắt đầu luyện tập";
     el.fileStudyQuiz.classList.toggle("hidden", !showQuiz);
     el.fileStudyResults.classList.toggle("hidden", !showResults);
     el.fileStudyCompletionStatus.textContent = lesson.completed
@@ -3513,7 +3535,7 @@ ${content}${notesPart}`;
 
   function renderFileStudyQuiz(study) {
     if (!state.fileStudyDraftAnswers || state.fileStudyDraftSessionId !== study.session_id) {
-      state.fileStudyDraftAnswers = {};
+      state.fileStudyDraftAnswers = readQuizDraft("file", state.selectedId, study.session_id, study.questions || []) || {};
       state.fileStudyDraftSessionId = study.session_id || "";
     }
     const questions = study.questions || [];
@@ -3547,6 +3569,7 @@ ${content}${notesPart}`;
         graded: false,
         onSelect: (optionIndex) => {
           state.fileStudyDraftAnswers[question.id] = optionIndex;
+          writeQuizDraft("file", state.selectedId, study.session_id, state.fileStudyDraftAnswers);
           updateFileStudyAnswerProgress(questions.length);
         },
       });
@@ -3689,7 +3712,8 @@ ${content}${notesPart}`;
 
   function startFileStudyQuiz() {
     const lesson = getSelectedLesson();
-    state.fileStudyDraftAnswers = {};
+    const study = lesson && lesson.file_study;
+    state.fileStudyDraftAnswers = (study && readQuizDraft("file", lesson.id, study.session_id, study.questions || [])) || {};
     state.fileStudyDraftSessionId = lesson && lesson.file_study
       ? lesson.file_study.session_id
       : "";
@@ -3728,6 +3752,7 @@ ${content}${notesPart}`;
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Không thể chấm bài.");
+      forget(quizDraftKey("file", lesson.id));
       state.fileStudyQuizSessionId = "";
       await loadLessons(lesson.id);
       const graded = getSelectedLesson()?.file_study?.result;
@@ -3821,33 +3846,281 @@ ${content}${notesPart}`;
     await completeLessonAndContinue(lesson, el.fileStudyUnderstoodButton);
   }
 
-  function saveImportDraftIfPending() {
-    if (!state.pendingImportId || state.mode !== "create") return;
+  // Unsaved writing is kept in this browser, so a reload, a closed tab or a crash cannot lose it.
+  // Each page load writes under its own key: two tabs on the same lesson never overwrite each other.
+  const DRAFT_PREFIX = "lm_draft:";
+  const PAGE_ID = Math.random().toString(36).slice(2, 10);
+
+  function newRequestId() {
+    return window.crypto && window.crypto.randomUUID
+      ? window.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${PAGE_ID}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function storedJson(key) {
     try {
-      sessionStorage.setItem(
-        `lm_import_draft_${state.pendingImportId}`,
-        JSON.stringify({
-          title: el.inputTitle.value,
-          tags: [...state.selectedEditTags],
-          gemini_url: el.inputGeminiUrl.value,
-          gemini_anchor: el.inputGeminiAnchor.value,
-          content: el.inputContent.value,
-          notes: el.inputNotes.value,
-        })
-      );
+      return JSON.parse(localStorage.getItem(key));
     } catch {
-      // Ignore storage errors
+      return null;
     }
   }
 
-  function clearPendingImportState(clearDraft = false) {
-    if (clearDraft && state.pendingImportId) {
-      try {
-        sessionStorage.removeItem(`lm_import_draft_${state.pendingImportId}`);
-      } catch {
-        // Ignore
-      }
+  function storeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
     }
+  }
+
+  function forget(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Storage is unavailable, so there is nothing to remove
+    }
+  }
+
+  function allDrafts() {
+    const drafts = [];
+    try {
+      Object.keys(localStorage).filter((key) => key.startsWith(DRAFT_PREFIX)).forEach((key) => {
+        const draft = storedJson(key);
+        if (draft && draft.fields && typeof draft.fields.content === "string" && draft.target) {
+          drafts.push({ ...draft, key });
+        }
+      });
+    } catch {
+      // Storage is unavailable
+    }
+    return drafts.sort((a, b) => String(b.saved_at).localeCompare(String(a.saved_at)));
+  }
+
+  function newestDraft(target) {
+    return allDrafts().find((draft) => draft.target === target) || null;
+  }
+
+  function forgetDrafts(target) {
+    allDrafts().filter((draft) => draft.target === target).forEach((draft) => forget(draft.key));
+  }
+
+  function readEditorForm() {
+    return {
+      title: el.inputTitle.value,
+      tags: [...state.selectedEditTags],
+      gemini_url: el.inputGeminiUrl.value,
+      gemini_anchor: el.inputGeminiAnchor.value,
+      content: el.inputContent.value,
+      notes: el.inputNotes.value,
+    };
+  }
+
+  function fillEditorForm(fields) {
+    el.inputTitle.value = fields.title || "";
+    state.selectedEditTags = (fields.tags || []).filter((t) =>
+      state.tags.some((s) => s.toLowerCase() === String(t).toLowerCase())
+    );
+    el.inputGeminiUrl.value = fields.gemini_url || "";
+    el.inputGeminiAnchor.value = fields.gemini_anchor || "";
+    el.inputContent.value = fields.content || "";
+    el.inputNotes.value = fields.notes || "";
+  }
+
+  function renderDraftStatus(text = "", failed = false) {
+    el.draftStatus.textContent = text;
+    el.draftStatus.classList.toggle("is-failed", failed);
+  }
+
+  function scheduleDraft() {
+    if (!state.editing) return;
+    state.isDirty = true;
+    clearTimeout(state.draftTimer);
+    state.draftTimer = setTimeout(flushDraft, 400);
+  }
+
+  // Returns "kept", "clean" (nothing differs from the saved version) or "failed".
+  function flushDraft() {
+    clearTimeout(state.draftTimer);
+    const editing = state.editing;
+    if (!editing || !state.isDirty) return "clean";
+    const fields = readEditorForm();
+    const snapshot = JSON.stringify(fields);
+    if (snapshot === editing.pristine) {
+      forget(editing.key);
+      if (editing.adopted) forget(editing.adopted);
+      editing.adopted = "";
+      editing.stored = "";
+      renderDraftStatus();
+      return "clean";
+    }
+    if (snapshot === editing.stored) return "kept";
+    const now = new Date();
+    const kept = storeJson(editing.key, {
+      target: editing.target,
+      saved_at: now.toISOString(),
+      fields,
+      base: editing.base,
+      request_id: editing.requestId,
+    });
+    if (!kept) {
+      renderDraftStatus("Trình duyệt hết chỗ nên chưa giữ được bản nháp. Hãy bấm Lưu sớm.", true);
+      return "failed";
+    }
+    if (editing.adopted) forget(editing.adopted);
+    editing.adopted = "";
+    editing.stored = snapshot;
+    renderDraftStatus(`Bản nháp giữ trên máy này lúc ${now.toLocaleTimeString("vi-VN")}`);
+    return "kept";
+  }
+
+  function endEditing({ keepDraft }) {
+    clearTimeout(state.draftTimer);
+    if (!keepDraft && state.editing) {
+      forget(state.editing.key);
+      if (state.editing.adopted) forget(state.editing.adopted);
+    }
+    state.editing = null;
+    state.isDirty = false;
+    clearPendingImportState();
+  }
+
+  function confirmLosingDraft(title, confirmLabel) {
+    return askCodexConfirm({
+      kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
+      title,
+      message: "Trình duyệt không giữ được bản nháp, nên phần vừa viết sẽ mất nếu bạn rời trang này.",
+      confirmLabel,
+      danger: true,
+    });
+  }
+
+  // Moving elsewhere keeps the writing. Only a browser that cannot store it needs a warning first.
+  async function leaveEditor(title, confirmLabel) {
+    if (state.mode !== "edit" && state.mode !== "create") return true;
+    const outcome = flushDraft();
+    if (outcome === "failed") {
+      if (!(await confirmLosingDraft(title, confirmLabel))) return false;
+    } else if (outcome === "kept") {
+      showToast("Đã giữ bản nháp. Mở lại từ Trang bìa để viết tiếp.");
+    }
+    endEditing({ keepDraft: true });
+    return true;
+  }
+
+  function draftLesson(draft) {
+    return draft.target.startsWith("lesson:")
+      ? state.lessons.find((lesson) => lesson.id === draft.target.slice("lesson:".length)) || null
+      : null;
+  }
+
+  function resumeDraft(draft) {
+    const lesson = draftLesson(draft);
+    if (draft.target.startsWith("import:")) {
+      openImportSession(draft.target.slice("import:".length));
+    } else if (lesson) {
+      state.selectedId = lesson.id;
+      renderLessonList();
+      openEditMode(false, { draft });
+    } else {
+      openEditMode(true, { draft });
+    }
+  }
+
+  async function discardDraft(draft) {
+    const ok = await askCodexConfirm({
+      kicker: "CODEX · BẢN NHÁP",
+      title: "Bỏ bản nháp này?",
+      message: draftLesson(draft)
+        ? "Phần chưa lưu sẽ mất. Bài học đã lưu vẫn giữ nguyên."
+        : "Phần chưa lưu sẽ mất và không lấy lại được.",
+      confirmLabel: "Bỏ bản nháp",
+      danger: true,
+    });
+    if (!ok) return;
+    forget(draft.key);
+    renderMainPane();
+  }
+
+  function renderDraftShelf() {
+    const seen = new Set();
+    const drafts = allDrafts().filter((draft) => !seen.has(draft.target) && seen.add(draft.target));
+    el.draftShelf.classList.toggle("hidden", drafts.length === 0);
+    el.fanDrafts.classList.toggle("hidden", drafts.length === 0);
+    el.fanDraftCount.textContent = String(drafts.length);
+    if (!drafts.length && el.fanDrafts.classList.contains("is-current")) {
+      selectFanCommand(el.commandFan.querySelector(".fan-command"));
+    }
+    el.fanDrafts.onclick = () => {
+      if (drafts.length === 1) {
+        resumeDraft(drafts[0]);
+      } else {
+        el.draftShelf.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.draftShelfList.querySelector(".btn")?.focus({ preventScroll: true });
+      }
+    };
+    el.draftShelfList.replaceChildren(...drafts.map((draft) => {
+      const lesson = draftLesson(draft);
+      const kind = lesson
+        ? "Đang sửa bài đã lưu"
+        : draft.target.startsWith("import:") ? "Nhập từ Gemini" : draft.target === "new" ? "Bài mới" : "Bài gốc đã bị xóa";
+      const item = document.createElement("li");
+      item.className = "draft-item";
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = draft.fields.title.trim() || (lesson && lesson.title) || "Bài chưa đặt tên";
+      const meta = document.createElement("small");
+      meta.textContent = `${kind} · giữ lúc ${formatDate(draft.saved_at)}`;
+      copy.append(title, meta);
+      const resume = document.createElement("button");
+      resume.type = "button";
+      resume.className = "btn btn-primary btn-sm";
+      resume.textContent = "Viết tiếp";
+      resume.setAttribute("aria-label", `Viết tiếp bản nháp ${title.textContent}`);
+      resume.addEventListener("click", () => resumeDraft(draft));
+      const discard = document.createElement("button");
+      discard.type = "button";
+      discard.className = "link-btn";
+      discard.textContent = "Bỏ";
+      discard.setAttribute("aria-label", `Bỏ bản nháp ${title.textContent}`);
+      discard.addEventListener("click", () => discardDraft(draft));
+      item.append(copy, resume, discard);
+      return item;
+    }));
+  }
+
+  function renderDraftNotice(lesson) {
+    const draft = newestDraft(`lesson:${lesson.id}`);
+    el.draftNotice.classList.toggle("hidden", !draft);
+    if (!draft) return;
+    el.draftNoticeText.textContent = `Bản nháp chưa lưu, giữ lúc ${formatDate(draft.saved_at)}`;
+    el.btnDraftResume.onclick = () => resumeDraft(draft);
+    el.btnDraftDiscard.onclick = () => discardDraft(draft);
+  }
+
+  // Answers belong to one question set; the stamp stops them from landing in a newer one.
+  function quizDraftKey(kind, lessonId) {
+    return `lm_quiz_draft:${kind}:${lessonId}`;
+  }
+
+  function readQuizDraft(kind, lessonId, stamp, questions) {
+    const draft = storedJson(quizDraftKey(kind, lessonId));
+    if (!draft || !stamp || draft.stamp !== stamp || !draft.answers) return null;
+    const answers = {};
+    questions.forEach((question) => {
+      const chosen = draft.answers[question.id];
+      if (Number.isInteger(chosen) && chosen >= 0 && chosen < (question.options || []).length) {
+        answers[question.id] = chosen;
+      }
+    });
+    return Object.keys(answers).length ? answers : null;
+  }
+
+  function writeQuizDraft(kind, lessonId, stamp, answers) {
+    if (stamp) storeJson(quizDraftKey(kind, lessonId), { stamp, answers });
+  }
+
+  function clearPendingImportState() {
     state.pendingImportId = null;
     state.pendingImportMeta = null;
     if (el.importReviewBanner) el.importReviewBanner.classList.add("hidden");
@@ -3859,20 +4132,28 @@ ${content}${notesPart}`;
       const res = await fetch(`/api/v1/imports/${encodeURIComponent(importId)}`, { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409 && data.lesson_id) {
-        clearPendingImportState(true);
+        forgetDrafts(`import:${importId}`);
+        await leaveEditor("Mở bài đã lưu?", "Mở bài");
+        state.mode = "read";
         showToast("Phiên import này đã được lưu thành bài học.");
         await loadLessons(data.lesson_id);
         return;
       }
       if (!res.ok) {
-        clearPendingImportState(false);
-        showToast(data.error || "Không thể mở phiên import.");
+        const draft = newestDraft(`import:${importId}`);
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, "", "#cover");
         }
-        renderMainPane();
+        if (draft) {
+          openEditMode(true, { draft });
+          showToast("Phiên import đã hết hạn, nhưng bản nháp của bạn vẫn còn.");
+          return;
+        }
+        showToast(data.error || "Không thể mở phiên import.");
+        if (state.mode === "read") renderMainPane();
         return;
       }
+      if (!(await leaveEditor("Mở phần nhập từ Gemini?", "Mở phần nhập"))) return;
       openEditMode(true, { importSession: data });
     } catch (err) {
       console.error(err);
@@ -3881,14 +4162,25 @@ ${content}${notesPart}`;
   }
 
   function openEditMode(isCreate, options = {}) {
+    const importSession = options.importSession || null;
+    const lesson = isCreate ? null : getSelectedLesson();
+    if (!isCreate && !lesson) return;
+    // An import can arrive while something else is being written, so put that away first.
+    flushDraft();
+    endEditing({ keepDraft: true });
     state.mode = isCreate ? "create" : "edit";
-    state.isDirty = false;
-    const importSession = options && options.importSession ? options.importSession : null;
 
-    if (isCreate && importSession) {
+    let target = "new";
+    let base = null;
+    let initial = {
+      tags: state.activeTag !== "ALL" && state.tags.includes(state.activeTag) ? [state.activeTag] : [],
+      gemini_url: state.defaultGeminiUrl || "",
+    };
+    if (importSession) {
+      const conversation = importSession.conversation || {};
+      target = `import:${importSession.import_id}`;
       state.pendingImportId = importSession.import_id;
       state.pendingImportMeta = importSession;
-      state.isDirty = true;
       el.editModeLabel.textContent = "Royal Import Bridge — Chọn môn học rồi kiểm tra & bấm Lưu";
       if (el.importReviewBanner && el.importReviewMeta) {
         const count = Number(importSession.response_count || 1);
@@ -3896,61 +4188,61 @@ ${content}${notesPart}`;
         el.importReviewMeta.textContent = `Nguồn: Gemini (${modeLabel}) · ${count} phản hồi`;
         el.importReviewBanner.classList.remove("hidden");
       }
-
-      let restored = null;
-      try {
-        const rawDraft = sessionStorage.getItem(`lm_import_draft_${importSession.import_id}`);
-        if (rawDraft) restored = JSON.parse(rawDraft);
-      } catch {
-        restored = null;
-      }
-
-      el.inputTitle.value = (restored && typeof restored.title === "string")
-        ? restored.title
-        : (importSession.title || "Bài học từ Gemini");
-      // Manual subject selection only: start empty unless user already picked tags in draft
-      state.selectedEditTags = (restored && Array.isArray(restored.tags))
-        ? restored.tags.filter((t) => state.tags.some((s) => s.toLowerCase() === String(t).toLowerCase()))
-        : [];
-      el.inputGeminiUrl.value = (restored && typeof restored.gemini_url === "string")
-        ? restored.gemini_url
-        : ((importSession.conversation && importSession.conversation.url) || state.defaultGeminiUrl || "");
-      el.inputGeminiAnchor.value = (restored && typeof restored.gemini_anchor === "string")
-        ? restored.gemini_anchor
-        : ((importSession.conversation && (importSession.conversation.prompt_text || importSession.conversation.title)) || "");
-      el.inputContent.value = (restored && typeof restored.content === "string")
-        ? restored.content
-        : (importSession.combined_markdown || "");
-      state.importContentEdited = Boolean(
-        restored && typeof restored.content === "string" && restored.content !== (importSession.combined_markdown || "")
-      );
-      el.inputNotes.value = (restored && typeof restored.notes === "string")
-        ? restored.notes
-        : "";
+      // Manual subject selection only: tags start empty.
+      initial = {
+        title: importSession.title || "Bài học từ Gemini",
+        tags: [],
+        gemini_url: conversation.url || state.defaultGeminiUrl || "",
+        gemini_anchor: conversation.prompt_text || conversation.title || "",
+        content: importSession.combined_markdown || "",
+      };
     } else if (isCreate) {
-      clearPendingImportState(false);
       el.editModeLabel.textContent = "Tạo bài học mới — Chọn môn học rồi nhập nội dung";
-      el.inputTitle.value = "";
-      state.selectedEditTags =
-        state.activeTag !== "ALL" && state.tags.includes(state.activeTag) ? [state.activeTag] : [];
-      el.inputGeminiUrl.value = state.defaultGeminiUrl || "";
-      el.inputGeminiAnchor.value = "";
-      el.inputContent.value = "";
-      el.inputNotes.value = "";
     } else {
-      clearPendingImportState(false);
-      const lesson = getSelectedLesson();
-      if (!lesson) return;
-      el.editModeLabel.textContent = "Đang mở khóa chỉnh sửa — Bấm Lưu để cập nhật hoặc Hủy để khóa lại";
-      el.inputTitle.value = lesson.title || "";
-      state.selectedEditTags = (lesson.tags || []).filter((t) =>
-        state.tags.some((s) => s.toLowerCase() === t.toLowerCase())
+      target = `lesson:${lesson.id}`;
+      base = Object.fromEntries(
+        ["title", "tags", "gemini_url", "gemini_anchor", "content", "notes"].map((field) => [field, lesson[field]])
       );
-      el.inputGeminiUrl.value = lesson.gemini_url || "";
-      el.inputGeminiAnchor.value = lesson.gemini_anchor || "";
-      el.inputContent.value = lesson.content || "";
-      el.inputNotes.value = lesson.notes || "";
+      initial = base;
+      el.editModeLabel.textContent = "Đang mở khóa chỉnh sửa — Bấm Lưu để cập nhật hoặc Hủy để khóa lại";
     }
+
+    fillEditorForm(initial);
+    const pristine = JSON.stringify(readEditorForm());
+    const draft = options.draft || newestDraft(target);
+    state.editing = {
+      target,
+      base,
+      initial,
+      pristine,
+      key: `${DRAFT_PREFIX}${target}:${PAGE_ID}`,
+      adopted: "",
+      stored: "",
+      requestId: newRequestId(),
+    };
+    renderDraftStatus();
+    let restored = false;
+    if (draft) {
+      fillEditorForm(draft.fields);
+      const snapshot = JSON.stringify(readEditorForm());
+      restored = snapshot !== pristine;
+      if (restored) {
+        // The draft remembers the version it started from, so saving still notices newer changes.
+        Object.assign(state.editing, {
+          adopted: draft.key,
+          stored: snapshot,
+          base: isCreate ? null : draft.base || base,
+          requestId: draft.request_id || state.editing.requestId,
+        });
+        state.isDirty = true;
+        el.draftBannerText.textContent = `Đang viết tiếp bản nháp giữ lúc ${formatDate(draft.saved_at)}.`;
+      } else {
+        forget(draft.key);
+      }
+    }
+    el.draftBanner.classList.toggle("hidden", !restored);
+    el.btnDraftReset.textContent = isCreate && !importSession ? "Bỏ và viết bài trống" : "Bỏ và dùng bản gốc";
+    state.importContentEdited = Boolean(importSession) && el.inputContent.value !== (importSession.combined_markdown || "");
 
     renderEditSubjectSelector();
     setMobileSidebar(false);
@@ -3959,6 +4251,21 @@ ${content}${notesPart}`;
       syncNavigationState();
     }
     el.inputTitle.focus();
+  }
+
+  async function resetEditorDraft() {
+    const ok = await askCodexConfirm({
+      kicker: "CODEX · BẢN NHÁP",
+      title: "Bỏ bản nháp này?",
+      message: "Phần chưa lưu sẽ mất và không lấy lại được.",
+      confirmLabel: "Bỏ bản nháp",
+      danger: true,
+    });
+    if (!ok || !state.editing) return;
+    const importSession = state.pendingImportMeta;
+    const isCreate = state.mode === "create";
+    endEditing({ keepDraft: false });
+    openEditMode(isCreate, importSession ? { importSession } : {});
   }
 
   let lastQuoteIndex = -1;
@@ -4157,17 +4464,79 @@ ${content}${notesPart}`;
     }
   }
 
+  const EDIT_FIELD_LABELS = {
+    title: "Tiêu đề",
+    tags: "Môn học",
+    gemini_url: "Link Gemini",
+    gemini_anchor: "Mốc tra cứu",
+    content: "Nội dung bài học",
+    notes: "Ghi chú",
+  };
+
+  function askConflict(fields, mine, saved) {
+    const asText = (value) => (Array.isArray(value) ? value.join(", ") : String(value || "").replace(/\r\n/g, "\n"));
+    const column = (label, text, other) => {
+      const box = document.createElement("div");
+      const heading = document.createElement("h5");
+      heading.textContent = label;
+      const body = document.createElement("pre");
+      body.tabIndex = 0;
+      body.setAttribute("aria-label", label);
+      const known = new Set(other.split("\n"));
+      text.split("\n").forEach((line, index) => {
+        if (index) body.append("\n");
+        if (known.has(line)) {
+          body.append(line);
+        } else {
+          const mark = document.createElement("mark");
+          mark.textContent = line || " ";
+          body.append(mark);
+        }
+      });
+      if (!text) body.textContent = "(để trống)";
+      box.append(heading, body);
+      return box;
+    };
+    el.conflictFields.replaceChildren(...fields.map((field) => {
+      const section = document.createElement("section");
+      section.className = "conflict-field";
+      const heading = document.createElement("h4");
+      heading.textContent = EDIT_FIELD_LABELS[field] || field;
+      const pair = document.createElement("div");
+      pair.className = "conflict-pair";
+      const [ours, theirs] = [asText(mine[field]), asText(saved[field])];
+      pair.append(column("Bản của bạn", ours, theirs), column("Bản đang lưu", theirs, ours));
+      section.append(heading, pair);
+      return section;
+    }));
+    el.conflictModal.classList.remove("hidden");
+    el.conflictFields.querySelectorAll("pre").forEach((body) => {
+      const mark = body.querySelector("mark");
+      if (mark) body.scrollTop = Math.max(0, mark.offsetTop - body.offsetTop - 24);
+    });
+    return new Promise((resolve) => {
+      state.conflictResolver = resolve;
+    });
+  }
+
+  function closeConflict(choice = "") {
+    el.conflictModal.classList.add("hidden");
+    const resolve = state.conflictResolver;
+    state.conflictResolver = null;
+    if (resolve) resolve(choice);
+  }
+
   async function saveLesson(event) {
     event.preventDefault();
-    if (el.btnSave.disabled) return;
-    const payload = {
+    if (el.btnSave.disabled || !state.editing) return;
+    const editing = state.editing;
+    const readPayload = () => ({
+      ...readEditorForm(),
       title: el.inputTitle.value.trim(),
-      tags: [...state.selectedEditTags],
       gemini_url: el.inputGeminiUrl.value.trim(),
       gemini_anchor: el.inputGeminiAnchor.value.trim(),
-      content: el.inputContent.value,
-      notes: el.inputNotes.value,
-    };
+    });
+    let payload = readPayload();
 
     if (!payload.title) {
       showToast("Vui lòng nhập tiêu đề bài học.");
@@ -4180,9 +4549,11 @@ ${content}${notesPart}`;
       return;
     }
 
-    const isCreate = state.mode === "create";
-    if (isCreate && state.pendingImportId) {
-      payload.import_id = state.pendingImportId;
+    let isCreate = state.mode === "create";
+    let requestId = editing.requestId;
+    const importId = isCreate ? state.pendingImportId : null;
+    if (importId) {
+      payload.import_id = importId;
       const fullImported = state.pendingImportMeta && state.pendingImportMeta.combined_markdown;
       if (
         !state.importContentEdited &&
@@ -4193,27 +4564,57 @@ ${content}${notesPart}`;
         payload.content = fullImported;
       }
     }
-    const url = isCreate ? "/api/lessons" : `/api/lessons/${encodeURIComponent(state.selectedId)}`;
-    const method = isCreate ? "POST" : "PUT";
 
     // A second submit while the first is in flight would create the lesson twice.
     el.btnSave.disabled = true;
+    flushDraft();
     try {
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Không thể lưu bài học.");
-        return;
+      let data = null;
+      while (!data) {
+        const res = await fetch(isCreate ? "/api/lessons" : `/api/lessons/${encodeURIComponent(editing.target.slice("lesson:".length))}`, {
+          method: isCreate ? "POST" : "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(isCreate ? { ...payload, client_request_id: requestId } : { ...payload, base: editing.base }),
+        });
+        const body = await res.json();
+        let choice = "";
+        if (res.ok) {
+          data = body;
+        } else if (res.status === 409 && body.conflict_fields) {
+          choice = await askConflict(body.conflict_fields, payload, body.lesson);
+          if (!choice) return;
+        } else if (res.status === 404 && !isCreate) {
+          const ok = await askCodexConfirm({
+            kicker: "CODEX · BÀI ĐÃ BỊ XÓA",
+            title: "Lưu thành bài mới?",
+            message: "Bài này đã bị xóa ở nơi khác. Nội dung bạn đang viết vẫn còn và có thể lưu thành một bài mới.",
+            confirmLabel: "Lưu thành bài mới",
+          });
+          if (!ok) return;
+          isCreate = true;
+        } else {
+          showToast(body.error || "Không thể lưu bài học.");
+          return;
+        }
+        if (choice === "copy") {
+          isCreate = true;
+          requestId = editing.copyRequestId = editing.copyRequestId || newRequestId();
+          payload = { ...payload, title: `${payload.title} (bản của tôi)` };
+        } else if (choice) {
+          const saved = Object.fromEntries(body.conflict_fields.map((field) => [field, body.lesson[field]]));
+          // From here on the other version is known, so it is no longer a surprise to the server.
+          editing.base = { ...editing.base, ...saved };
+          if (choice === "theirs") {
+            fillEditorForm({ ...readEditorForm(), ...saved });
+            renderEditSubjectSelector();
+            payload = readPayload();
+          }
+        }
       }
 
-      const completedImportId = isCreate ? state.pendingImportId : null;
-      if (completedImportId) {
+      if (importId) {
         try {
-          await fetch(`/api/v1/imports/${encodeURIComponent(completedImportId)}/complete`, {
+          await fetch(`/api/v1/imports/${encodeURIComponent(importId)}/complete`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ lesson_id: data.id }),
@@ -4221,15 +4622,21 @@ ${content}${notesPart}`;
         } catch {
           // Non-fatal: lesson is already saved
         }
-        clearPendingImportState(true);
       }
+      endEditing({ keepDraft: false });
       state.mode = "read";
-      state.isDirty = false;
       await loadLessons(data.id);
-      showToast(isCreate ? "Đã tạo bài học mới!" : "Đã lưu thay đổi & khóa lại chế độ Chỉ Đọc.");
+      const kept = (data.kept_fields || []).map((field) => (EDIT_FIELD_LABELS[field] || field).toLowerCase());
+      showToast(
+        isCreate
+          ? "Đã tạo bài học mới!"
+          : kept.length
+            ? `Đã lưu và gộp với thay đổi ở nơi khác: ${kept.join(", ")}.`
+            : "Đã lưu thay đổi & khóa lại chế độ Chỉ Đọc."
+      );
     } catch (err) {
       console.error(err);
-      showToast("Lỗi kết nối khi lưu bài học.");
+      showToast("Lỗi kết nối khi lưu bài học. Phần đang viết vẫn còn, hãy thử lại.");
     } finally {
       el.btnSave.disabled = false;
     }
@@ -4289,6 +4696,8 @@ ${content}${notesPart}`;
       const response = await fetch("/api/file-lessons", { method: "POST", body: formData });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Không thể tạo bài học từ file.");
+      flushDraft();
+      endEditing({ keepDraft: true });
       state.selectedId = data.id;
       state.mode = "read";
       await loadLessons(data.id);
@@ -4428,6 +4837,8 @@ ${content}${notesPart}`;
           method: "DELETE",
         });
         if (!res.ok) throw new Error("Delete failed");
+        forgetDrafts(`lesson:${lesson.id}`);
+        ["lesson", "file"].forEach((kind) => forget(quizDraftKey(kind, lesson.id)));
         closeDeleteModal();
         state.selectedId = null;
         state.mode = "read";
@@ -4472,6 +4883,7 @@ ${content}${notesPart}`;
       if (state.mode === "edit" || state.mode === "create") {
         if (!state.selectedEditTags.some((t) => t.toLowerCase() === name.toLowerCase())) {
           state.selectedEditTags.push(name);
+          scheduleDraft();
         }
         renderEditSubjectSelector();
       }
@@ -4829,45 +5241,93 @@ ${content}${notesPart}`;
     el.focusTimerBox.classList.toggle("running", state.timerRunning);
   }
 
-  function toggleTimer() {
-    if (state.timerRunning) {
-      clearInterval(state.timerInterval);
-      state.timerRunning = false;
+  // The clock follows the wall clock, not a tick count: browsers slow ticks in background tabs,
+  // and a stored end time lets a running session survive a reload.
+  const TIMER_RUN_KEY = "lm_timer_run";
+  const TIMER_GRACE_MS = 5 * 60 * 1000;
+
+  function storeTimerRun() {
+    storeJson(TIMER_RUN_KEY, {
+      id: state.timerRunId,
+      running: state.timerRunning,
+      ends_at: state.timerEndsAt,
+      seconds: state.timerSeconds,
+    });
+  }
+
+  function tickTimer() {
+    const left = Math.max(0, Math.ceil((state.timerEndsAt - Date.now()) / 1000));
+    if (left === state.timerSeconds) return;
+    state.timerSeconds = left;
+    if (left > 0) {
       renderTimer();
       return;
     }
-    state.timerRunning = true;
-    renderTimer();
-    state.timerInterval = setInterval(() => {
-      if (state.timerSeconds > 0) {
-        state.timerSeconds -= 1;
-        renderTimer();
-      } else {
-        clearInterval(state.timerInterval);
-        state.timerRunning = false;
-        state.timerSeconds = state.timerMinutes * 60;
-        renderTimer();
-        fetch("/api/stats/pomodoro", { method: "POST" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data) => {
-            if (data && typeof data.pomodoro_sessions === "number") {
-              state.pomodoroSessions = data.pomodoro_sessions;
-              if (!getSelectedLesson()) {
-                renderRoyalProgressReport();
-              }
-            }
-          })
-          .catch(() => {});
-        showToast(`Hoàn thành phiên tập trung ${state.timerMinutes} phút (+25 EXP)!`);
-      }
-    }, 1000);
+    // Every open tab shows the same session, so only the first one to get here counts it.
+    const stored = storedJson(TIMER_RUN_KEY);
+    const counts = Boolean(stored) && stored.id === state.timerRunId;
+    resetTimer();
+    if (counts) completeTimer();
   }
 
-  function resetTimer() {
+  function completeTimer() {
+    fetch("/api/stats/pomodoro", { method: "POST" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && typeof data.pomodoro_sessions === "number") {
+          state.pomodoroSessions = data.pomodoro_sessions;
+          if (!getSelectedLesson()) {
+            renderRoyalProgressReport();
+          }
+        }
+      })
+      .catch(() => {});
+    showToast(`Hoàn thành phiên tập trung ${state.timerMinutes} phút (+25 EXP)!`);
+  }
+
+  function runTimer(running) {
     clearInterval(state.timerInterval);
-    state.timerRunning = false;
-    state.timerSeconds = state.timerMinutes * 60;
+    state.timerRunning = running;
+    if (running) state.timerInterval = setInterval(tickTimer, 250);
     renderTimer();
+  }
+
+  function toggleTimer() {
+    if (state.timerRunning) {
+      state.timerSeconds = Math.max(1, Math.ceil((state.timerEndsAt - Date.now()) / 1000));
+    } else {
+      state.timerRunId = state.timerRunId || newRequestId();
+      state.timerEndsAt = Date.now() + state.timerSeconds * 1000;
+    }
+    runTimer(!state.timerRunning);
+    storeTimerRun();
+  }
+
+  function resetTimer({ store = true } = {}) {
+    state.timerSeconds = state.timerMinutes * 60;
+    state.timerRunId = "";
+    state.timerEndsAt = 0;
+    if (store) forget(TIMER_RUN_KEY);
+    runTimer(false);
+  }
+
+  // Picks up the session of a previous page load, or the one another tab just changed.
+  function resumeTimerRun() {
+    const run = storedJson(TIMER_RUN_KEY);
+    if (!run || !run.id || !(run.seconds > 0)) {
+      resetTimer({ store: false });
+      return;
+    }
+    state.timerRunId = run.id;
+    state.timerEndsAt = Number(run.ends_at) || 0;
+    state.timerSeconds = run.seconds;
+    if (run.running && Date.now() - state.timerEndsAt > TIMER_GRACE_MS) {
+      resetTimer();
+      showToast("Phiên tập trung trước hết giờ khi Codex đang đóng nên không được tính.");
+      return;
+    }
+    runTimer(Boolean(run.running));
+    if (run.running) tickTimer();
   }
 
   function openTimerModal() {
@@ -4943,10 +5403,121 @@ ${content}${notesPart}`;
     applyTheme(savedTheme);
     applyFontSize(savedFont);
     renderNotesVisibility();
-    renderTimer();
+    resumeTimerRun();
     updateTopbarClock();
     if (!state.clockInterval) {
       state.clockInterval = setInterval(updateTopbarClock, 1000);
+    }
+  }
+
+  function openBackupModal() {
+    state.backupFile = null;
+    el.backupFile.value = "";
+    el.backupPreview.classList.add("hidden");
+    el.btnRestoreBackup.classList.add("hidden");
+    el.btnReloadAfterRestore.classList.add("hidden");
+    setBackupStatus("");
+    el.backupModal.classList.remove("hidden");
+  }
+
+  function closeBackupModal() {
+    el.backupModal.classList.add("hidden");
+  }
+
+  function setBackupStatus(text, failed = false) {
+    el.backupStatus.textContent = text;
+    el.backupStatus.classList.toggle("is-failed", failed);
+  }
+
+  async function sendBackup(action) {
+    const form = new FormData();
+    form.append("file", state.backupFile);
+    let response;
+    try {
+      response = await fetch(`/api/backup/${action}`, { method: "POST", headers: { "X-Codex-Action": "backup" }, body: form });
+    } catch {
+      throw new Error("Không gửi được gói. Kiểm tra Codex Regia còn chạy và tệp chưa bị đổi, rồi chọn lại.");
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Máy chủ không nhận gói này (HTTP ${response.status}).`);
+    return data;
+  }
+
+  function renderBackupPreview(summary) {
+    const rows = [
+      ["Tạo lúc", formatDate(summary.created_at) || "Không rõ"],
+      ["Bài học", `${summary.lessons} (hiện có ${summary.current.lessons})`],
+      ["Tệp đính kèm", `${summary.attachments} (hiện có ${summary.current.attachments})`],
+    ];
+    if (summary.kind === "full") {
+      rows.push(["Phiên Học từ file", summary.file_study_sessions], ["Ảnh đã nhập", summary.images]);
+    }
+    const list = document.createElement("dl");
+    rows.forEach(([label, value]) => {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const detail = document.createElement("dd");
+      detail.textContent = String(value);
+      list.append(term, detail);
+    });
+    const titles = document.createElement("p");
+    const more = summary.lessons - summary.titles.length;
+    titles.textContent = summary.titles.length
+      ? `Gồm: ${summary.titles.join("; ")}${more > 0 ? ` và ${more} bài khác` : ""}.`
+      : "Gói này không có bài học nào.";
+    const notes = [];
+    if (summary.kind === "lessons") {
+      notes.push("Đây là bản xuất JSON: chỉ thay danh sách bài học, tệp đính kèm trên máy được giữ nguyên.");
+    }
+    if (summary.missing_attachments) {
+      notes.push(`${summary.missing_attachments} tệp đính kèm không có trong gói nên sẽ không mở được.`);
+    }
+    el.backupPreview.replaceChildren(list, titles, ...notes.map((text) => {
+      const note = document.createElement("p");
+      note.className = "backup-note";
+      note.textContent = text;
+      return note;
+    }));
+    el.backupPreview.classList.remove("hidden");
+  }
+
+  async function inspectBackup(file) {
+    state.backupFile = file;
+    el.backupPreview.classList.add("hidden");
+    el.btnRestoreBackup.classList.add("hidden");
+    setBackupStatus("Đang đọc gói...");
+    try {
+      const summary = await sendBackup("inspect");
+      if (state.backupFile !== file) return;
+      renderBackupPreview(summary);
+      el.btnRestoreBackup.classList.remove("hidden");
+      setBackupStatus("Chưa có gì thay đổi. Xem lại rồi bấm Khôi phục.");
+    } catch (error) {
+      setBackupStatus(error.message, true);
+    }
+  }
+
+  async function restoreBackup() {
+    const ok = await askCodexConfirm({
+      kicker: "CODEX · KHÔI PHỤC",
+      title: "Thay dữ liệu hiện tại?",
+      message: `Bài học hiện có sẽ được thay bằng nội dung của “${state.backupFile.name}”. Codex tự cất một bản của dữ liệu hiện tại trước khi thay.`,
+      confirmLabel: "Khôi phục",
+      danger: true,
+    });
+    if (!ok) return;
+    el.btnRestoreBackup.disabled = true;
+    setBackupStatus("Đang khôi phục, đừng đóng Codex...");
+    try {
+      const result = await sendBackup("restore");
+      el.btnRestoreBackup.classList.add("hidden");
+      el.btnReloadAfterRestore.classList.remove("hidden");
+      setBackupStatus(`Đã khôi phục ${result.lessons} bài học. Dữ liệu trước đó nằm ở data/backups/${result.safety_copy}.`);
+      el.btnReloadAfterRestore.focus();
+    } catch (error) {
+      setBackupStatus(error.message, true);
+    } finally {
+      el.btnRestoreBackup.disabled = false;
     }
   }
 
@@ -5141,16 +5712,7 @@ ${content}${notesPart}`;
     });
 
     const goToCodexCover = async () => {
-      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        const ok = await askCodexConfirm({
-          kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
-          title: "Quay về Trang Bìa?",
-          message: "Bạn có thay đổi chưa lưu. Quay về trang chào mừng và bỏ thay đổi này?",
-          confirmLabel: "Về Trang Bìa",
-          danger: true,
-        });
-        if (!ok) return;
-      }
+      if (!(await leaveEditor("Quay về Trang Bìa?", "Về Trang Bìa"))) return;
       state.selectedId = null;
       state.mode = "read";
       state.isDirty = false;
@@ -5185,64 +5747,76 @@ ${content}${notesPart}`;
     });
 
     el.btnNewLesson.addEventListener("click", async () => {
-      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        const ok = await askCodexConfirm({
-          kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
-          title: "Tạo bài học mới?",
-          message: "Bạn có thay đổi chưa lưu. Bỏ thay đổi hiện tại để tạo bài học mới?",
-          confirmLabel: "Tiếp tục",
-          danger: true,
-        });
-        if (!ok) return;
-      }
+      if (!(await leaveEditor("Tạo bài học mới?", "Tiếp tục"))) return;
       openEditMode(true);
     });
-    el.btnNewFileLesson.addEventListener("click", async () => {
-      if ((state.mode === "edit" || state.mode === "create") && state.isDirty) {
-        const ok = await askCodexConfirm({
-          kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
-          title: "Học từ file mới?",
-          message: "Bạn có thay đổi chưa lưu. Bỏ thay đổi hiện tại và chọn file?",
-          confirmLabel: "Tiếp tục",
-          danger: true,
-        });
-        if (!ok) return;
-      }
-      el.fileLessonInput.click();
-    });
-    el.fileLessonInput.addEventListener("change", (event) => {
+    el.btnNewFileLesson.addEventListener("click", () => el.fileLessonInput.click());
+    el.fileLessonInput.addEventListener("change", async (event) => {
       const file = event.target.files && event.target.files[0];
-      if (file) createFileLesson(file, { generateQuestions: true });
       event.target.value = "";
+      // The editor stays open until a file is really chosen and stored.
+      if (!file) return;
+      if (flushDraft() === "failed" && !(await confirmLosingDraft("Học từ file mới?", "Tiếp tục"))) return;
+      createFileLesson(file, { generateQuestions: true });
     });
 
     el.btnEdit.addEventListener("click", () => openEditMode(false));
 
     el.btnCancel.addEventListener("click", async () => {
-      if (state.isDirty) {
+      if (flushDraft() !== "clean") {
         const ok = await askCodexConfirm({
           kicker: "CODEX · CHƯA LƯU THAY ĐỔI",
           title: "Hủy bỏ các thay đổi?",
-          message: "Các nội dung bạn vừa chỉnh sửa sẽ không được lưu và trang sẽ khóa lại chế độ Chỉ Đọc.",
+          message: "Phần bạn vừa viết và bản nháp của nó sẽ bị bỏ. Trang khóa lại ở chế độ Chỉ Đọc.",
           confirmLabel: "Hủy thay đổi",
           danger: true,
         });
         if (!ok) return;
       }
-      clearPendingImportState(false);
+      endEditing({ keepDraft: false });
       state.mode = "read";
-      state.isDirty = false;
       renderMainPane();
     });
 
     [el.inputTitle, el.inputGeminiUrl, el.inputGeminiAnchor, el.inputContent, el.inputNotes].forEach((input) => {
       input.addEventListener("input", () => {
-        state.isDirty = true;
         if (input === el.inputContent) {
           state.importContentEdited = true;
         }
-        saveImportDraftIfPending();
+        scheduleDraft();
       });
+    });
+    el.btnDraftReset.addEventListener("click", resetEditorDraft);
+    window.addEventListener("pagehide", flushDraft);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushDraft();
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === TIMER_RUN_KEY) {
+        resumeTimerRun();
+      } else if (event.key && event.key.startsWith(DRAFT_PREFIX) && state.mode === "read") {
+        const lesson = getSelectedLesson();
+        if (lesson) renderDraftNotice(lesson);
+        else renderDraftShelf();
+      }
+    });
+
+    el.conflictModal.querySelectorAll("[data-conflict-choice]").forEach((button) => {
+      button.addEventListener("click", () => closeConflict(button.dataset.conflictChoice));
+    });
+
+    el.btnOpenBackup.addEventListener("click", openBackupModal);
+    el.btnCloseBackup.addEventListener("click", closeBackupModal);
+    el.btnPickBackup.addEventListener("click", () => el.backupFile.click());
+    el.backupFile.addEventListener("change", () => {
+      const file = el.backupFile.files && el.backupFile.files[0];
+      if (file) inspectBackup(file);
+      el.backupFile.value = "";
+    });
+    el.btnRestoreBackup.addEventListener("click", restoreBackup);
+    el.btnReloadAfterRestore.addEventListener("click", () => {
+      window.history.replaceState(null, "", "#cover");
+      window.location.reload();
     });
 
     el.btnUseDefaultGeminiUrl.addEventListener("click", () => {
@@ -5251,7 +5825,7 @@ ${content}${notesPart}`;
         return;
       }
       el.inputGeminiUrl.value = state.defaultGeminiUrl;
-      state.isDirty = true;
+      scheduleDraft();
       showToast("Đã điền Link Gemini mặc định!");
     });
 
@@ -5640,6 +6214,8 @@ ${content}${notesPart}`;
         closeQuestionSetModal();
         closeLessonQuizModal();
         closeMaterialLibrary();
+        closeBackupModal();
+        closeConflict();
         closeCodexConfirm(false);
       }
     });

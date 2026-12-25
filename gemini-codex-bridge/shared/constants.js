@@ -10,6 +10,7 @@
       COLLECTION: "codex_collection_items",
       COLLECTION_TITLE: "codex_collection_title",
       LAST_IMPORT: "codex_last_import",
+      PENDING_IMPORT: "codex_pending_import",
     },
     REQUEST_TIMEOUT_MS: 12000,
     STREAM_STABILITY_MS: 800,

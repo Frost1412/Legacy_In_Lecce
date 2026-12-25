@@ -95,11 +95,11 @@
           <span id="api-status-dot" class="status-dot offline" title="Chưa cấu hình API Key"></span>
         </button>
 
-        <!-- Export Backup -->
-        <a id="btn-export-backup" class="tool-btn" href="/api/export" title="Tải về bản sao lưu study_notes.json">
+        <!-- Backup and restore -->
+        <button id="btn-open-backup" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Tải gói sao lưu trọn bộ hoặc khôi phục từ gói đã có">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Sao lưu</span>
-        </a>
+          <span>Sao lưu &amp; khôi phục</span>
+        </button>
       </div>
     </div>
   </header>
@@ -194,6 +194,7 @@
               <button class="fan-command" type="button" data-proxy="btn-new-file-lesson" data-hint="Chọn PDF, Office, ảnh hoặc văn bản để ôn lý thuyết và làm bài.">Học từ file</button>
               <button class="fan-command" type="button" data-proxy="btn-open-material-library" data-hint="Tìm lại mọi tệp đã tải lên, lọc theo lĩnh vực và thời gian.">Kho tài liệu <span id="fan-library-count" class="fan-count">0</span></button>
               <button id="fan-review" class="fan-command" type="button" data-proxy="btn-home-review" data-hint="Mở Sổ học và lọc các bài chưa đánh dấu đã ôn.">Ôn bài còn lại <span id="fan-todo-count" class="fan-count">0</span></button>
+              <button id="fan-drafts" class="fan-command hidden" type="button" data-hint="Mở lại phần bạn viết dở, vẫn được giữ trên máy này.">Viết tiếp bản nháp <span id="fan-draft-count" class="fan-count">0</span></button>
             </nav>
           </div>
           <p id="command-hint" class="command-hint" aria-hidden="true">
@@ -201,6 +202,11 @@
             <span class="command-hint-keys"><kbd>↑</kbd><kbd>↓</kbd> Chọn <kbd>Enter</kbd> Mở</span>
           </p>
         </header>
+
+        <section id="draft-shelf" class="draft-shelf hidden" aria-labelledby="draft-shelf-title">
+          <h2 id="draft-shelf-title">Bản nháp dở dang</h2>
+          <ul id="draft-shelf-list" class="draft-shelf-list"></ul>
+        </section>
 
         <div class="palazzo-grid">
           <div class="home-study-ledger" aria-label="Tổng quan việc học">
@@ -484,6 +490,12 @@
             </div>
           </div>
         </header>
+
+        <div id="draft-notice" class="draft-notice hidden" role="status">
+          <span id="draft-notice-text"></span>
+          <button id="btn-draft-resume" class="btn btn-primary btn-sm" type="button">Viết tiếp</button>
+          <button id="btn-draft-discard" class="link-btn" type="button">Bỏ bản nháp</button>
+        </div>
 
         <nav id="lesson-reading-progress" class="lesson-reading-progress hidden" aria-label="Tiến độ đọc bài học">
           <div class="lesson-reading-progress-heading">
@@ -778,6 +790,11 @@
           </p>
         </div>
 
+        <div id="draft-banner" class="draft-notice hidden" role="status">
+          <span id="draft-banner-text"></span>
+          <button id="btn-draft-reset" class="link-btn" type="button">Bỏ và dùng bản gốc</button>
+        </div>
+
         <form id="lesson-form" class="lesson-form">
           <div class="form-group">
             <label for="input-title">Tiêu đề bài học <span class="required">*</span></label>
@@ -841,6 +858,7 @@
           </div>
 
           <div class="form-actions">
+            <span id="draft-status" class="draft-status"></span>
             <button id="btn-cancel" class="btn btn-secondary" type="button">Hủy (Cancel)</button>
             <button id="btn-save" class="btn btn-primary" type="submit">Lưu bài học (Ctrl+S)</button>
           </div>
@@ -1129,6 +1147,50 @@
         <button id="btn-cancel-lesson-quiz" class="btn btn-secondary" type="button">Hủy</button>
         <button id="btn-confirm-lesson-quiz" class="btn btn-secondary btn-sm" type="button" title="Tùy chọn: Gọi API trực tiếp nếu bạn muốn chờ tự động">Hoặc tạo qua API</button>
         <button id="btn-import-lesson-quiz" class="btn btn-primary" type="button">✦ Tạo đề từ nội dung đã dán</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="conflict-modal" data-room="vermilion" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-description">
+    <section class="modal-card modal-card-wide conflict-card">
+      <span class="lesson-update-prompt-kicker">Hai bản cùng một bài</span>
+      <h3 id="conflict-title">Bài vừa được sửa ở nơi khác</h3>
+      <p id="conflict-description" class="modal-subtitle">Phần dưới đây có hai bản khác nhau. Các phần còn lại sẽ được gộp tự động. Chưa có gì bị ghi đè.</p>
+      <div id="conflict-fields" class="conflict-fields"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-conflict-choice="">Quay lại sửa</button>
+        <button class="btn btn-secondary" type="button" data-conflict-choice="theirs">Dùng bản đang lưu</button>
+        <button class="btn btn-secondary" type="button" data-conflict-choice="copy">Giữ cả hai thành hai bài</button>
+        <button class="btn btn-primary" type="button" data-conflict-choice="mine">Dùng bản của tôi</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="backup-modal" data-room="ochre" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="backup-title">
+    <section class="modal-card backup-card">
+      <h3 id="backup-title">Sao lưu &amp; khôi phục</h3>
+      <div class="backup-blocks">
+      <div class="backup-block">
+        <h4>Cất giữ</h4>
+        <p>Gói trọn bộ gồm bài học, ghi chú, tệp đính kèm, ảnh đã nhập, phiên Học từ file và ảnh bìa. Khóa Gemini và mã ghép nối không nằm trong gói.</p>
+        <div class="backup-actions">
+          <a id="btn-download-backup" class="btn btn-primary" href="/api/backup" download>Tải gói trọn bộ (.zip)</a>
+          <a id="btn-export-backup" class="btn btn-secondary" href="/api/export" download>Chỉ bài học (.json)</a>
+        </div>
+      </div>
+      <div class="backup-block">
+        <h4>Mang trở lại</h4>
+        <p>Chọn gói .zip hoặc bản .json để xem trước. Dữ liệu chỉ thay đổi khi bạn xác nhận khôi phục.</p>
+        <input id="backup-file" class="hidden" type="file" accept=".zip,.json,application/zip,application/json" aria-label="Gói sao lưu" />
+        <button id="btn-pick-backup" class="btn btn-secondary" type="button">Chọn gói để xem trước</button>
+        <div id="backup-preview" class="backup-preview hidden"></div>
+        <p id="backup-status" class="backup-status" role="status"></p>
+      </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-close-backup" class="btn btn-secondary" type="button">Đóng</button>
+        <button id="btn-restore-backup" class="btn btn-danger-outline hidden" type="button">Khôi phục từ gói này</button>
+        <button id="btn-reload-after-restore" class="btn btn-primary hidden" type="button">Mở thư phòng đã khôi phục</button>
       </div>
     </section>
   </div>

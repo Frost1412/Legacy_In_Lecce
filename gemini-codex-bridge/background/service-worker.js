@@ -11,6 +11,12 @@ import {
   removeFromCollection,
   reorderCollection,
 } from "../collection/collection-manager.js";
+import {
+  clearPendingImport,
+  getPendingImport,
+  savePendingImport,
+  syncPendingImport,
+} from "../collection/pending-import.js";
 
 const { MESSAGES, CONSTANTS, VALIDATORS, UTILS } = globalThis.CodexBridge;
 
@@ -26,6 +32,34 @@ function broadcastCollectionUpdated(state) {
     type: MESSAGES.COLLECTION_UPDATED,
     payload: state,
   }).catch(() => {});
+}
+
+async function refreshPendingImport() {
+  const { pending, collection } = await syncPendingImport();
+  if (collection) {
+    await updateActionBadge();
+    broadcastCollectionUpdated(collection);
+  }
+  return pending;
+}
+
+/** Remember the session before opening its tab, so a tab that fails to open can be opened again. */
+async function openReview(session, { mode, title, responseIds }) {
+  await savePendingImport({
+    import_id: session.import_id,
+    import_url: session.import_url,
+    endpoint: session.endpoint,
+    status: "pending",
+    mode,
+    title,
+    response_ids: responseIds,
+    created_at: session.created_at,
+  });
+  try {
+    await openCodexImportTab(session.import_url, session.endpoint);
+  } catch {
+    throw new Error("Đã gửi sang CODEX nhưng chưa mở được tab duyệt. Bấm “Mở lại” trong popup của tiện ích.");
+  }
 }
 
 function buildApiPayload({ mode, title, items, conversation }) {
@@ -51,6 +85,13 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.runtime.onStartup.addListener(() => {
   updateActionBadge();
+});
+
+// Saving the lesson changes the address of the Codex tab, which is the moment to check on the review.
+chrome.tabs.onUpdated.addListener(async (_tabId, changeInfo) => {
+  if (!changeInfo.url) return;
+  const pending = await getPendingImport();
+  if (pending && new URL(changeInfo.url).origin === new URL(pending.import_url).origin) await refreshPendingImport();
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -106,8 +147,28 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             created_at: session.created_at,
           },
         });
-        await openCodexImportTab(session.import_url, session.endpoint);
+        await openReview(session, { mode: "single", title: apiPayload.title, responseIds: [] });
         sendResponse({ ok: true, session });
+        return;
+      }
+
+      case MESSAGES.PENDING_GET: {
+        sendResponse({ ok: true, pending: await refreshPendingImport() });
+        return;
+      }
+
+      case MESSAGES.PENDING_REOPEN: {
+        const pending = await refreshPendingImport();
+        if (pending && pending.status !== "completed" && pending.status !== "missing") {
+          await openCodexImportTab(pending.import_url, pending.endpoint);
+        }
+        sendResponse({ ok: true, pending });
+        return;
+      }
+
+      case MESSAGES.PENDING_DISMISS: {
+        await clearPendingImport();
+        sendResponse({ ok: true, pending: null });
         return;
       }
 
@@ -169,10 +230,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         });
         const idemKey = message.idempotencyKey || UTILS.createIdempotencyKey("coll");
         const session = await createImportSession(apiPayload, idemKey);
-        await clearCollection();
-        await updateActionBadge();
-        broadcastCollectionUpdated({ items: [], title: "" });
-        await openCodexImportTab(session.import_url, session.endpoint);
+        await openReview(session, {
+          mode: "collection",
+          title: apiPayload.title,
+          responseIds: items.map((item) => item.response_id),
+        });
         sendResponse({ ok: true, session });
         return;
       }

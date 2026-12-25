@@ -836,6 +836,33 @@ def register_import_bridge(app, *, get_data_dir, read_config, write_config, file
 
         return jsonify(session_doc), 200
 
+    @bp.route("/api/v1/imports/<import_id>/status", methods=["GET", "OPTIONS"])
+    def v1_import_status(import_id: str):
+        """Tell the extension how far a review got without sending the content back."""
+        if request.method == "OPTIONS":
+            return ("", 204)
+        if not re.match(r"^[A-Za-z0-9_-]{8,64}$", import_id):
+            return jsonify({"error": "Import ID không hợp lệ."}), 400
+        if not _is_same_origin_browser_request() and not _verify_extension_token():
+            return jsonify({"error": "Không có quyền truy cập phiên import."}), 401
+
+        with _bridge_lock:
+            for folder in (_completed_dir(), _pending_dir()):
+                path = os.path.join(folder, f"{import_id}.json")
+                if not os.path.isfile(path):
+                    continue
+                with open(path, "r", encoding="utf-8") as f:
+                    doc = json.load(f)
+                expires = _parse_iso(doc.get("expires_at", ""))
+                if doc.get("status") != "completed" and expires and _utc_now() > expires:
+                    break
+                return jsonify({
+                    "import_id": import_id,
+                    "status": doc.get("status", "pending"),
+                    "lesson_id": doc.get("lesson_id"),
+                }), 200
+        return jsonify({"import_id": import_id, "status": "missing", "lesson_id": None}), 200
+
     @bp.route("/api/v1/imports/<import_id>/complete", methods=["POST", "OPTIONS"])
     def v1_complete_import(import_id: str):
         if request.method == "OPTIONS":

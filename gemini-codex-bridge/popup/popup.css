@@ -40,6 +40,15 @@ body { width: 368px; }
 .status-dot.ok { background: var(--bridge-ok); }
 .status-dot.err { background: var(--bridge-flare); }
 
+.pending-import { margin-top: 16px; padding: 12px 14px 14px; background: var(--bridge-panel); }
+.pending-steps { display: flex; gap: 16px; margin: 0 0 8px; padding: 0; list-style: none; color: var(--bridge-muted); font: 600 15px/1.2 var(--bridge-heading); }
+.pending-steps .done { color: var(--bridge-ok); }
+.pending-steps [aria-current] { position: relative; isolation: isolate; color: var(--bridge-deep); font-weight: 700; }
+.pending-steps [aria-current]::before { position: absolute; z-index: -1; inset: -3px -9px -3px -7px; content: ""; background: var(--bridge-vermilion); -webkit-mask: var(--bridge-brush); mask: var(--bridge-brush); }
+.pending-title { display: block; overflow-wrap: anywhere; font: 700 18px/1.2 var(--bridge-heading); }
+.pending-hint { margin: 4px 0 0; color: var(--bridge-muted); font-size: 13px; }
+.pending-actions { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+
 .collection-section { margin-top: 18px; }
 
 .section-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -67,6 +76,7 @@ body { width: 368px; }
 .collection-item:hover .item-title { color: var(--bridge-flare); }
 .item-pos { flex: 0 0 24px; color: var(--bridge-vermilion); font: 700 20px/1 var(--bridge-heading); }
 .item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-sent { color: var(--bridge-gold); font-size: 12px; }
 .item-btn { flex: 0 0 30px; min-height: 30px; padding: 0; }
 .item-btn.remove { color: var(--bridge-flare); }
 .collection-actions { margin-top: 16px; }

@@ -27,6 +27,20 @@
       <span id="status-text">Đang kiểm tra kết nối...</span>
     </div>
 
+    <section id="pending-import" class="pending-import hidden" aria-label="Lần gửi gần nhất">
+      <ol class="pending-steps">
+        <li data-step="sent">Đã gửi</li>
+        <li data-step="opened">Đang duyệt</li>
+        <li data-step="completed">Đã lưu</li>
+      </ol>
+      <strong id="pending-title" class="pending-title"></strong>
+      <p id="pending-hint" class="pending-hint" role="status"></p>
+      <div class="pending-actions">
+        <button id="btn-reopen-import" class="btn-secondary" type="button">Mở lại</button>
+        <button id="btn-dismiss-import" class="link-btn" type="button">Ẩn</button>
+      </div>
+    </section>
+
     <section class="collection-section">
       <div class="section-header">
         <h2>Bộ sưu tập (<span id="collection-count">0</span>)</h2>

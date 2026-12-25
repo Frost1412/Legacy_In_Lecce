@@ -95,7 +95,9 @@ FILE_STUDY_DIR = os.path.join(DATA_DIR, "file_study_sessions")
 LEGACY_DATA_FILE = os.path.join(BASE_DIR, "study_notes.json")
 LEGACY_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
 PAINTING_DIR = os.path.join(BASE_DIR, "static", "paintings")
+# Older copies live in static/, which Git tracks. New photos go to data/, which it ignores.
 ROMANTIC_PHOTO_PATH = os.path.join(BASE_DIR, "static", "romantic_frame.jpg")
+ROMANTIC_PHOTO_FILE = "romantic-photo.jpg"
 SEED_ROMANTIC_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796895836491_9a443f2f.jpg"
 ORNATE_FRAME_PATH = os.path.join(BASE_DIR, "static", "ornate_gold_frame.jpg")
 SEED_ORNATE_FRAME_SOURCE = r"C:\Users\ASUS\.gemini\antigravity\brain\0e9317f6-cb7b-4ab0-b7be-735818af38b3\.user_uploaded\media_1796896108619_381879a8.jpg"
@@ -773,6 +775,10 @@ def create_lesson():
     if not title:
         return jsonify({"error": "Tiêu đề bài học không được để trống."}), 400
 
+    request_id = str(payload.get("client_request_id", "")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", request_id):
+        request_id = ""
+
     now = _now_iso()
     cfg = _read_config()
     allowed = {s.lower(): s for s in cfg.get("subjects", [])}
@@ -815,6 +821,8 @@ def create_lesson():
         "created_at": now,
         "updated_at": now,
     }
+    if request_id:
+        new_lesson["client_request_id"] = request_id
 
     with _file_lock:
         _ensure_data_file()
@@ -822,6 +830,22 @@ def create_lesson():
             lessons = json.load(f)
         if not isinstance(lessons, list):
             lessons = []
+        earlier = next(
+            (item for item in lessons if request_id and item.get("client_request_id") == request_id),
+            None,
+        )
+        if earlier is not None:
+            # The first response was lost and the browser is trying again.
+            if all(earlier.get(field) == new_lesson[field] for field in EDITABLE_FIELDS):
+                return jsonify(earlier), 200
+            if earlier.get("updated_at") == earlier.get("created_at"):
+                earlier.update({field: new_lesson[field] for field in EDITABLE_FIELDS})
+                _reconcile_study_sections(earlier)
+                earlier["updated_at"] = now
+                _write_lessons(lessons)
+                return jsonify(earlier), 200
+            # It has been edited since, so keep both instead of overwriting either.
+            new_lesson.pop("client_request_id")
         lessons.insert(0, new_lesson)
         _write_lessons(lessons)
 
@@ -890,6 +914,36 @@ def create_file_lesson():
     return jsonify(lesson), 201
 
 
+EDITABLE_FIELDS = ("title", "tags", "gemini_url", "gemini_anchor", "content", "notes")
+
+
+def _merge_lesson_edit(current: dict, base: dict, mine: dict, allowed: dict) -> tuple[dict, list[str], list[str]]:
+    """Three-way merge of one edit.
+
+    Returns the fields to store, the fields kept from someone else's newer save, and the fields that
+    both sides changed differently. Browsers normalize line breaks, so those never count as a change.
+    """
+    def comparable(field: str, value):
+        if field == "tags":
+            tags = [tag.lower() for tag in _normalize_tags(value)]
+            return sorted(tag for tag in tags if tag in allowed)
+        text = str(value or "").replace("\r\n", "\n")
+        return text if field in {"content", "notes"} else text.strip()
+
+    merged, kept, conflicts = {}, [], []
+    for field in EDITABLE_FIELDS:
+        now, before, wanted = (comparable(field, source.get(field)) for source in (current, base, mine))
+        if wanted == before or wanted == now:
+            merged[field] = current.get(field, mine[field])
+            if now != before and wanted != now:
+                kept.append(field)
+        elif now == before:
+            merged[field] = mine[field]
+        else:
+            conflicts.append(field)
+    return merged, kept, conflicts
+
+
 @app.route("/api/lessons/<lesson_id>", methods=["PUT"])
 def update_lesson(lesson_id: str):
     payload = request.get_json(silent=True) or {}
@@ -904,6 +958,17 @@ def update_lesson(lesson_id: str):
     if not valid_tags:
         return jsonify({"error": "Vui lòng chọn ít nhất 1 môn học đã tạo."}), 400
 
+    edited = {
+        "title": title,
+        "tags": valid_tags,
+        "gemini_url": str(payload.get("gemini_url", "")).strip(),
+        "gemini_anchor": str(payload.get("gemini_anchor", "")).strip(),
+        "content": str(payload.get("content", "")),
+        "notes": str(payload.get("notes", "")),
+    }
+    base = payload.get("base")
+    kept_fields: list[str] = []
+
     with _file_lock:
         _ensure_data_file()
         with open(DATA_FILE, "r", encoding="utf-8") as f:
@@ -911,12 +976,15 @@ def update_lesson(lesson_id: str):
         target = None
         for lesson in lessons:
             if lesson.get("id") == lesson_id:
-                lesson["title"] = title
-                lesson["tags"] = valid_tags
-                lesson["gemini_url"] = str(payload.get("gemini_url", "")).strip()
-                lesson["gemini_anchor"] = str(payload.get("gemini_anchor", "")).strip()
-                lesson["content"] = str(payload.get("content", ""))
-                lesson["notes"] = str(payload.get("notes", ""))
+                if isinstance(base, dict):
+                    edited, kept_fields, conflicts = _merge_lesson_edit(lesson, base, edited, allowed)
+                    if conflicts:
+                        return jsonify({
+                            "error": "Bài học này vừa được sửa ở nơi khác.",
+                            "conflict_fields": conflicts,
+                            "lesson": lesson,
+                        }), 409
+                lesson.update(edited)
                 _reconcile_study_sections(lesson)
                 if "completed" in payload:
                     lesson["completed"] = bool(payload["completed"])
@@ -930,7 +998,7 @@ def update_lesson(lesson_id: str):
             return jsonify({"error": "Không tìm thấy bài học."}), 404
         _write_lessons(lessons)
 
-    return jsonify(target), 200
+    return jsonify({**target, "kept_fields": kept_fields}), 200
 
 
 @app.route("/api/lessons/<lesson_id>", methods=["DELETE"])
@@ -2562,9 +2630,12 @@ def romantic_photo():
         f = request.files["file"]
         if not f or not f.filename:
             return jsonify({"error": "Tên file không hợp lệ."}), 400
-        f.save(ROMANTIC_PHOTO_PATH)
+        os.makedirs(DATA_DIR, exist_ok=True)
+        f.save(os.path.join(DATA_DIR, ROMANTIC_PHOTO_FILE))
         return jsonify({"saved": True, "url": f"/api/romantic-photo?t={uuid.uuid4().hex[:6]}"}), 200
 
+    if os.path.exists(os.path.join(DATA_DIR, ROMANTIC_PHOTO_FILE)):
+        return send_from_directory(DATA_DIR, ROMANTIC_PHOTO_FILE)
     if not os.path.exists(ROMANTIC_PHOTO_PATH) and os.path.exists(SEED_ROMANTIC_SOURCE):
         try:
             shutil.copy2(SEED_ROMANTIC_SOURCE, ROMANTIC_PHOTO_PATH)
@@ -2938,6 +3009,7 @@ def delete_lesson_quiz(lesson_id: str):
     return jsonify({"lesson": target}), 200
 
 
+from backup import register_backup
 from import_bridge import register_import_bridge
 
 register_import_bridge(
@@ -2945,6 +3017,21 @@ register_import_bridge(
     get_data_dir=lambda: DATA_DIR,
     read_config=_read_config,
     write_config=_write_config,
+    file_lock=_file_lock,
+)
+
+register_backup(
+    app,
+    get_paths=lambda: {
+        "data": DATA_DIR,
+        "uploads": UPLOAD_DIR,
+        "file_study": FILE_STUDY_DIR,
+        "legacy_photo": ROMANTIC_PHOTO_PATH,
+    },
+    read_config=_read_config,
+    write_config=_write_config,
+    read_lessons=_read_lessons,
+    write_lessons=_write_lessons,
     file_lock=_file_lock,
 )
 

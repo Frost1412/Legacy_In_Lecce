@@ -78,9 +78,17 @@ Các bản thảo thuộc về người giữ thư phòng. Dữ liệu được 
 | `data/study_notes.json` | Bài học, ghi chú, trạng thái ôn tập và dữ liệu trắc nghiệm của bài |
 | `data/uploads/` | Tệp đính kèm |
 | `data/file_study_sessions/` | Dữ liệu chấm điểm cho các phiên học từ file |
+| `data/romantic-photo.jpg` | Ảnh kỷ niệm đổi từ Trang bìa |
+| `data/backups/` | Bản tự cất trước mỗi lần khôi phục |
 | `config.json` | Cài đặt Gemini, dấu trang và các tùy chọn cục bộ |
 
-**Công cụ → Sao lưu** tải về bản JSON của sổ bài học. Để chuyển cả tài liệu đính kèm và các phiên học từ file, dừng ứng dụng rồi sao chép toàn bộ `data/`. Sao chép thêm `config.json` nếu muốn giữ thiết lập và dấu trang. Tệp này có thể chứa khóa Gemini. Cả hai đường dẫn đều được loại khỏi Git.
+**Công cụ → Sao lưu & khôi phục** tạo một gói `.zip` gồm bài học, ghi chú, tệp đính kèm, ảnh đã nhập, phiên Học từ file, ảnh bìa, môn học và dấu trang. Khóa Gemini và mã ghép nối không nằm trong gói, nên máy mới cần nhập và ghép nối lại. Vẫn có thể xuất riêng bài học dạng `.json`.
+
+Khi khôi phục, Codex cho xem trước nội dung gói. Sau khi xác nhận, nó cất dữ liệu hiện tại vào `data/backups/` rồi mới thay. Nếu có lỗi giữa chừng, dữ liệu cũ được đưa trở lại. Muốn quay về, khôi phục từ gói vừa cất.
+
+**Phần đang viết dở** được giữ trong trình duyệt của máy này, kể cả khi tải lại trang hoặc đóng tab. Mở lại bằng lệnh **Viết tiếp bản nháp** trên Trang bìa. Câu trả lời trắc nghiệm chưa nộp và đồng hồ đang chạy cũng được giữ. Khi hai tab cùng sửa một bài, các phần khác nhau được gộp tự động. Nếu cùng sửa một phần, Codex cho đối chiếu hai bản trước khi lưu.
+
+`data/` và `config.json` đều được loại khỏi Git.
 
 ## Phát triển và kiểm thử
 
@@ -93,6 +101,7 @@ Máy chủ **Python và Flask** phục vụ giao diện tại địa chỉ cục
 | [static/codex.css](static/codex.css), [static/ink/](static/ink/) | Lớp giao diện chính và các nét cọ, lưới dựng hình tự vẽ |
 | [static/style.css](static/style.css) | Khung bố cục nền, nằm trong một cascade layer bên dưới `codex.css` |
 | [static/app.js](static/app.js) | Trình đọc, trạng thái bài học và tương tác trắc nghiệm |
+| [backup.py](backup.py) | Tạo, kiểm tra và khôi phục gói sao lưu |
 | [import_bridge.py](import_bridge.py), [gemini-codex-bridge/](gemini-codex-bridge/) | Ghép nối trình duyệt và nhập bài từ Gemini |
 | [tests/](tests/) | Bộ kiểm thử Python |
 

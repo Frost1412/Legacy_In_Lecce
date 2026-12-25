@@ -12,6 +12,12 @@
   const btnImport = document.getElementById("btn-import-collection");
   const btnOptions = document.getElementById("btn-open-options");
   const feedbackEl = document.getElementById("popup-feedback");
+  const pendingEl = document.getElementById("pending-import");
+  const pendingTitle = document.getElementById("pending-title");
+  const pendingHint = document.getElementById("pending-hint");
+  const btnReopen = document.getElementById("btn-reopen-import");
+  const btnDismiss = document.getElementById("btn-dismiss-import");
+  let pendingImport = null;
 
   function showFeedback(msg, isErr = false) {
     feedbackEl.textContent = msg;
@@ -58,6 +64,12 @@
       titleSpan.className = "item-title";
       titleSpan.textContent = item.title || `Phản hồi ${idx + 1}`;
       titleSpan.title = item.title || "";
+      if (pendingImport && pendingImport.status !== "missing" && (pendingImport.response_ids || []).includes(item.response_id)) {
+        const sent = document.createElement("small");
+        sent.className = "item-sent";
+        sent.textContent = "đã gửi";
+        titleSpan.prepend(sent, " ");
+      }
 
       const upBtn = document.createElement("button");
       upBtn.type = "button";
@@ -107,6 +119,39 @@
     });
   }
 
+  const PENDING_STEPS = ["sent", "opened", "completed"];
+  const PENDING_HINTS = {
+    pending: "Codex đã nhận nhưng chưa mở phần duyệt. Bộ sưu tập được giữ đến khi bạn lưu bài.",
+    opened: "Chọn môn và bấm Lưu trong Codex. Bộ sưu tập được giữ đến khi bạn lưu bài.",
+    completed: "Bài học đã được lưu trong Codex.",
+    missing: "Phiên duyệt đã hết hạn hoặc bị hủy. Phản hồi trong bộ sưu tập vẫn còn, hãy gửi lại.",
+  };
+
+  function renderPending(pending) {
+    pendingImport = pending;
+    pendingEl.classList.toggle("hidden", !pending);
+    if (!pending) return;
+    const status = PENDING_HINTS[pending.status] ? pending.status : "pending";
+    const reached = status === "missing" ? -1 : PENDING_STEPS.indexOf(status === "pending" ? "sent" : status);
+    pendingEl.querySelectorAll("[data-step]").forEach((step, index) => {
+      step.classList.toggle("done", index < reached);
+      if (index === reached) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    });
+    pendingTitle.textContent = pending.title || "Bài học từ Gemini";
+    pendingHint.textContent = status === "missing" && pending.mode === "single"
+      ? "Phiên duyệt đã hết hạn hoặc bị hủy. Hãy import lại phản hồi từ trang Gemini."
+      : PENDING_HINTS[status];
+    btnReopen.classList.toggle("hidden", status === "completed" || status === "missing");
+    // A finished import is shown once, then forgotten.
+    if (status === "completed") chrome.runtime.sendMessage({ type: MESSAGES.PENDING_DISMISS });
+  }
+
+  async function loadPending() {
+    const res = await chrome.runtime.sendMessage({ type: MESSAGES.PENDING_GET });
+    if (res && res.ok) renderPending(res.pending);
+  }
+
   async function loadCollection() {
     const res = await chrome.runtime.sendMessage({ type: MESSAGES.COLLECTION_GET });
     if (res && res.ok) {
@@ -116,6 +161,26 @@
 
   btnOptions.addEventListener("click", () => {
     chrome.runtime.sendMessage({ type: MESSAGES.OPEN_OPTIONS });
+  });
+
+  btnReopen.addEventListener("click", async () => {
+    btnReopen.disabled = true;
+    const res = await chrome.runtime.sendMessage({ type: MESSAGES.PENDING_REOPEN });
+    btnReopen.disabled = false;
+    if (!res || !res.ok) {
+      showFeedback(res?.error || "Chưa mở được tab duyệt. Hãy thử lại.", true);
+    } else if (res.pending && !["completed", "missing"].includes(res.pending.status)) {
+      window.close();
+    } else {
+      renderPending(res.pending);
+      loadCollection();
+    }
+  });
+
+  btnDismiss.addEventListener("click", async () => {
+    await chrome.runtime.sendMessage({ type: MESSAGES.PENDING_DISMISS });
+    renderPending(null);
+    loadCollection();
   });
 
   btnClear.addEventListener("click", async () => {
@@ -137,6 +202,7 @@
     btnImport.textContent = "Import Bộ sưu tập";
     if (!res || !res.ok) {
       showFeedback(res?.error || "Import Bộ sưu tập thất bại.", true);
+      loadPending().then(loadCollection);
     } else {
       window.close();
     }
@@ -149,5 +215,5 @@
   });
 
   refreshStatus();
-  loadCollection();
+  loadPending().then(loadCollection);
 })();
