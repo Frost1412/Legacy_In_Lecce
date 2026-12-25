@@ -47,6 +47,12 @@
   --danger: #a3301c;
   --focus: #a3301c;
   --plate: #e9dec8;
+  --read-text: #272b29;
+  --read-strong: #0d1213;
+  --read-voice: #66401a;
+  --read-line: #d8cbb0;
+  --read-code: #ece1ca;
+  --bg-code: #10191d;
 }
 
 [data-theme="dark"] {
@@ -66,6 +72,21 @@
   --danger: #ff9b80;
   --focus: #efc693;
   --plate: #24393d;
+  --read-text: #d9d6ca;
+  --read-strong: #fff6e6;
+  --read-voice: #e3c79f;
+  --read-line: #31464a;
+  --read-code: #22343a;
+  --bg-code: #0a1114;
+}
+
+/* Lesson text that sits on ink keeps the night palette, even on a paper page. */
+:is(.topbar-tools, .sidebar, .lesson-quiz-card, .file-study-quiz, .file-study-results, .modal-card, .chat-bubble.user, .markdown-body th) {
+  --read-text: #d9d6ca;
+  --read-strong: #fff6e6;
+  --read-voice: #e3c79f;
+  --read-line: #31464a;
+  --read-code: #2b4147;
 }
 
 /* Menus, dialogs and trials stay in ink whichever reading theme is on. */
@@ -573,8 +594,9 @@ body:has(#empty-state:not(.hidden)) .topbar :is(.topbar-day, .topbar-weekday) { 
 .reader-pane:has(#read-view:not(.hidden), #edit-view:not(.hidden)) { padding: 0 24px 64px; }
 
 [data-theme] .reader-pane :is(.lesson-view, .edit-view) {
-  --page-x: clamp(16px, 5vw, 64px);
-  max-width: 1020px;
+  /* One centred column of about 70 characters; the header and every card share its left edge. */
+  --page-x: max(clamp(16px, 5vw, 56px), (100% - 43rem) / 2);
+  max-width: 940px;
   margin: 0 auto;
   padding: 0 0 48px;
   border: 0;
@@ -636,8 +658,10 @@ body:has(#empty-state:not(.hidden)) .topbar :is(.topbar-day, .topbar-weekday) { 
 .lesson-reading-progress:not(.is-vertical) #lesson-reading-progress-current { grid-area: 1 / 1; overflow: hidden; color: var(--paper); font: 600 1.06rem/1.7 var(--font-heading); text-overflow: ellipsis; white-space: nowrap; }
 .lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-heading strong { grid-area: 1 / 3; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; color: var(--gold); font: 700 1.3rem/1 var(--font-heading); }
 .lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-milestones { grid-area: 1 / 2; display: flex; justify-content: space-between; height: auto; margin: 0; }
-.lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-track { position: absolute; inset: auto 0 -4px; height: 7px; background: none; }
-.lesson-reading-progress .lesson-reading-progress-track span { background: var(--vermilion); box-shadow: none; -webkit-mask: var(--brush-line); mask: var(--brush-line); -webkit-mask-size: 100% 240%; mask-size: 100% 240%; }
+.lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-track { position: absolute; inset: auto 0 -3px; height: 6px; background: linear-gradient(var(--rail-line), var(--rail-line)) center / 100% 2px no-repeat; }
+.lesson-reading-progress { --rail-line: #70908a; }
+.lesson-reading-progress .lesson-reading-progress-track span { background: var(--vermilion); box-shadow: none; }
+.lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-track span { height: 100%; border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 .lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-milestone { position: relative; inset: auto; flex: 0 1 30px; width: auto; height: 30px; transform: none; }
 .lesson-reading-progress .lesson-reading-progress-milestone::before { content: none; }
 .lesson-reading-progress .lesson-reading-progress-milestone::after { color: #93a8a1; font: 600 0.98rem/1 var(--font-heading); }
@@ -646,13 +670,26 @@ body:has(#empty-state:not(.hidden)) .topbar :is(.topbar-day, .topbar-weekday) { 
 .lesson-reading-progress .lesson-reading-progress-milestone span { border: 0; background: var(--paper); color: var(--ink-deep); font: 600 0.8rem/1.35 var(--font-ui); }
 .lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-milestone:last-child span { right: 0; left: auto; transform: none; }
 
-.lesson-reading-progress.is-vertical { border: 0; background: var(--ink-deep); box-shadow: none; }
+/* Side rail: a plate of ink beside the page. Every section is named; paint fills the line as you read. */
+.lesson-reading-progress.is-vertical { display: grid; grid-template: auto auto / minmax(0, 1fr) auto; align-items: end; gap: 14px 10px; padding: 18px 18px 20px 20px; overflow: hidden auto; border: 0; background: var(--ink-raised); box-shadow: none; scrollbar-width: none; }
 .lesson-reading-progress.is-vertical::before, .lesson-reading-progress.is-vertical::after { content: none; }
-.lesson-reading-progress.is-vertical .lesson-reading-progress-heading small { display: none; }
-.lesson-reading-progress.is-vertical .lesson-reading-progress-heading span { color: var(--paper); font: 700 1.16rem/1.1 var(--font-heading); }
-.lesson-reading-progress.is-vertical .lesson-reading-progress-heading strong { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: var(--gold); font: 700 2.2rem/1 var(--font-display); }
-.lesson-reading-progress.is-vertical .lesson-reading-progress-track { background: var(--ink-line); }
-.lesson-reading-progress.is-vertical .lesson-reading-progress-track span { -webkit-mask: none; mask: none; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-heading { grid-area: 1 / 1; margin: 0; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-title { display: none; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-heading strong { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: var(--paper); font: 700 3.1rem/0.8 var(--font-display); }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-sideinfo { position: static; grid-area: 1 / 2; display: block; padding: 0; border: 0; }
+.is-vertical :is(.lesson-reading-progress-active :is(small, span), .lesson-reading-progress-divider, .lesson-reading-progress-next) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-active strong { color: var(--gold); font: 600 0.92rem/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestones { position: static; inset: auto; grid-area: 2 / 1 / auto / span 2; display: grid; align-content: start; gap: 2px; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-track { position: relative; inset: auto; z-index: 1; grid-area: 2 / 1; align-self: start; justify-self: start; width: 6px; height: var(--rail-length, 100%); margin: var(--rail-start, 0) 0 0; background: var(--rail-line); box-shadow: none; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-track span { position: absolute; inset: 0 -2px auto; width: auto; height: var(--rail-progress, 0); border-radius: 0; transition: height 180ms ease-out; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone { --smear-inset: -3px -10px -3px -6px; isolation: isolate; position: relative; inset: auto; display: grid; grid-template-columns: 2.35rem minmax(0, 1fr); align-items: center; width: auto; height: auto; min-height: 36px; padding: 4px 16px 4px 18px; transform: none; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone::after { position: static; grid-area: 1 / 1; transform: none; color: var(--paper-dim); font: 700 1.08rem/1.1 var(--font-heading); }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone span { position: static; grid-area: 1 / 2; display: -webkit-box; width: auto; max-width: none; max-height: 2.5em; padding: 0; overflow: hidden; background: none; box-shadow: none; color: var(--paper-dim); font: 500 0.92rem/1.25 var(--font-ui); text-align: left; transform: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone.passed :is(span), .lesson-reading-progress.is-vertical .lesson-reading-progress-milestone.passed::after { color: var(--paper); }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone:hover:not(.current) :is(span), .lesson-reading-progress.is-vertical .lesson-reading-progress-milestone:hover:not(.current)::after { color: var(--gold); }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone.current::before { inset: -1px -10px -1px 4px; z-index: -1; width: auto; height: auto; border: 0; border-radius: 0; background: var(--vermilion); box-shadow: none; content: ""; transform: none; scale: none; -webkit-mask: var(--brush-short); mask: var(--brush-short); }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone.current span, .lesson-reading-progress.is-vertical .lesson-reading-progress-milestone.current::after { color: var(--ink-deep); font-size: 0.92rem; font-weight: 700; }
+.lesson-reading-progress.is-vertical .lesson-reading-progress-milestone.current::after { font-size: 1.08rem; font-weight: 800; }
 .lesson-reading-progress-colophon { display: none; }
 .lesson-reading-progress-sideinfo small { color: var(--gold); font: 600 0.78rem/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; }
 
@@ -661,22 +698,59 @@ body:has(#empty-state:not(.hidden)) .topbar :is(.topbar-day, .topbar-weekday) { 
 
 /* ---------- Lesson text: paper, wide air, few marks ---------- */
 
-.markdown-body { color: var(--text-primary); }
+/* Three voices only: running text, the words to remember (brighter, heavier), and quoted language (sand italic).
+   Paint is kept for headings and numerals, so a page of dense notes does not turn red. */
+.markdown-body { color: var(--read-text); line-height: 1.72; text-wrap: pretty; }
+.markdown-body > :is(p, ul, ol, blockquote, h1, h2, h3, h4) { max-width: none; }
+.markdown-body strong { color: var(--read-strong); font-weight: 680; }
+.markdown-body em { color: var(--read-voice); }
+/* A line that is only "*(…)*" translates the one above it, so it steps back. */
+.markdown-body .gloss em { color: var(--text-muted); font-style: normal; font-size: 0.95em; }
+.markdown-body em strong, .markdown-body strong em { color: var(--read-strong); font-weight: 700; }
+.markdown-body :not(pre) > code { padding: 0.08em 0.36em; background: var(--read-code); color: var(--read-strong); font-size: 0.86em; }
+#read-content { font-size: calc(var(--reader-font-size) * 1.08); }
+.lesson-view:not(:has(> .lesson-reading-progress:not(.hidden, .is-vertical))) > #read-content { margin-top: 46px; }
+#read-content > :first-child { margin-top: 0; }
 .markdown-body :is(h1, h2, h3, h4) { position: relative; padding: 0; border: 0; background: none; color: var(--text-primary); font-family: var(--font-heading); letter-spacing: 0; text-shadow: none; text-wrap: balance; }
 .markdown-body :is(h1, h2, h3)::before { content: none; }
 .markdown-body h1 { margin-top: 0.4em; font: 700 2.7em/0.95 var(--font-display); }
 .markdown-body h2 { margin-top: 1.9em; padding-bottom: 0.36em; font-size: 1.92em; font-weight: 800; line-height: 1.05; }
 .markdown-body h2::after { position: absolute; inset: auto auto 0 -4px; width: min(230px, 60%); height: 10px; content: ""; background: var(--vermilion); -webkit-mask: var(--brush-line); mask: var(--brush-line); }
-.markdown-body h3 { font-size: 1.5em; font-weight: 700; line-height: 1.12; color: var(--accent); }
+.markdown-body h3 { margin: 1.7em 0 0.6em; font-size: 1.5em; font-weight: 700; line-height: 1.14; }
+.markdown-body :is(h1, h2, h3, h4) :is(em, strong) { color: inherit; font-weight: inherit; }
+/* Lessons that start their sections at ### get the same painted line that ## has. */
+#read-content:not(:has(h2)) h3 { margin-top: 2em; padding-bottom: 0.36em; font-size: 1.72em; font-weight: 800; }
+#read-content:not(:has(h2)) h3::after { position: absolute; inset: auto auto 0 -4px; width: min(190px, 50%); height: 9px; content: ""; background: var(--vermilion); -webkit-mask: var(--brush-line); mask: var(--brush-line); }
 .markdown-body h4 { color: var(--text-primary); font-size: 1.24em; font-style: normal; font-weight: 700; }
-#read-content > p:first-of-type::first-letter { float: left; margin: 0.07em 0.09em 0 0; color: var(--accent); font: 700 3.9em/0.74 var(--font-display); }
+#read-content > :is(p:first-child, :is(h1, h2, h3):first-child + p) { display: flow-root; }
+#read-content > :is(p:first-child, :is(h1, h2, h3):first-child + p)::first-letter { float: left; margin: 0.07em 0.09em 0 0; color: var(--accent); font: 700 3.9em/0.74 var(--font-display); }
 .markdown-body blockquote { margin-inline: 0; padding: 4px 0 4px 26px; border: 0; background: none; color: var(--text-primary); font: italic 500 1.24em/1.42 var(--font-heading); position: relative; }
 .markdown-body blockquote::before { position: absolute; inset: 0 auto 0 0; width: 7px; content: ""; background: var(--vermilion); clip-path: polygon(40% 0, 100% 3%, 70% 100%, 0 96%); }
-.markdown-body :is(table, .table-wrap, .markdown-table-wrap) { border-color: var(--border-color); box-shadow: none; }
+.markdown-body :is(table, .table-wrap, .markdown-table-wrap) { border: 0; box-shadow: none; }
+.markdown-body .table-wrap { margin: 1.5em 0 1.7em; overflow-x: auto; }
+.markdown-body table { margin: 0; color: var(--read-text); }
+@media (min-width: 1200px) {
+  /* A table with a lot in it may step out of the text column, evenly on both sides. */
+  #read-content > .table-wrap { position: relative; left: 50%; width: max-content; min-width: 100%; max-width: calc(100% + 8rem); translate: -50% 0; }
+}
 .markdown-body th { border: 0; background: var(--ink); color: var(--paper); font: 700 1.16em/1.3 var(--font-heading); text-align: start; }
-.markdown-body td { border: 0; border-bottom: 1px solid var(--border-color); background: none; }
+.markdown-body :is(th, td) { padding: 0.62em 0.9em; }
+.markdown-body table:has(th:nth-child(7)) :is(th, td) { padding-inline: 0.42em; font-size: 0.92em; }
+.markdown-body td { border: 0; border-bottom: 1px solid var(--read-line); background: none; vertical-align: top; }
+.markdown-body tbody tr:nth-child(even) { background: color-mix(in srgb, var(--read-line) 34%, transparent); }
 .markdown-body hr { height: 12px; border: 0; background: var(--border-color); -webkit-mask: var(--brush-line); mask: var(--brush-line); }
-.markdown-body li::marker { color: var(--accent); }
+.markdown-body :is(ul, ol) { margin: 0 0 1.2em; padding-left: 1.65em; }
+.markdown-body li { margin-bottom: 0.5em; padding-left: 0.2em; }
+.markdown-body li:has(> :is(ul, ol, p, .code-block-wrapper)) { margin-bottom: 1.15em; }
+.markdown-body ul > li::marker { color: var(--accent); }
+.markdown-body ol > li::marker { color: var(--accent-gold); font: 700 1.12em/1 var(--font-heading); font-variant-numeric: lining-nums; }
+/* What belongs to an item hangs from a thin line under it. */
+.markdown-body li > :is(ul, ol) { margin: 0.45em 0 0; padding-left: 1.15em; border-left: 2px solid var(--read-line); }
+.markdown-body li > ul > li { margin-bottom: 0.22em; padding-left: 0; list-style: none; }
+.markdown-body li > ul:not(:has(> .gloss)) { padding-left: 1.9em; }
+.markdown-body li > ul:not(:has(> .gloss)) > li { margin-bottom: 0.34em; list-style: "–  "; }
+.markdown-body li > ul > li:has(> :is(ul, ol)) { margin-bottom: 0.6em; }
+.markdown-body li > .code-block-wrapper { margin: 0.7em 0 0; }
 .codex-md-image { border: 0; box-shadow: none; }
 
 /* ---------- Study material under the lesson ---------- */
@@ -1096,6 +1170,9 @@ button.calendar-item-title:hover { text-decoration: underline; text-underline-of
 }
 
 @media (max-width: 620px) {
+  /* Four columns or more scroll sideways instead of breaking after every word. */
+  .markdown-body .table-wrap:has(th:nth-child(4)) :is(th, td) { min-width: 8.6em; }
+  .markdown-body .table-wrap:has(th:nth-child(4)) :is(th, td):first-child { min-width: 5em; }
   .lesson-reading-progress:not(.is-vertical) { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 22px; }
   .lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-heading strong { grid-area: 1 / 2; }
   .lesson-reading-progress:not(.is-vertical) .lesson-reading-progress-milestones { grid-area: 2 / 1 / auto / -1; flex-wrap: nowrap; }
