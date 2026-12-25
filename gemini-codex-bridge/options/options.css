@@ -1,92 +1,59 @@
 body {
   min-height: 100dvh;
-  padding: clamp(14px, 5vw, 65px) clamp(12px, 5vw, 55px);
-  background: linear-gradient(148deg, #284b4b -20%, var(--bridge-ink) 49%);
+  background: var(--bridge-ink) url("../ink/geometry.svg") right -220px bottom -260px / 760px no-repeat;
 }
 
-.options-card {
-  width: min(100%, 840px);
-  margin: 0 auto;
-  border: 1px solid var(--bridge-line);
-  background: var(--bridge-deep);
-  box-shadow: 7px 7px 0 #090f13;
-}
+.options-card { width: min(100%, 1040px); margin: 0 auto; padding-bottom: 48px; }
 
 .options-header {
   position: relative;
   display: flex;
   align-items: end;
-  gap: 14px;
-  min-height: clamp(175px, 27vw, 268px);
-  padding: 24px clamp(15px, 5vw, 45px);
+  gap: 18px;
+  min-height: clamp(220px, 36vw, 400px);
+  padding: 28px clamp(18px, 5vw, 56px);
   background:
-    linear-gradient(90deg, #10191d 11%, #10191dea 45%, transparent 84%),
-    linear-gradient(0deg, #10191de8, transparent 70%),
+    linear-gradient(90deg, #10191d 9%, #10191dbf 42%, transparent 78%),
+    linear-gradient(0deg, #10191d 2%, transparent 60%),
     url("../atlas.webp") right 42% / cover no-repeat;
-  border-bottom: 2px solid var(--bridge-line);
 }
 
 .options-header::after {
   position: absolute;
-  inset: auto 0 -2px;
-  height: 15px;
+  inset: auto 0 -10px;
+  height: 22px;
   content: "";
-  background: linear-gradient(105deg, var(--bridge-rust) 0 39%, var(--bridge-flare) 39% 41%, var(--bridge-teal) 41% 100%);
-  clip-path: polygon(0 60%, 47% 60%, 79% 0, 100% 0, 100% 20%, 81% 20%, 48% 100%, 0 100%);
+  background: var(--bridge-vermilion);
+  -webkit-mask: var(--bridge-stroke);
+  mask: var(--bridge-stroke);
   pointer-events: none;
 }
 
-.options-logo { display: block; width: 46px; height: 46px; margin-bottom: 3px; }
-.options-header h1 { margin: 0; font: 700 clamp(1.7rem, 5.3vw, 3.8rem)/1.01 var(--bridge-display); }
-.options-header p { margin: 3px 0 0; color: var(--bridge-paper); }
+.options-logo { display: block; width: 58px; height: 58px; margin-bottom: 6px; }
+.options-header h1 { margin: 0; font: 700 clamp(2.6rem, 8vw, 5.4rem)/0.84 var(--bridge-display); }
+.options-header p { margin: 8px 0 0; color: var(--bridge-gold); font: 600 1.2rem/1.3 var(--bridge-heading); }
 
 .options-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 16px;
-  padding: clamp(13px, 4vw, 31px);
+  gap: 34px clamp(28px, 6vw, 72px);
+  padding: 44px clamp(18px, 5vw, 56px) 0;
 }
 
-.card-section {
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--bridge-line);
-  border-top: 3px solid var(--bridge-teal);
-  background: var(--bridge-ink);
-}
+.card-section { min-width: 0; }
+.card-section h2 { margin: 0 0 12px; color: var(--bridge-paper); font: 700 2.1rem/1 var(--bridge-display); }
 
-.card-section:last-child { border-top-color: var(--bridge-flare); }
-
-.card-section h2 {
-  margin: 0 0 11px;
-  color: var(--bridge-paper);
-  font: 700 21px/1.1 var(--bridge-display);
-}
-
-.hint { color: var(--bridge-muted); font-size: 12px; }
+.hint { color: var(--bridge-muted); font-size: 13px; }
 .hint:empty { display: none; }
 .hint strong { color: var(--bridge-paper); }
 
-.field-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-}
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; }
 
-.field-row button { padding-inline: 9px; }
-
-.pair-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
+.pair-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .pair-status { font-weight: 600; color: var(--bridge-gold); }
 
 @media (max-width: 680px) {
+  body { background-image: none; }
   .options-fields { grid-template-columns: minmax(0, 1fr); }
 }
 

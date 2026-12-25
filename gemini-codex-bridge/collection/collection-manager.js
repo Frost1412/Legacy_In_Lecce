@@ -3,7 +3,21 @@ import { getCollectionState, saveCollectionState, clearCollectionState } from ".
 
 const { MAX_COLLECTION_ITEMS } = globalThis.CodexBridge.CONSTANTS;
 
-export async function addToCollection(item) {
+// Changes run one after another, so an add and a clean-up at the same moment cannot undo each other.
+let queue = Promise.resolve();
+function inTurn(change) {
+  const run = queue.then(change);
+  queue = run.catch(() => {});
+  return run;
+}
+
+export const addToCollection = (item) => inTurn(() => addItem(item));
+export const removeFromCollection = (responseId) => inTurn(() => removeItems([responseId]));
+/** Drop responses that became a lesson. What is left is a new lesson, so it takes its own title. */
+export const removeSavedFromCollection = (responseIds) => inTurn(() => removeItems(responseIds, true));
+export const reorderCollection = (fromIndex, toIndex) => inTurn(() => reorderItems(fromIndex, toIndex));
+
+async function addItem(item) {
   const { items, title } = await getCollectionState();
   if (items.some((existing) => existing.response_id === item.response_id)) {
     return { added: false, duplicate: true, items, title };
@@ -17,16 +31,17 @@ export async function addToCollection(item) {
   return { added: true, duplicate: false, items: next, title: nextTitle };
 }
 
-export async function removeFromCollection(responseId) {
+async function removeItems(responseIds, retitle = false) {
   const { items, title } = await getCollectionState();
   const next = items
-    .filter((item) => item.response_id !== responseId)
+    .filter((item) => !responseIds.includes(item.response_id))
     .map((item, idx) => ({ ...item, position: idx + 1 }));
-  await saveCollectionState(next, next.length ? title : "");
-  return { items: next, title: next.length ? title : "" };
+  const nextTitle = next.length ? (retitle && next[0].title) || title : "";
+  await saveCollectionState(next, nextTitle);
+  return { items: next, title: nextTitle };
 }
 
-export async function reorderCollection(fromIndex, toIndex) {
+async function reorderItems(fromIndex, toIndex) {
   const { items, title } = await getCollectionState();
   if (
     fromIndex < 0 ||
@@ -45,9 +60,9 @@ export async function reorderCollection(fromIndex, toIndex) {
   return { items: reindexed, title };
 }
 
-export async function clearCollection() {
+export const clearCollection = () => inTurn(async () => {
   await clearCollectionState();
   return { items: [], title: "" };
-}
+});
 
 export { getCollectionState };

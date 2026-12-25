@@ -1,8 +1,115 @@
 # Codex Regia — Đại tu giao diện Learning Master
 
+## Đợt 4 (25/12/2026): lịch ôn tập
+
+Lịch đếm ngày là nhịp chính của *Metaphor: ReFantazio*, và cũng là phần Learning Master còn thiếu: bài đã ôn xong thì không bao giờ quay lại. Đợt này đưa hai điều đó vào cùng một màn.
+
+![Lịch ôn tập: ngày qua bị gạch mực, ngày đến hạn nằm trên vệt sơn đỏ](codex-redesign/v4-calendar.webp)
+![Bài đến hạn hỏi người học còn nhớ đến đâu](codex-redesign/v4-review.webp)
+
+- **Trang bìa:** khối ngày lớn đếm ngược tới lần ôn kế tiếp và mở lịch khi bấm. Có thêm lệnh **Lịch ôn tập** và số bài đến hạn ở Bàn học hôm nay.
+- **Lịch:** xem theo tháng, đi bằng phím mũi tên, dời bài sang hôm sau và hoàn tác. Ngày đã qua cho biết hôm đó ôn gì, được mấy điểm.
+- **Bài học:** bài đến hạn hỏi còn nhớ đến đâu, mỗi lựa chọn ghi sẵn số ngày. Điểm trắc nghiệm cũng tự xếp lại lịch.
+- **Các lần ôn:** giữ điểm và ngày của từng lần. Trước đây hệ thống chỉ nhớ lần gần nhất và mất luôn khi đổi bộ câu hỏi.
+
+Ảnh bổ sung: [lịch trên điện thoại](codex-redesign/v4-calendar-mobile.webp).
+
+Hai lỗi có từ trước cũng được sửa. Khi nhiều tab cùng hết giờ, một phiên tập trung có thể bị tính hai lần. Trang bìa mở qua nửa đêm vẫn hiện ngày cũ.
+
+### Kiểm chứng đợt 4
+
+| Lớp kiểm thử | Kết quả |
+| --- | --- |
+| Bộ kiểm thử Python | **78/78 đạt**, có 18 bài mới cho lịch ôn và ảnh riêng |
+| Lịch ôn trên Edge | **71/71 đạt** |
+| Chức năng cũ trên Edge | **135/135 đạt** |
+| Bản nháp, hai tab, đồng hồ, sao lưu trên Edge | **54/54 đạt** |
+| Extension thật nối với máy chủ Codex thật | **21/21 đạt** |
+| Bố cục và tương phản | 28 trạng thái × 7 bề ngang (320–1920 px) × 2 nền: không tràn ngang, không có chữ dưới ngưỡng WCAG AA mà bộ đo tính được |
+
+Gemini và trang Gemini trong các phiên này vẫn là bản giả lập.
+
+---
+
+## Đợt 3 (25/12/2026): không để mất phần đang làm
+
+Đợt này xử lý sáu phát hiện P0 và P1 trong [bản đánh giá hệ thống](de-xuat-phat-trien-learning-master.md).
+
+| Tình huống | Trước | Bây giờ |
+| --- | --- | --- |
+| Tải lại hoặc đóng tab khi đang viết | Mất phần chưa lưu | Bản nháp còn nguyên, có lệnh **Viết tiếp bản nháp** trên Trang bìa |
+| Làm trắc nghiệm dở rồi tải lại | Mất lựa chọn | Giữ lựa chọn, gắn với đúng bộ câu hỏi |
+| Hai tab sửa cùng một bài | Tab lưu sau xóa thay đổi của tab trước | Phần khác nhau tự gộp, phần trùng nhau được đưa ra đối chiếu |
+| Bấm Lưu nhưng mất phản hồi, rồi bấm lại | Có thể tạo hai bài | Vẫn là một bài |
+| Import bộ sưu tập nhưng tab không mở | Bộ sưu tập đã bị xóa | Giữ đến khi bài được lưu, có nút **Mở lại** |
+| Mất thư mục dự án | Chỉ có JSON bài học | Gói trọn bộ, xem trước, tự cất bản hiện tại, hoàn tác khi lỗi |
+| Đồng hồ tập trung | Mất khi tải lại, chạy chậm khi tab ẩn | Tính theo giờ thật, giữ qua tải lại, nhiều tab chỉ tính một phiên |
+
+![Lệnh Viết tiếp bản nháp trên thực đơn chính](codex-redesign/v3-drafts.webp)
+![Đối chiếu hai bản của cùng một bài](codex-redesign/v3-conflict.webp)
+
+Ảnh bổ sung: [sao lưu và khôi phục](codex-redesign/v3-backup.webp), [popup giữ bộ sưu tập](codex-redesign/v3-bridge-pending.webp).
+
+Lần kiểm tra này cũng tìm thấy hộp **Cài đặt Gemini** và **Nhập từ Gemini** bị cắt mất nút trên màn hình thấp. Mọi hộp thoại giờ tự cuộn khi thiếu chỗ. Ảnh kỷ niệm đổi từ Trang bìa nay được lưu trong `data/`, không còn ghi vào `static/` là nơi Git theo dõi.
+
+### Kiểm chứng đợt 3
+
+| Lớp kiểm thử | Kết quả |
+| --- | --- |
+| Bộ kiểm thử Python | **59/59 đạt**, có 17 bài mới cho gộp thay đổi, tạo lại bài, sao lưu, gói hỏng và hoàn tác |
+| Chức năng cũ trên Edge | **135/135 đạt** |
+| Bản nháp, hai tab, đồng hồ, sao lưu trên Edge | **54/54 đạt** |
+| Extension thật nối với máy chủ Codex thật | **21/21 đạt**, gồm tab không mở được, máy chủ tắt và phiên hết hạn |
+| Bố cục và tương phản | 23 trạng thái × 7 bề ngang (320–1920 px) × 2 nền, không tràn ngang và không có chữ dưới ngưỡng WCAG AA mà bộ đo tính được |
+
+Gemini và trang Gemini trong các phiên này vẫn là bản giả lập.
+
+---
+
+## Đợt 2 (25/12/2026): từ "trang web có màu Metaphor" thành một thực đơn Metaphor
+
+### Kết quả đánh giá trước khi sửa
+
+Bản trước đã đúng bảng màu và có tranh bìa mạnh, nhưng phần còn lại vẫn là một bảng điều khiển chia ô. So với menu của game, bản đó thiếu bốn thứ dễ nhận ra nhất: chữ lớn tỏa ra từ nhân vật, vệt sơn làm dấu chọn, nét dựng hình mảnh và màu riêng cho từng màn. Lần xem lại cũng tìm thấy các lỗi đọc thật ở nền sáng: bảng phong tước chữ kem trên nền kem, chữ cái đáp án A/C/D gần như vô hình, thanh tiến độ 0% trông như đã đầy, và thanh lộ trình che mất tiêu đề khi nhảy mục.
+
+### Đã đổi
+
+| Màn hình | Trước | Sau |
+| --- | --- | --- |
+| Trang bìa là thực đơn chính | ![Trang bìa bản trước](codex-redesign/after-desktop-cover.webp) | ![Thực đơn xòe từ nhân vật](codex-redesign/v2-cover.webp) |
+| Đọc bài | ![Trang đọc bản trước](codex-redesign/after-desktop-reader.webp) | ![Trang đọc mới](codex-redesign/v2-reader.webp) |
+| Khảo hạch là danh sách lệnh | ![Trắc nghiệm bản trước](codex-redesign/after-desktop-quiz.webp) | ![Đáp án đang chọn nằm trên vệt sơn](codex-redesign/v2-quiz.webp) |
+| Phong tước | ![Kết quả bản trước](codex-redesign/after-desktop-result.webp) | ![Điểm số trên mảng sơn](codex-redesign/v2-result.webp) |
+| Trang bìa trên điện thoại | ![Bìa điện thoại bản trước](codex-redesign/after-mobile-cover.webp) | ![Bìa điện thoại mới](codex-redesign/v2-mobile-cover.webp) |
+| Popup của extension | ![Popup bản trước](codex-redesign/after-bridge-popup.webp) | ![Popup mới](codex-redesign/v2-bridge-popup.webp) |
+
+Ảnh bổ sung: [bàn học và tiến độ](codex-redesign/v2-status.webp), [kho tài liệu](codex-redesign/v2-library.webp), [đọc bài trên điện thoại](codex-redesign/v2-mobile-reader.webp), [trang ghép nối](codex-redesign/v2-bridge-options.webp). Mọi ảnh đều chụp với dữ liệu mẫu.
+
+- **Một quy tắc chọn duy nhất.** Mục đang chọn hoặc đang trỏ được quét một vệt cọ từ trái sang, chữ chuyển sang màu mực. Quy tắc này dùng cho thực đơn, Sổ học, bộ lọc, nút, đáp án, bước học và bậc tước hiệu.
+- **Màu theo phòng.** Đỏ son, vàng đất, lam thép và lục đồng đổi theo màn qua biến `--room`.
+- **Chữ.** Grenze Gotisch cho nhan đề và con số, Grenze cho tiêu đề phụ và lệnh. Cả hai có đủ dấu tiếng Việt. Literata vẫn là chữ đọc bài.
+- **Chất liệu gốc.** Nét cọ và lưới dựng hình trong [static/ink](../static/ink/) được vẽ bằng mã cho dự án này, không lấy từ game.
+- **Trải nghiệm.** Tìm kiếm không cần dấu. Lối tắt trên bìa mở Sổ học và đưa con trỏ tới kết quả. Hộp thoại giữ phím Tab bên trong và trả con trỏ về nút đã mở. Bấm Lưu hai lần không tạo hai bài. Esc đóng Sổ học trên điện thoại. Các thao tác Gemini gom vào một menu để nội dung bài hiện sớm hơn. Xóa một môn khi đang ở trang bìa không còn nhảy sang bài khác. Công thức trong câu hỏi vẫn được dựng khi MathJax tải chậm.
+- **Chuyển cảnh.** Đổi màn có một nhịp quét mực dưới 0,55 giây, không chặn thao tác, và tắt hẳn khi hệ điều hành bật giảm chuyển động.
+
+### Kiểm chứng đợt 2
+
+| Lớp kiểm thử | Kết quả |
+| --- | --- |
+| Bộ kiểm thử Python | **42/42 đạt** |
+| Chức năng trên Edge, dữ liệu tách riêng | **134/134 đạt**: bài học, môn học, tìm và lọc, khảo hạch, học từ file, tài liệu, trao đổi Gemini, đồng hồ, cài đặt, mã ghép nối, sao lưu, phục hồi khi F5, bàn phím, thư viện trống, điện thoại |
+| Bố cục và tương phản | 18 trạng thái × 7 bề ngang (320–1920 px) × 2 nền. Không tràn ngang, không có chữ dưới ngưỡng tương phản WCAG AA mà bộ đo tính được. Chữ đặt trực tiếp trên tranh được xem bằng mắt |
+| Extension đã nạp vào Chromium | Chèn nút, thêm bộ sưu tập, popup, trang ghép nối và kiểm tra kết nối chạy được với trang Gemini và máy chủ mẫu |
+
+Gemini trong các phiên này là phản hồi giả lập. Chưa thử với tài khoản Gemini thật, trang Gemini thật hoặc một phiên Windows Media đang phát nhạc.
+
+---
+
+## Đợt 1: Trang bìa Atlas
+
 Trang bìa mới lấy hình ảnh **người vẽ bản đồ đang nghiên cứu một cuốn atlas** làm trung tâm. Menu **Sổ học** là nơi tạo bài, học từ file và mở kho tài liệu. Các việc cần làm hôm nay, chỉ số tiến độ và lối vào bài đang học nằm ngay trên trang bìa. Royal Import Bridge 1.1.0 mang cùng ngôn ngữ thị giác vào popup, trang ghép nối và nút thao tác trong Gemini.
 
-## Trước và sau
+### Trước và sau
 
 Ảnh chụp từ phiên kiểm thử cục bộ với bài học và phản hồi mẫu. Hai bản trang bìa dùng cùng bộ bài mẫu. Ảnh trang bìa có thể khác ngày giờ, tranh Phục Hưng đang luân phiên hoặc trạng thái “đề xuất” và “đã đánh dấu” của nút mở bài.
 

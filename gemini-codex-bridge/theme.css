@@ -1,16 +1,22 @@
+/* Shared by the popup and the options page. Same language as static/codex.css:
+   ink surfaces, gothic display type, and a stroke of paint for the main action. */
 :root {
   color-scheme: dark;
   --bridge-ink: #10191d;
-  --bridge-deep: #142327;
-  --bridge-panel: #1b3235;
-  --bridge-teal: #315a58;
-  --bridge-line: #537470;
+  --bridge-deep: #0a1114;
+  --bridge-panel: #1a2a2e;
+  --bridge-plate: #24393d;
+  --bridge-line: #48625f;
   --bridge-paper: #f7ecda;
   --bridge-muted: #bdcfc9;
-  --bridge-rust: #9c3627;
-  --bridge-flare: #ff9475;
+  --bridge-vermilion: #ea583e;
+  --bridge-flare: #ff9b80;
   --bridge-gold: #efc693;
-  --bridge-display: "Philosopher", Georgia, serif;
+  --bridge-ok: #74c2a6;
+  --bridge-display: "Grenze Gotisch", "Grenze", Georgia, serif;
+  --bridge-heading: "Grenze", Georgia, serif;
+  --bridge-brush: url("ink/stroke-short.webp") center / 100% 100% no-repeat, linear-gradient(90deg, #000 86%, transparent) 36% center / 92% 64% no-repeat;
+  --bridge-stroke: url("ink/stroke-line.webp") left center / 100% 100% no-repeat;
 }
 
 * { box-sizing: border-box; }
@@ -26,17 +32,16 @@ button, input { font: inherit; }
 
 input {
   min-width: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--bridge-line);
+  padding: 10px 11px;
+  border: 0;
+  border-bottom: 2px solid var(--bridge-line);
   border-radius: 0;
   color: var(--bridge-paper);
-  background: var(--bridge-ink);
+  background: var(--bridge-panel);
 }
 
-input::placeholder {
-  color: var(--bridge-muted);
-  opacity: 1;
-}
+input:focus { border-color: var(--bridge-vermilion); }
+input::placeholder { color: var(--bridge-muted); opacity: 1; }
 
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.6; }
@@ -46,24 +51,36 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
   outline-offset: 2px;
 }
 
-.btn-primary, .btn-secondary, .btn-danger {
+.btn-primary, .btn-secondary, .btn-danger, .icon-btn, .item-btn {
+  position: relative;
+  isolation: isolate;
   min-height: 40px;
-  padding: 7px 14px;
-  border: 1px solid var(--bridge-line);
-  border-radius: 0;
+  padding: 7px 17px;
+  border: 0;
+  background: none;
   color: var(--bridge-paper);
-  background: var(--bridge-panel);
   font-weight: 700;
 }
 
-.btn-primary {
-  border-color: #dd7d68;
-  border-inline-start: 4px solid var(--bridge-flare);
-  background: var(--bridge-rust);
+:is(.btn-primary, .btn-secondary, .btn-danger, .icon-btn, .item-btn)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background: var(--bridge-plate);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
 }
 
-.btn-primary:hover:not(:disabled) { background: #ad4130; }
-.btn-secondary:hover:not(:disabled) { background: var(--bridge-teal); }
-.btn-danger { color: #ffbca8; border-color: #9a5d50; }
-.btn-danger:hover:not(:disabled) { background: #502a24; }
+:is(.btn-primary, .btn-secondary:hover, .btn-danger:hover, .icon-btn:hover, .item-btn:hover):not(:disabled) { color: var(--bridge-deep); }
+
+:is(.btn-primary, .btn-secondary:hover, .btn-danger:hover, .icon-btn:hover, .item-btn:hover):not(:disabled)::before {
+  inset: -4px -9px -4px -6px;
+  background: var(--bridge-vermilion);
+  clip-path: none;
+  -webkit-mask: var(--bridge-brush);
+  mask: var(--bridge-brush);
+}
+
+.btn-primary:hover:not(:disabled) { transform: translateX(3px); }
+.btn-danger { color: var(--bridge-flare); }
 .hidden { display: none !important; }

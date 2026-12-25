@@ -9,7 +9,7 @@ Tiện ích trình duyệt Manifest V3 (hỗ trợ **Microsoft Edge** và **Goog
 
 ## Cập nhật bản cài hiện có
 
-Trong trang quản lý tiện ích, tìm Royal Import Bridge và bấm **Reload / Tải lại** ngay trên tiện ích đã cài. Tải lại tab Gemini đang mở để cập nhật nút thao tác trên trang. Bản 1.1.0 dùng các thiết lập ghép nối và bộ sưu tập đã lưu của bản cài đó.
+Trong trang quản lý tiện ích, tìm Royal Import Bridge và bấm **Reload / Tải lại** ngay trên tiện ích đã cài. Tải lại tab Gemini đang mở để cập nhật nút thao tác trên trang. Bản 1.3.0 giữ bộ sưu tập cho đến khi bài học thật sự được lưu trong Codex, và popup có nút **Mở lại** nếu tab duyệt chưa mở được. Các thiết lập ghép nối và bộ sưu tập đã lưu vẫn dùng tiếp.
 
 ## Ghép nối lần đầu
 

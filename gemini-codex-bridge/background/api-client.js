@@ -61,6 +61,24 @@ export async function disconnectBridge() {
   await chrome.storage.local.remove(STORAGE_KEYS.TOKEN);
 }
 
+/** How far a review got: pending, opened, completed or missing. Null when Codex cannot tell right now. */
+export async function getImportStatus(importId) {
+  const { endpoint, token } = await getApiConfig();
+  if (!token) return null;
+  try {
+    const res = await fetchWithTimeout(`${endpoint}/api/v1/imports/${encodeURIComponent(importId)}/status`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data.status === "string" ? data.status : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createImportSession(payload, idempotencyKey) {
   const { endpoint, token } = await getApiConfig();
   if (!token) {

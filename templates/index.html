@@ -7,8 +7,9 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,500&family=Philosopher:ital,wght@0,400;0,700;1,400;1,700&family=Yeseva+One&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_v|default('20261221')) }}" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Grenze+Gotisch:wght@500..800&family=Grenze:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,500&display=swap" rel="stylesheet" />
+  <!-- style.css holds structure in a cascade layer, so codex.css always has the last word. -->
+  <style>@import url("{{ url_for('static', filename='style.css', v=asset_v|default('20261221')) }}") layer(base);</style>
   <link rel="stylesheet" href="{{ url_for('static', filename='codex.css', v=asset_v) }}" />
 </head>
 <body>
@@ -21,14 +22,17 @@
       <button class="brand" type="button" aria-label="Về trang bìa">
         <img class="brand-crest" src="{{ url_for('static', filename='favicon.svg') }}" alt="" />
         <div class="brand-titles">
-          <span class="brand-name">CODEX REGIA</span>
-          <span class="brand-sub">LEARNING MASTER</span>
+          <span class="brand-name">Codex Regia</span>
+          <span class="brand-sub">Learning Master</span>
         </div>
       </button>
 
       <div id="topbar-date-badge" class="topbar-date-badge" aria-label="Thứ và ngày hiện tại">
-        <span id="topbar-weekday" class="topbar-weekday"></span>
-        <span id="topbar-full-date" class="topbar-full-date"></span>
+        <span id="topbar-day" class="topbar-day" aria-hidden="true"></span>
+        <span class="topbar-date-copy">
+          <span id="topbar-weekday" class="topbar-weekday"></span>
+          <span id="topbar-full-date" class="topbar-full-date"></span>
+        </span>
       </div>
     </div>
 
@@ -73,7 +77,7 @@
         <!-- Dark / Light Mode -->
         <button id="btn-toggle-theme" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Chuyển chế độ Sáng / Tối">
           <span id="theme-icon"></span>
-          <span id="theme-text">Space Black</span>
+          <span id="theme-text">Nền mực tối</span>
         </button>
 
         <!-- Font Size Switcher -->
@@ -91,11 +95,17 @@
           <span id="api-status-dot" class="status-dot offline" title="Chưa cấu hình API Key"></span>
         </button>
 
-        <!-- Export Backup -->
-        <a id="btn-export-backup" class="tool-btn" href="/api/export" title="Tải về bản sao lưu study_notes.json">
+        <!-- Review calendar -->
+        <button id="btn-open-calendar" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Xem bài đến hạn ôn và các lần ôn đã qua">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4z"/><path d="M4 10h16M8 2v5M16 2v5"/></svg>
+          <span>Lịch ôn tập</span>
+        </button>
+
+        <!-- Backup and restore -->
+        <button id="btn-open-backup" class="tool-btn" type="button" popovertarget="topbar-tools" popovertargetaction="hide" title="Tải gói sao lưu trọn bộ hoặc khôi phục từ gói đã có">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Sao lưu</span>
-        </a>
+          <span>Sao lưu &amp; khôi phục</span>
+        </button>
       </div>
     </div>
   </header>
@@ -152,7 +162,7 @@
         <div class="progress-track" title="Tiến độ ôn tập">
           <div id="study-progress-bar" class="progress-fill" style="width: 0%"></div>
         </div>
-        <div class="status-tabs" role="tablist" aria-label="Lọc trạng thái ôn tập">
+        <div class="status-tabs" role="group" aria-label="Lọc trạng thái ôn tập">
           <button type="button" class="status-tab active" data-status="all">Tất cả</button>
           <button type="button" class="status-tab" data-status="todo">Chưa ôn</button>
           <button type="button" class="status-tab" data-status="pinned">Đã ghim</button>
@@ -174,56 +184,87 @@
           {% else %}
           <div class="cover-art" aria-hidden="true"></div>
           {% endif %}
+          <div class="cover-geometry" aria-hidden="true"></div>
           <div class="home-masthead-copy">
-            <div class="home-date-line">
-              <span class="home-date-mark" aria-hidden="true">&#10022;</span>
-              <time id="home-date"></time>
-            </div>
+            <button id="btn-home-date" class="home-date-line" type="button" title="Mở lịch ôn tập">
+              <span id="home-day" class="home-day" aria-hidden="true"></span>
+              <span class="home-date-copy">
+                <time id="home-date"></time>
+                <span id="home-due" class="home-due"></span>
+              </span>
+            </button>
             <p id="home-focus-kicker" class="home-focus-kicker hidden"></p>
             <h1 id="home-intro-title">Tri thức là <em>một hành trình.</em></h1>
             <h1 id="home-next-title" class="hidden"></h1>
             <p id="home-next-meta" class="home-next-meta">Tạo bài học đầu tiên hoặc nhập tài liệu để bắt đầu.</p>
-            <button id="btn-open-latest-lesson" class="btn btn-primary home-resume-btn" type="button">
-              Tạo bài học đầu tiên
-            </button>
+            <nav id="command-fan" class="command-fan" aria-label="Thực đơn chính">
+              <button id="btn-open-latest-lesson" class="fan-command home-resume-btn is-current" type="button">Tạo bài học đầu tiên</button>
+              <button id="fan-calendar" class="fan-command" type="button" data-proxy="btn-open-calendar" data-hint="Xem bài đến hạn, dời lịch và nhìn lại các lần đã ôn.">Lịch ôn tập <span id="fan-due-count" class="fan-count hidden">0</span></button>
+              <button id="fan-new-lesson" class="fan-command" type="button" data-proxy="btn-new-lesson" data-hint="Soạn nhan đề, nội dung Markdown và ghi chú riêng.">Tạo bài học mới</button>
+              <button class="fan-command" type="button" data-proxy="btn-new-file-lesson" data-hint="Chọn PDF, Office, ảnh hoặc văn bản để ôn lý thuyết và làm bài.">Học từ file</button>
+              <button class="fan-command" type="button" data-proxy="btn-open-material-library" data-hint="Tìm lại mọi tệp đã tải lên, lọc theo lĩnh vực và thời gian.">Kho tài liệu <span id="fan-library-count" class="fan-count">0</span></button>
+              <button id="fan-review" class="fan-command" type="button" data-proxy="btn-home-review" data-hint="Mở Sổ học và lọc các bài chưa đánh dấu đã ôn.">Ôn bài còn lại <span id="fan-todo-count" class="fan-count">0</span></button>
+              <button id="fan-drafts" class="fan-command hidden" type="button" data-hint="Mở lại phần bạn viết dở, vẫn được giữ trên máy này.">Viết tiếp bản nháp <span id="fan-draft-count" class="fan-count">0</span></button>
+            </nav>
           </div>
+          <p id="command-hint" class="command-hint" aria-hidden="true">
+            <span id="command-hint-text"></span>
+            <span class="command-hint-keys"><kbd>↑</kbd><kbd>↓</kbd> Chọn <kbd>Enter</kbd> Mở</span>
+          </p>
         </header>
+
+        <section id="draft-shelf" class="draft-shelf hidden" aria-labelledby="draft-shelf-title">
+          <h2 id="draft-shelf-title">Bản nháp dở dang</h2>
+          <ul id="draft-shelf-list" class="draft-shelf-list"></ul>
+        </section>
 
         <div class="palazzo-grid">
           <div class="home-study-ledger" aria-label="Tổng quan việc học">
             <div class="home-ledger-heading">
               <h2>Bàn học hôm nay</h2>
             </div>
-            <button id="btn-home-review" class="home-ledger-action" type="button">
-              <span class="home-ledger-symbol" aria-hidden="true">◇</span>
+            <button id="btn-home-due" class="home-ledger-action" type="button">
+              <span id="home-due-count" class="home-ledger-number">0</span>
               <span class="home-ledger-copy">
-                <strong><span id="home-todo-count">0</span> bài chưa ôn</strong>
+                <strong>bài đến hạn ôn</strong>
+                <small id="home-due-note"></small>
+              </span>
+              <span class="home-ledger-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button id="btn-home-review" class="home-ledger-action" type="button">
+              <span id="home-todo-count" class="home-ledger-number">0</span>
+              <span class="home-ledger-copy">
+                <strong>bài chưa ôn</strong>
                 <small>Xem lại danh sách cần ôn</small>
               </span>
               <span class="home-ledger-arrow" aria-hidden="true">↗</span>
             </button>
             <button id="btn-home-unlearned" class="home-ledger-action" type="button">
-              <span class="home-ledger-symbol" aria-hidden="true">✧</span>
+              <span id="home-unlearned-count" class="home-ledger-number">0</span>
               <span class="home-ledger-copy">
-                <strong><span id="home-unlearned-count">0</span> phần chưa học</strong>
+                <strong>phần chưa học</strong>
                 <small>Đi thẳng tới phần còn lại</small>
               </span>
               <span class="home-ledger-arrow" aria-hidden="true">↗</span>
             </button>
             <div class="home-ledger-foot">
-              <span>PHIÊN TẬP TRUNG</span>
-              <strong><span id="home-focus-sessions">0</span></strong>
-              <span class="home-ledger-foot-note">lần hoàn thành</span>
+              <strong id="home-focus-sessions" class="home-ledger-number">0</strong>
+              <span class="home-ledger-copy">
+                <strong>phiên tập trung</strong>
+                <small class="home-ledger-foot-note">lần hoàn thành</small>
+              </span>
             </div>
           </div>
 
           <div id="royal-progress-report" class="royal-report-panel">
+            <div class="royal-report-summary">
             <div class="royal-report-header">
               <div class="royal-report-title-group">
                 <h2 class="royal-report-heading">Hành trình tri thức</h2>
               </div>
               <div class="royal-rank-group">
-                <div id="royal-rank-badge" class="royal-rank-badge">NOVICE SCRIBE</div>
+                <span id="royal-rank-numeral" class="royal-rank-numeral" aria-hidden="true">I</span>
+                <div id="royal-rank-badge" class="royal-rank-badge">Novice Scribe</div>
               </div>
             </div>
 
@@ -260,6 +301,8 @@
                   <strong id="stat-pinned">0</strong>
                 </button>
               </div>
+            </div>
+
             </div>
 
             <div class="royal-mastery-section">
@@ -399,67 +442,90 @@
           <div class="lesson-meta-row">
             <div id="read-tags" class="tag-list"></div>
             <span id="read-updated" class="lesson-updated"></span>
+            <button id="read-review" class="lesson-review-link hidden" type="button" title="Xem trong lịch ôn tập"></button>
           </div>
           <nav class="file-study-steps file-study-steps-header hidden" aria-label="Điều hướng bài học từ file">
             <button class="file-study-step active" type="button" data-study-step="theory"><span>01</span> Nhận diện &amp; ôn tập</button>
             <button class="file-study-step" type="button" data-study-step="quiz" disabled><span>02</span> Luyện tập</button>
             <button class="file-study-step" type="button" data-study-step="results" disabled><span>03</span> Kết quả</button>
           </nav>
-          <div id="gemini-ref-bar" class="gemini-ref-bar">
-            <a
-              id="gemini-link"
-              class="btn btn-gemini btn-sm"
-              href="#"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              Mở Gemini.com
-            </a>
-            <button id="btn-view-gemini-transcript" class="btn btn-secondary btn-sm" type="button">
-              Xem đoạn chat
-            </button>
-            <button id="btn-ai-generate-lesson" class="btn btn-primary btn-sm" type="button" title="Dùng Gemini để soạn hoặc cập nhật bài học từ nội dung và các file đính kèm">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
-              Soạn / cập nhật bằng Gemini
-            </button>
-            <button id="btn-generate-lesson-quiz" class="btn btn-secondary btn-sm" type="button" title="Tạo bộ câu hỏi ôn tập chi tiết trực tiếp từ nội dung lý thuyết của bài học này">
-              ✦ Tạo câu hỏi ôn tập
-            </button>
-            <div id="read-gemini-anchor-wrap" class="gemini-anchor-pill">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span class="anchor-label">Mốc tra cứu:</span>
-              <span id="read-gemini-anchor" class="anchor-text"></span>
+          <div class="lesson-toolbar">
+            <div class="lesson-actions" aria-label="Thao tác bài học">
+              <button id="btn-complete-lesson" class="btn btn-secondary btn-sm" type="button" title="Đánh dấu đã ôn / thuộc bài này">
+                Chưa ôn
+              </button>
+              <button id="btn-edit" class="btn btn-secondary btn-sm" type="button">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Mở khóa sửa
+              </button>
+              <div id="gemini-ref-bar" class="gemini-ref-bar">
+                <button id="btn-generate-lesson-quiz" class="btn btn-secondary btn-sm" type="button" title="Tạo bộ câu hỏi ôn tập chi tiết trực tiếp từ nội dung lý thuyết của bài học này">
+                  ✦ Tạo câu hỏi ôn tập
+                </button>
+                <button id="btn-gemini-menu" class="btn btn-secondary btn-sm" type="button" popovertarget="gemini-actions">
+                  Gemini <span aria-hidden="true">&#9662;</span>
+                </button>
+                <div id="gemini-actions" class="lesson-more-actions gemini-actions" popover>
+                  <a
+                    id="gemini-link"
+                    class="btn btn-gemini btn-sm"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Mở Gemini.com
+                  </a>
+                  <button id="btn-view-gemini-transcript" class="btn btn-secondary btn-sm" type="button" popovertarget="gemini-actions" popovertargetaction="hide">
+                    Xem đoạn chat
+                  </button>
+                  <button id="btn-ai-generate-lesson" class="btn btn-secondary btn-sm" type="button" popovertarget="gemini-actions" popovertargetaction="hide" title="Dùng Gemini để soạn hoặc cập nhật bài học từ nội dung và các file đính kèm">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+                    Soạn / cập nhật bằng Gemini
+                  </button>
+                  <div id="read-gemini-anchor-wrap" class="gemini-anchor-pill">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span class="anchor-label">Mốc tra cứu:</span>
+                    <span id="read-gemini-anchor" class="anchor-text"></span>
+                  </div>
+                </div>
+              </div>
+              <button id="btn-lesson-more" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions">
+                Thao tác khác <span aria-hidden="true">&#9662;</span>
+              </button>
+              <div id="lesson-more-actions" class="lesson-more-actions" popover>
+                <button id="btn-pin-lesson" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Ghim bài học lên đầu danh sách">
+                  Ghim
+                </button>
+                <button id="btn-export-md" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Tải bài học này dưới dạng file Markdown (.md)">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Tải Markdown (.md)
+                </button>
+                <button id="btn-delete" class="btn btn-danger-outline btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Xóa bài học">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  Xóa
+                </button>
+              </div>
             </div>
           </div>
         </header>
 
-        <div class="lesson-toolbar">
-          <div class="lesson-actions" aria-label="Thao tác bài học">
-            <button id="btn-complete-lesson" class="btn btn-secondary btn-sm" type="button" title="Đánh dấu đã ôn / thuộc bài này">
-              Chưa ôn
-            </button>
-            <button id="btn-edit" class="btn btn-secondary btn-sm" type="button">
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-              Mở khóa sửa
-            </button>
-            <button id="btn-lesson-more" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions">
-              Thao tác khác <span aria-hidden="true">&#9662;</span>
-            </button>
-            <div id="lesson-more-actions" class="lesson-more-actions" popover>
-              <button id="btn-pin-lesson" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Ghim bài học lên đầu danh sách">
-                Ghim
-              </button>
-              <button id="btn-export-md" class="btn btn-secondary btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Tải bài học này dưới dạng file Markdown (.md)">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Tải Markdown (.md)
-              </button>
-              <button id="btn-delete" class="btn btn-danger-outline btn-sm" type="button" popovertarget="lesson-more-actions" popovertargetaction="hide" title="Xóa bài học">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                Xóa
-              </button>
-            </div>
+        <div id="review-notice" class="review-notice hidden" role="group" aria-labelledby="review-notice-text">
+          <p id="review-notice-text" role="status"></p>
+          <div id="review-grades" class="review-actions">
+            <button class="btn btn-secondary btn-sm" type="button" data-review-grade="again">Quên nhiều <small></small></button>
+            <button class="btn btn-secondary btn-sm" type="button" data-review-grade="hard">Nhớ một phần <small></small></button>
+            <button class="btn btn-secondary btn-sm" type="button" data-review-grade="good">Nhớ rõ <small></small></button>
+            <button id="btn-review-quiz" class="btn btn-primary btn-sm" type="button"></button>
           </div>
+          <button id="btn-review-undo" class="link-btn hidden" type="button">Hoàn tác</button>
+          <button id="btn-review-next" class="btn btn-primary btn-sm hidden" type="button">Bài đến hạn kế tiếp</button>
+        </div>
+
+        <div id="draft-notice" class="draft-notice hidden" role="status">
+          <span id="draft-notice-text"></span>
+          <button id="btn-draft-resume" class="btn btn-primary btn-sm" type="button">Viết tiếp</button>
+          <button id="btn-draft-discard" class="link-btn" type="button">Bỏ bản nháp</button>
         </div>
 
         <nav id="lesson-reading-progress" class="lesson-reading-progress hidden" aria-label="Tiến độ đọc bài học">
@@ -597,6 +663,12 @@
               <button id="btn-lesson-quiz-submit" class="btn btn-primary btn-sm" type="button" disabled>Chấm điểm &amp; Xem giải thích</button>
             </div>
           </div>
+        </section>
+
+        <section id="review-history" class="review-history hidden" aria-labelledby="review-history-title">
+          <h2 id="review-history-title">Các lần ôn</h2>
+          <ol id="review-history-list" class="review-history-list"></ol>
+          <button id="btn-review-history-all" class="link-btn hidden" type="button" aria-controls="review-history-list"></button>
         </section>
 
         <section id="study-sections" class="study-sections-card hidden">
@@ -755,6 +827,11 @@
           </p>
         </div>
 
+        <div id="draft-banner" class="draft-notice hidden" role="status">
+          <span id="draft-banner-text"></span>
+          <button id="btn-draft-reset" class="link-btn" type="button">Bỏ và dùng bản gốc</button>
+        </div>
+
         <form id="lesson-form" class="lesson-form">
           <div class="form-group">
             <label for="input-title">Tiêu đề bài học <span class="required">*</span></label>
@@ -818,6 +895,7 @@
           </div>
 
           <div class="form-actions">
+            <span id="draft-status" class="draft-status"></span>
             <button id="btn-cancel" class="btn btn-secondary" type="button">Hủy (Cancel)</button>
             <button id="btn-save" class="btn btn-primary" type="submit">Lưu bài học (Ctrl+S)</button>
           </div>
@@ -827,7 +905,7 @@
   </div>
 
   <!-- 2-Step Delete Confirmation Modal -->
-  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+  <div id="delete-modal" data-room="danger" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
     <div class="modal-card">
       <div class="modal-step-badge" id="delete-step-badge">Bước 1 / 2</div>
       <h3 id="delete-modal-title">Xác nhận xóa bài học</h3>
@@ -840,7 +918,7 @@
   </div>
 
   <!-- Add Subject Modal -->
-  <div id="subject-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
+  <div id="subject-modal" data-room="verdigris" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
     <div class="modal-card">
       <h3 id="subject-modal-title">Thêm lĩnh vực / môn học</h3>
       <p>Tạo lĩnh vực trước để AI có thể nhận diện và gắn tài liệu phù hợp vào danh mục này.</p>
@@ -858,7 +936,7 @@
   </div>
 
   <!-- Gemini Settings Modal (Default Link & API Key) -->
-  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+  <div id="settings-modal" data-room="steel" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="modal-card modal-card-wide">
       <h3 id="settings-modal-title">Cài đặt Link Gemini mặc định &amp; API</h3>
       <p>
@@ -911,7 +989,7 @@
   </div>
 
   <!-- Import from Gemini Modal -->
-  <div id="import-gemini-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-gemini-title">
+  <div id="import-gemini-modal" data-room="steel" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-gemini-title">
     <div class="modal-card modal-card-wide">
       <h3 id="import-gemini-title">Nhập đoạn chat từ Gemini.com</h3>
       <p>Sao chép toàn bộ hội thoại trên <code>gemini.google.com</code> rồi dán vào đây. Khi nhập bản mới, đoạn chat đã nhập trước đó sẽ được thay thế. Ứng dụng không thể tự đọc hoặc đồng bộ trực tiếp lịch sử Gemini.com.</p>
@@ -938,7 +1016,7 @@
   </div>
 
   <!-- Custom Countdown Timer Modal -->
-  <div id="timer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timer-modal-title">
+  <div id="timer-modal" data-room="ochre" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timer-modal-title">
     <div class="modal-card">
       <h3 id="timer-modal-title">Cài đặt Thời gian Tập trung</h3>
       <p>Chọn nhanh mốc thời gian hoặc nhập số phút đếm ngược theo ý muốn (1 – 240 phút):</p>
@@ -962,7 +1040,7 @@
     </div>
   </div>
 
-  <div id="lesson-update-prompt-modal" class="modal-backdrop lesson-update-prompt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lesson-update-prompt-title" aria-describedby="lesson-update-prompt-description">
+  <div id="lesson-update-prompt-modal" data-room="steel" class="modal-backdrop lesson-update-prompt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lesson-update-prompt-title" aria-describedby="lesson-update-prompt-description">
     <form id="lesson-update-prompt-form" class="modal-card lesson-update-prompt-card">
       <span class="lesson-update-prompt-kicker">STUDIOLO · GEMINI</span>
       <h3 id="lesson-update-prompt-title">Định hướng lần cập nhật</h3>
@@ -982,7 +1060,7 @@
     </form>
   </div>
 
-  <div id="question-set-modal" class="modal-backdrop lesson-update-prompt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="question-set-title" aria-describedby="question-set-description">
+  <div id="question-set-modal" data-room="vermilion" class="modal-backdrop lesson-update-prompt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="question-set-title" aria-describedby="question-set-description">
     <form id="question-set-form" class="modal-card lesson-update-prompt-card">
       <span class="lesson-update-prompt-kicker">STUDIOLO · QUESTION FORGE</span>
       <h3 id="question-set-title">Rèn luyện từ tài liệu</h3>
@@ -1026,7 +1104,7 @@
     </form>
   </div>
 
-  <div id="gemini-transcript-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gemini-transcript-title">
+  <div id="gemini-transcript-modal" data-room="steel" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gemini-transcript-title">
     <div class="modal-card modal-card-wide gemini-transcript-card">
       <div class="section-header-row">
         <div>
@@ -1043,7 +1121,7 @@
     </div>
   </div>
 
-  <div id="lesson-quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lesson-quiz-modal-title">
+  <div id="lesson-quiz-modal" data-room="vermilion" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lesson-quiz-modal-title">
     <section class="modal-card lesson-quiz-modal-card">
       <div class="modal-header">
         <div>
@@ -1087,7 +1165,7 @@
         <div class="lesson-quiz-step-head">
           <span class="lesson-quiz-step-badge">BƯỚC 1 · COPY PROMPT SANG GEMINI</span>
           <div class="lesson-quiz-step-actions">
-            <button id="btn-copy-lesson-quiz-prompt" class="btn btn-primary btn-sm" type="button">📋 Copy Prompt</button>
+            <button id="btn-copy-lesson-quiz-prompt" class="btn btn-primary btn-sm" type="button">Copy Prompt</button>
             <a id="btn-open-gemini-for-quiz" class="btn btn-gemini btn-sm" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">↗ Mở Gemini</a>
           </div>
         </div>
@@ -1104,13 +1182,95 @@
       <div id="lesson-quiz-modal-status" class="lesson-quiz-modal-status hidden" role="status"></div>
       <div class="modal-actions">
         <button id="btn-cancel-lesson-quiz" class="btn btn-secondary" type="button">Hủy</button>
-        <button id="btn-confirm-lesson-quiz" class="btn btn-secondary btn-sm" type="button" title="Tùy chọn: Gọi API trực tiếp nếu bạn muốn chờ tự động">⚡ Hoặc tạo qua API</button>
+        <button id="btn-confirm-lesson-quiz" class="btn btn-secondary btn-sm" type="button" title="Tùy chọn: Gọi API trực tiếp nếu bạn muốn chờ tự động">Hoặc tạo qua API</button>
         <button id="btn-import-lesson-quiz" class="btn btn-primary" type="button">✦ Tạo đề từ nội dung đã dán</button>
       </div>
     </section>
   </div>
 
-  <div id="codex-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="codex-confirm-title">
+  <div id="conflict-modal" data-room="vermilion" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-description">
+    <section class="modal-card modal-card-wide conflict-card">
+      <span class="lesson-update-prompt-kicker">Hai bản cùng một bài</span>
+      <h3 id="conflict-title">Bài vừa được sửa ở nơi khác</h3>
+      <p id="conflict-description" class="modal-subtitle">Phần dưới đây có hai bản khác nhau. Các phần còn lại sẽ được gộp tự động. Chưa có gì bị ghi đè.</p>
+      <div id="conflict-fields" class="conflict-fields"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-conflict-choice="">Quay lại sửa</button>
+        <button class="btn btn-secondary" type="button" data-conflict-choice="theirs">Dùng bản đang lưu</button>
+        <button class="btn btn-secondary" type="button" data-conflict-choice="copy">Giữ cả hai thành hai bài</button>
+        <button class="btn btn-primary" type="button" data-conflict-choice="mine">Dùng bản của tôi</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="calendar-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
+    <section class="modal-card calendar-card">
+      <header class="calendar-head">
+        <h3 id="calendar-title">Lịch ôn tập</h3>
+        <div class="calendar-nav">
+          <button id="btn-calendar-previous" class="btn btn-secondary btn-sm" type="button" aria-label="Tháng trước">‹</button>
+          <p id="calendar-month" class="calendar-month" aria-live="polite"></p>
+          <button id="btn-calendar-next" class="btn btn-secondary btn-sm" type="button" aria-label="Tháng sau">›</button>
+          <button id="btn-calendar-today" class="link-btn" type="button">Hôm nay</button>
+        </div>
+      </header>
+      <div class="calendar-body">
+        <table class="calendar-sheet" role="grid" aria-labelledby="calendar-title">
+          <thead>
+            <tr>
+              <th scope="col" abbr="Thứ Hai">T2</th><th scope="col" abbr="Thứ Ba">T3</th><th scope="col" abbr="Thứ Tư">T4</th><th scope="col" abbr="Thứ Năm">T5</th><th scope="col" abbr="Thứ Sáu">T6</th><th scope="col" abbr="Thứ Bảy">T7</th><th scope="col" abbr="Chủ Nhật">CN</th>
+            </tr>
+          </thead>
+          <tbody id="calendar-grid"></tbody>
+        </table>
+        <section class="calendar-day" aria-labelledby="calendar-day-weekday">
+          <header class="calendar-day-head">
+            <span id="calendar-day-number" class="calendar-day-number" aria-hidden="true"></span>
+            <div>
+              <strong id="calendar-day-weekday"></strong>
+              <span id="calendar-day-distance"></span>
+            </div>
+          </header>
+          <div id="calendar-day-body"></div>
+        </section>
+      </div>
+      <div class="modal-actions">
+        <p id="calendar-status" class="calendar-status" role="status"></p>
+        <button id="btn-close-calendar" class="btn btn-secondary" type="button">Đóng</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="backup-modal" data-room="ochre" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="backup-title">
+    <section class="modal-card backup-card">
+      <h3 id="backup-title">Sao lưu &amp; khôi phục</h3>
+      <div class="backup-blocks">
+      <div class="backup-block">
+        <h4>Cất giữ</h4>
+        <p>Gói trọn bộ gồm bài học, ghi chú, tệp đính kèm, ảnh đã nhập, phiên Học từ file và ảnh bìa. Khóa Gemini và mã ghép nối không nằm trong gói.</p>
+        <div class="backup-actions">
+          <a id="btn-download-backup" class="btn btn-primary" href="/api/backup" download>Tải gói trọn bộ (.zip)</a>
+          <a id="btn-export-backup" class="btn btn-secondary" href="/api/export" download>Chỉ bài học (.json)</a>
+        </div>
+      </div>
+      <div class="backup-block">
+        <h4>Mang trở lại</h4>
+        <p>Chọn gói .zip hoặc bản .json để xem trước. Dữ liệu chỉ thay đổi khi bạn xác nhận khôi phục.</p>
+        <input id="backup-file" class="hidden" type="file" accept=".zip,.json,application/zip,application/json" aria-label="Gói sao lưu" />
+        <button id="btn-pick-backup" class="btn btn-secondary" type="button">Chọn gói để xem trước</button>
+        <div id="backup-preview" class="backup-preview hidden"></div>
+        <p id="backup-status" class="backup-status" role="status"></p>
+      </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-close-backup" class="btn btn-secondary" type="button">Đóng</button>
+        <button id="btn-restore-backup" class="btn btn-danger-outline hidden" type="button">Khôi phục từ gói này</button>
+        <button id="btn-reload-after-restore" class="btn btn-primary hidden" type="button">Mở thư phòng đã khôi phục</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="codex-confirm-modal" data-room="danger" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="codex-confirm-title">
     <section class="modal-card lesson-update-prompt-card">
       <span id="codex-confirm-kicker" class="lesson-update-prompt-kicker">CODEX · XÁC NHẬN</span>
       <h3 id="codex-confirm-title">Xác nhận thao tác</h3>
@@ -1122,7 +1282,7 @@
     </section>
   </div>
 
-  <div id="material-library-modal" class="modal-backdrop material-library-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="material-library-title">
+  <div id="material-library-modal" data-room="ochre" class="modal-backdrop material-library-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="material-library-title">
     <section class="modal-card modal-card-wide material-library-card">
       <header class="material-library-header">
         <div>
@@ -1177,6 +1337,8 @@
     <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
     <span>Đầu trang</span>
   </button>
+
+  <div id="ink-wipe" class="ink-wipe" aria-hidden="true"></div>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
