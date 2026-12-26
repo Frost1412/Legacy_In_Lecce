@@ -17,7 +17,7 @@ Giao diện lấy cảm hứng từ *Metaphor: ReFantazio*: chữ gothic lớn, 
 ## Biên soạn, đọc và ghi nhớ
 
 1. **Lập danh mục.** Thêm lĩnh vực ở thanh bên rồi bấm **Tạo bài học mới**. Đặt nhan đề, viết nội dung và để phần ghi chú riêng cho những nhận xét của mình. Có thể tìm lại bài theo nhan đề, môn hoặc nội dung, gõ có dấu hay không dấu đều được, và ghim những bài thường dùng.
-2. **Chú giải bản văn.** Trình đọc hỗ trợ Markdown, bảng, khối mã có nút sao chép và công thức LaTeX qua MathJax. Bài mở ở chế độ chỉ đọc. Bấm **Mở khóa sửa** khi muốn bổ sung hoặc hiệu đính.
+2. **Chú giải bản văn.** Trình đọc hỗ trợ Markdown với danh sách nhiều tầng, bảng, khối mã có nút sao chép và công thức LaTeX qua MathJax. Thanh tiến độ ghi tên từng phần của bài, bấm vào tên để tới phần đó. Bài mở ở chế độ chỉ đọc. Bấm **Mở khóa sửa** khi muốn bổ sung hoặc hiệu đính.
 3. **Ghi dấu chỗ đang học.** Thanh lộ trình đánh số La Mã ở mép trên giúp định vị và nhảy tới từng phần trong bài. Đánh dấu từng phần đã học và dùng trạng thái **Đã ôn** cho cả bài. Ứng dụng ghi nhớ bài đang mở và vị trí đọc để có thể trở lại sau khi tải lại trang.
 4. **Tập trung và tự nhắc lại.** Đặt đồng hồ tập trung theo thời lượng mong muốn. Trong menu **Công cụ**, chọn **Ẩn ghi chú** khi muốn tự trình bày lại một định nghĩa hay chứng minh trước khi đối chiếu với lời chú của mình.
 

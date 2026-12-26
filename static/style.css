@@ -3404,14 +3404,6 @@ body.sidebar-collapsed .sidebar {
   background-image: radial-gradient(ellipse at 50% 0%, rgba(212, 168, 83, 0.06) 0%, transparent 60%);
 }
 
-#read-content > p:first-of-type::first-letter {
-  font-family: var(--font-display);
-  font-size: 1.45em;
-  color: var(--accent);
-  font-weight: 700;
-  margin-right: 1px;
-}
-
 .markdown-body hr {
   position: relative;
   border: none;

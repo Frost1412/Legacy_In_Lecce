@@ -272,6 +272,7 @@
     lessonBookmarks: {},
     lessonUpdatePromptResolver: null,
     readingProgressTargets: [],
+    readingRailVertical: false,
     readingProgressResizeObserver: null,
     questionAttachment: null,
     materialLibraryCategory: "all",
@@ -810,6 +811,57 @@
     return text;
   }
 
+  const LIST_ITEM_RE = /^([-*]|\d{1,9}\.)\s+(.*)$/;
+  const indentWidth = (line) => line.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length;
+
+  /**
+   * Read the list that starts at lines[start]. Two spaces are enough to belong to the item above:
+   * Gemini and hand-written notes rarely follow the stricter CommonMark rule.
+   */
+  function readMarkdownList(lines, start) {
+    const base = indentWidth(lines[start]);
+    const isOrdered = (item) => item[1] !== "-" && item[1] !== "*";
+    const first = lines[start].trim().match(LIST_ITEM_RE);
+    const ordered = isOrdered(first);
+    const items = [];
+    let i = start;
+    let afterBlank = false;
+
+    while (i < lines.length) {
+      if (!lines[i].trim()) {
+        afterBlank = true;
+        i += 1;
+        continue;
+      }
+      const indent = indentWidth(lines[i]);
+      const item = lines[i].trim().match(LIST_ITEM_RE);
+      const last = items[items.length - 1];
+      if (last && indent >= base + 2) {
+        const wrapsText = !item && !afterBlank && !last.children.length && !/^(\u0000|>|\||#{1,4}\s)/.test(lines[i].trim());
+        if (wrapsText) {
+          last.text += ` ${lines[i].trim()}`;
+        } else {
+          if (afterBlank) last.children.push("");
+          last.children.push(lines[i]);
+        }
+      } else if (item && indent >= base && isOrdered(item) === ordered) {
+        items.push({ text: item[2], children: [] });
+      } else {
+        break;
+      }
+      afterBlank = false;
+      i += 1;
+    }
+    return { items, ordered, start: ordered ? Number.parseInt(first[1], 10) : 1, next: i };
+  }
+
+  /** Indentation that keeps a code block or formula inside the list item it was written in. */
+  function blockIndent(source, offset) {
+    const before = source.slice(source.lastIndexOf("\n", offset - 1) + 1, offset);
+    const [, spaces, marker] = before.match(/^([ \t]*)((?:[-*]|\d{1,9}\.)\s)?/);
+    return marker ? `${spaces}  ` : spaces;
+  }
+
   function renderMarkdown(rawMarkdown) {
     if (!rawMarkdown || !rawMarkdown.trim()) {
       return "<p><em>(Chưa có nội dung)</em></p>";
@@ -821,10 +873,16 @@
       .replace(/\r\n/g, "\n")
       .replace(/\$\s*\n+ightarrow\$/g, "$\\rightarrow$");
 
-    let withoutBlocks = normalized.replace(/```([a-zA-Z0-9_+-]*)[ \t]*\n([\s\S]*?)```/g, (_, lang, code) => {
+    let withoutBlocks = normalized.replace(/```([a-zA-Z0-9_+-]*)[ \t]*\n([\s\S]*?)```/g, (_, lang, code, offset) => {
       const idx = codeBlocks.length;
       const languageLabel = lang ? escapeHtml(lang) : "code";
-      const trimmedCode = code.replace(/\n$/, "");
+      // A fence inside a list item is indented with it; that indentation is not part of the code.
+      const indent = blockIndent(normalized, offset);
+      const trimmedCode = code
+        .split("\n")
+        .map((row) => (row.startsWith(indent) ? row.slice(indent.length) : row))
+        .join("\n")
+        .replace(/\n[ \t]*$/, "");
       codeBlocks.push({
         lang: languageLabel,
         raw: trimmedCode,
@@ -838,167 +896,159 @@
           </div>
         `,
       });
-      return `\n\u0000BLOCK${idx}\u0000\n`;
+      return `\n${indent}\u0000BLOCK${idx}\u0000\n${indent}`;
     });
 
-    withoutBlocks = withoutBlocks.replace(/\$\$([\s\S]*?)\$\$/g, (_, expr) => {
+    const holdFormula = (_, expr, offset, source) => {
       const idx = formulaBlocks.length;
+      const indent = blockIndent(source, offset);
       formulaBlocks.push(`<div class="formula-block">\\[${escapeHtml(expr.trim())}\\]</div>`);
-      return `\n\u0000FORMULA${idx}\u0000\n`;
-    });
-
-    withoutBlocks = withoutBlocks.replace(/\\\[([\s\S]*?)\\\]/g, (_, expr) => {
-      const idx = formulaBlocks.length;
-      formulaBlocks.push(`<div class="formula-block">\\[${escapeHtml(expr.trim())}\\]</div>`);
-      return `\n\u0000FORMULA${idx}\u0000\n`;
-    });
-
-    const lines = withoutBlocks.split("\n");
-    const htmlParts = [];
-    let i = 0;
-
-    while (i < lines.length) {
-      const line = lines[i];
-      const trimmed = line.trim();
-
-      if (!trimmed) {
-        i += 1;
-        continue;
-      }
-
-      const blockMatch = trimmed.match(/^\u0000BLOCK(\d+)\u0000$/);
-      if (blockMatch) {
-        htmlParts.push(codeBlocks[Number(blockMatch[1])].html);
-        i += 1;
-        continue;
-      }
-
-      const formulaMatch = trimmed.match(/^\u0000FORMULA(\d+)\u0000$/);
-      if (formulaMatch) {
-        htmlParts.push(formulaBlocks[Number(formulaMatch[1])]);
-        i += 1;
-        continue;
-      }
-
-      if (/^([-*_]){3,}$/.test(trimmed)) {
-        htmlParts.push("<hr />");
-        i += 1;
-        continue;
-      }
-
-      const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
-      if (headingMatch) {
-        const level = headingMatch[1].length;
-        htmlParts.push(`<h${level}>${formatInline(escapeHtml(headingMatch[2]))}</h${level}>`);
-        i += 1;
-        continue;
-      }
-
-      if (trimmed.startsWith(">")) {
-        const quoteLines = [];
-        while (i < lines.length && lines[i].trim().startsWith(">")) {
-          quoteLines.push(formatInline(escapeHtml(lines[i].trim().replace(/^>\s?/, ""))));
-          i += 1;
-        }
-        htmlParts.push(`<blockquote>${quoteLines.join("<br />")}</blockquote>`);
-        continue;
-      }
-
-      if (
-        trimmed.startsWith("|") &&
-        i + 1 < lines.length &&
-        /^\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1].trim())
-      ) {
-        const parseRow = (rowStr) =>
-          rowStr
-            .trim()
-            .replace(/^\|/, "")
-            .replace(/\|$/, "")
-            .split("|")
-            .map((cell) => formatInline(escapeHtml(cell.trim())));
-
-        const headers = parseRow(trimmed);
-        i += 2;
-        const rows = [];
-        while (i < lines.length) {
-          const rowLine = lines[i].trim();
-          if (!rowLine.startsWith("|")) break;
-
-          let rowBuffer = rowLine;
-          i += 1;
-
-          // Support Gemini/HTML-imported table cells that span multiple lines before closing '|'
-          while (i < lines.length && !rowBuffer.endsWith("|")) {
-            const nextTrim = lines[i].trim();
-            if (
-              /^\u0000(BLOCK|FORMULA)\d+\u0000$/.test(nextTrim) ||
-              /^(#{1,4})\s+/.test(nextTrim) ||
-              /^([-*_]){3,}$/.test(nextTrim) ||
-              (nextTrim.startsWith("|") && !rowBuffer.includes("|"))
-            ) {
-              break;
-            }
-            if (nextTrim.startsWith("|") && rowBuffer.split("|").length >= headers.length + 1) {
-              break;
-            }
-            if (nextTrim) {
-              rowBuffer += (rowBuffer.endsWith("<br>") || rowBuffer.endsWith("<br/>") || rowBuffer.endsWith("<br />") ? " " : "<br />") + nextTrim;
-            }
-            i += 1;
-          }
-
-          rows.push(parseRow(rowBuffer));
-        }
-
-        const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
-        const tbody = `<tbody>${rows
-          .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
-          .join("")}</tbody>`;
-        htmlParts.push(`<table>${thead}${tbody}</table>`);
-        continue;
-      }
-
-      if (/^[-*]\s+/.test(trimmed)) {
-        const items = [];
-        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-          items.push(`<li>${formatInline(escapeHtml(lines[i].trim().replace(/^[-*]\s+/, "")))}</li>`);
-          i += 1;
-        }
-        htmlParts.push(`<ul>${items.join("")}</ul>`);
-        continue;
-      }
-
-      if (/^\d+\.\s+/.test(trimmed)) {
-        const items = [];
-        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-          items.push(`<li>${formatInline(escapeHtml(lines[i].trim().replace(/^\d+\.\s+/, "")))}</li>`);
-          i += 1;
-        }
-        htmlParts.push(`<ol>${items.join("")}</ol>`);
-        continue;
-      }
-
-      const paraLines = [];
-      while (
-        i < lines.length &&
-        lines[i].trim() &&
-        !/^\u0000(BLOCK|FORMULA)\d+\u0000$/.test(lines[i].trim()) &&
-        !/^(#{1,4})\s+/.test(lines[i].trim()) &&
-        !/^[-*]\s+/.test(lines[i].trim()) &&
-        !/^\d+\.\s+/.test(lines[i].trim()) &&
-        !lines[i].trim().startsWith(">") &&
-        !/^([-*_]){3,}$/.test(lines[i].trim())
-      ) {
-        paraLines.push(formatInline(escapeHtml(lines[i].trim())));
-        i += 1;
-      }
-      htmlParts.push(`<p>${paraLines.join(" ")}</p>`);
-    }
+      return `\n${indent}\u0000FORMULA${idx}\u0000\n${indent}`;
+    };
+    withoutBlocks = withoutBlocks.replace(/\$\$([\s\S]*?)\$\$/g, holdFormula);
+    withoutBlocks = withoutBlocks.replace(/\\\[([\s\S]*?)\\\]/g, holdFormula);
 
     return {
-      html: htmlParts.join("\n"),
+      html: renderBlocks(withoutBlocks.split("\n")),
       codeBlocks,
     };
+
+    function renderBlocks(lines) {
+      const htmlParts = [];
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+          i += 1;
+          continue;
+        }
+
+        const blockMatch = trimmed.match(/^\u0000BLOCK(\d+)\u0000$/);
+        if (blockMatch) {
+          htmlParts.push(codeBlocks[Number(blockMatch[1])].html);
+          i += 1;
+          continue;
+        }
+
+        const formulaMatch = trimmed.match(/^\u0000FORMULA(\d+)\u0000$/);
+        if (formulaMatch) {
+          htmlParts.push(formulaBlocks[Number(formulaMatch[1])]);
+          i += 1;
+          continue;
+        }
+
+        if (/^([-*_]){3,}$/.test(trimmed)) {
+          htmlParts.push("<hr />");
+          i += 1;
+          continue;
+        }
+
+        const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          htmlParts.push(`<h${level}>${formatInline(escapeHtml(headingMatch[2]))}</h${level}>`);
+          i += 1;
+          continue;
+        }
+
+        if (trimmed.startsWith(">")) {
+          const quoteLines = [];
+          while (i < lines.length && lines[i].trim().startsWith(">")) {
+            quoteLines.push(formatInline(escapeHtml(lines[i].trim().replace(/^>\s?/, ""))));
+            i += 1;
+          }
+          htmlParts.push(`<blockquote>${quoteLines.join("<br />")}</blockquote>`);
+          continue;
+        }
+
+        if (
+          trimmed.startsWith("|") &&
+          i + 1 < lines.length &&
+          /^\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1].trim())
+        ) {
+          const parseRow = (rowStr) =>
+            rowStr
+              .trim()
+              .replace(/^\|/, "")
+              .replace(/\|$/, "")
+              .split("|")
+              .map((cell) => formatInline(escapeHtml(cell.trim())));
+
+          const headers = parseRow(trimmed);
+          i += 2;
+          const rows = [];
+          while (i < lines.length) {
+            const rowLine = lines[i].trim();
+            if (!rowLine.startsWith("|")) break;
+
+            let rowBuffer = rowLine;
+            i += 1;
+
+            // Support Gemini/HTML-imported table cells that span multiple lines before closing '|'
+            while (i < lines.length && !rowBuffer.endsWith("|")) {
+              const nextTrim = lines[i].trim();
+              if (
+                /^\u0000(BLOCK|FORMULA)\d+\u0000$/.test(nextTrim) ||
+                /^(#{1,4})\s+/.test(nextTrim) ||
+                /^([-*_]){3,}$/.test(nextTrim) ||
+                (nextTrim.startsWith("|") && !rowBuffer.includes("|"))
+              ) {
+                break;
+              }
+              if (nextTrim.startsWith("|") && rowBuffer.split("|").length >= headers.length + 1) {
+                break;
+              }
+              if (nextTrim) {
+                rowBuffer += (rowBuffer.endsWith("<br>") || rowBuffer.endsWith("<br/>") || rowBuffer.endsWith("<br />") ? " " : "<br />") + nextTrim;
+              }
+              i += 1;
+            }
+
+            rows.push(parseRow(rowBuffer));
+          }
+
+          const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
+          const tbody = `<tbody>${rows
+            .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+            .join("")}</tbody>`;
+          htmlParts.push(`<div class="table-wrap"><table>${thead}${tbody}</table></div>`);
+          continue;
+        }
+
+        if (LIST_ITEM_RE.test(trimmed)) {
+          const list = readMarkdownList(lines, i);
+          const items = list.items.map((item) => {
+            const nested = item.children.length ? renderBlocks(item.children) : "";
+            const gloss = /^\*\([^*]+\)\*$/.test(item.text.trim()) ? ' class="gloss"' : "";
+            return `<li${gloss}>${formatInline(escapeHtml(item.text))}${nested}</li>`;
+          });
+          const start = list.start > 1 ? ` start="${list.start}"` : "";
+          htmlParts.push(list.ordered ? `<ol${start}>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`);
+          i = list.next;
+          continue;
+        }
+
+        const paraLines = [];
+        while (
+          i < lines.length &&
+          lines[i].trim() &&
+          !/^\u0000(BLOCK|FORMULA)\d+\u0000$/.test(lines[i].trim()) &&
+          !/^(#{1,4})\s+/.test(lines[i].trim()) &&
+          !LIST_ITEM_RE.test(lines[i].trim()) &&
+          !lines[i].trim().startsWith(">") &&
+          !/^([-*_]){3,}$/.test(lines[i].trim())
+        ) {
+          paraLines.push(formatInline(escapeHtml(lines[i].trim())));
+          i += 1;
+        }
+        htmlParts.push(`<p>${paraLines.join(" ")}</p>`);
+      }
+
+      return htmlParts.join("\n");
+    }
   }
 
   function renderMarkdownInto(container, markdownText) {
@@ -3243,8 +3293,14 @@ ${content}${notesPart}`;
     renderLessonReadingProgress(lesson);
   }
 
+  function readingRailFits() {
+    const space = el.readView.getBoundingClientRect().left - el.readerPane.getBoundingClientRect().left;
+    return space >= 240 && window.innerWidth > 1100;
+  }
+
   function renderLessonReadingProgress(lesson) {
     const nav = el.lessonReadingProgress;
+    state.readingRailVertical = readingRailFits();
     const milestones = [];
     const addMilestone = (target, label, action = null) => {
       if (!target || (!action && (target.classList.contains("hidden") || target.getClientRects().length === 0))) return;
@@ -3298,16 +3354,18 @@ ${content}${notesPart}`;
     }
 
     if (!el.readContent.classList.contains("hidden") && (lesson.content || "").trim()) {
-      const headings = Array.from(el.readContent.querySelectorAll("h2"));
+      // Many Gemini lessons start their sections at ###, so use the first level that really divides the text.
+      const levels = ["h2", "h3", "h4"].map((level) => Array.from(el.readContent.querySelectorAll(level)));
+      const headings = levels.find((found) => found.length > 1) || levels.find((found) => found.length) || [];
       if (headings.length) {
-        const selectedHeadings = headings.length > 5
-          ? [0, Math.round((headings.length - 1) / 4), Math.round((headings.length - 1) / 2),
-            Math.round(3 * (headings.length - 1) / 4), headings.length - 1]
-            .filter((index, position, indices) => indices.indexOf(index) === position)
-            .map((index) => headings[index])
+        const limit = state.readingRailVertical ? 10 : 5;
+        const selectedHeadings = headings.length > limit
+          ? Array.from({ length: limit }, (_, index) => headings[Math.round((index * (headings.length - 1)) / (limit - 1))])
           : headings;
         selectedHeadings.forEach((heading) => {
-          addMilestone(heading, (heading.textContent.trim() || "Phần học").slice(0, 32));
+          // The rail numbers its own steps, so "1. Mở đầu" would read as two numbers.
+          const label = heading.textContent.trim().replace(/^\d+(?:(?:\.\d+)+[.)]?|[.)])\s+/, "");
+          addMilestone(heading, label || "Phần học");
         });
       } else {
         addMilestone(el.readContent, "Nội dung");
@@ -3367,6 +3425,7 @@ ${content}${notesPart}`;
 
     const pane = el.readerPane;
     const article = el.readView;
+    if (!article.getClientRects().length) return;
     const paneRect = pane.getBoundingClientRect();
     const articleRect = article.getBoundingClientRect();
     const start = articleRect.top - paneRect.top + pane.scrollTop;
@@ -3374,17 +3433,22 @@ ${content}${notesPart}`;
     const range = Math.max(1, end - start);
     const progress = Math.round(Math.max(0, Math.min(1, (pane.scrollTop - start) / range)) * 100);
     const leftSpace = articleRect.left - paneRect.left;
-    const useVertical = leftSpace >= 220 && window.innerWidth > 1100;
+    const useVertical = readingRailFits();
+    if (useVertical !== state.readingRailVertical) {
+      // The side rail has room for more sections than the bar above the text.
+      const lesson = getSelectedLesson();
+      if (lesson) renderLessonReadingProgress(lesson);
+      return;
+    }
 
     nav.classList.toggle("is-vertical", useVertical);
     if (useVertical) {
       const top = Math.max(paneRect.top + 16, 76);
-      const height = Math.max(240, Math.min(520, paneRect.bottom - top - 24));
-      const navWidth = nav.getBoundingClientRect().width;
-      const centeredLeft = paneRect.left + (leftSpace - navWidth) / 2;
-      nav.style.left = `${Math.max(paneRect.left + 8, centeredLeft)}px`;
+      const width = Math.min(290, leftSpace - 36);
+      nav.style.left = `${articleRect.left - width - 20}px`;
       nav.style.top = `${top}px`;
-      nav.style.height = `${height}px`;
+      nav.style.width = `${width}px`;
+      nav.style.maxHeight = `${paneRect.bottom - top - 20}px`;
       nav.classList.toggle(
         "progress-outside-article",
         articleRect.bottom <= paneRect.top || articleRect.top >= paneRect.bottom
@@ -3392,7 +3456,8 @@ ${content}${notesPart}`;
     } else {
       nav.style.removeProperty("left");
       nav.style.removeProperty("top");
-      nav.style.removeProperty("height");
+      nav.style.removeProperty("width");
+      nav.style.removeProperty("max-height");
       nav.classList.remove("progress-outside-article");
     }
 
@@ -3404,38 +3469,15 @@ ${content}${notesPart}`;
     let currentLabel = "Bắt đầu";
     let activeMilestoneIndex = 0;
     const readingCursor = pane.scrollTop + Math.min(120, pane.clientHeight * 0.2);
-    const rawPositions = state.readingProgressTargets.map((milestone) => {
-      const targetTop = milestone.target.getBoundingClientRect().top - paneRect.top + pane.scrollTop;
-      return {
-        targetTop,
-        pos: Math.max(0, Math.min(100, ((targetTop - start) / range) * 100)),
-      };
-    });
-
-    // Prevent vertical milestone markers (e.g., IV, V, VI) from overlapping each other
-    if (useVertical && rawPositions.length > 1) {
-      const minGap = Math.min(11, 88 / (rawPositions.length - 1));
-      for (let i = 1; i < rawPositions.length; i += 1) {
-        if (rawPositions[i].pos - rawPositions[i - 1].pos < minGap) {
-          rawPositions[i].pos = rawPositions[i - 1].pos + minGap;
-        }
-      }
-      if (rawPositions[rawPositions.length - 1].pos > 100) {
-        rawPositions[rawPositions.length - 1].pos = 100;
-        for (let i = rawPositions.length - 2; i >= 0; i -= 1) {
-          if (rawPositions[i + 1].pos - rawPositions[i].pos < minGap) {
-            rawPositions[i].pos = Math.max(0, rawPositions[i + 1].pos - minGap);
-          }
-        }
-      }
-    }
+    const tops = state.readingProgressTargets.map(
+      (milestone) => milestone.target.getBoundingClientRect().top - paneRect.top + pane.scrollTop
+    );
 
     state.readingProgressTargets.forEach((milestone, index) => {
       const button = buttons[index];
       if (!button) return;
-      const { targetTop, pos: position } = rawPositions[index];
-      button.style.setProperty("--milestone-progress", `${position}%`);
-      const isPassed = targetTop <= readingCursor;
+      // The last sections can be too short to ever reach the top of the window.
+      const isPassed = tops[index] <= readingCursor || progress === 100;
       button.classList.toggle("passed", isPassed);
       if (isPassed) {
         activeMilestoneIndex = index;
@@ -3448,6 +3490,20 @@ ${content}${notesPart}`;
       if (isCurrent) button.setAttribute("aria-current", "step");
       else button.removeAttribute("aria-current");
     });
+    if (useVertical) {
+      // Steps are listed evenly, so the paint moves from one name to the next and not by raw distance.
+      const centre = (button) => button.offsetTop + button.offsetHeight / 2;
+      const last = buttons.length - 1;
+      const railTop = centre(buttons[0]);
+      const from = centre(buttons[activeMilestoneIndex]);
+      const next = Math.min(last, activeMilestoneIndex + 1);
+      const share = (readingCursor - tops[activeMilestoneIndex]) / Math.max(1, tops[next] - tops[activeMilestoneIndex]);
+      const painted = from + (centre(buttons[next]) - from) * Math.max(0, Math.min(1, share));
+      nav.style.setProperty("--rail-start", `${railTop - buttons[0].offsetTop}px`);
+      nav.style.setProperty("--rail-length", `${centre(buttons[last]) - railTop}px`);
+      nav.style.setProperty("--rail-progress", `${painted - railTop}px`);
+      if (from < nav.scrollTop + 60 || from > nav.scrollTop + nav.clientHeight - 40) nav.scrollTop = from - nav.clientHeight / 2;
+    }
     el.lessonReadingProgressCurrent.textContent = currentLabel;
     el.lessonReadingProgressActiveLabel.textContent = currentLabel;
     el.lessonReadingProgressStep.textContent = `${String(activeMilestoneIndex + 1).padStart(2, "0")} / ${String(state.readingProgressTargets.length).padStart(2, "0")}`;

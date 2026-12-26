@@ -1,5 +1,38 @@
 # Codex Regia — Đại tu giao diện Learning Master
 
+## Đợt 5 (25/12/2026): bài dài phải dễ đọc
+
+Bài nhiều chữ đọc rất mệt và thanh tiến độ bên cạnh gần như không nhìn thấy. Một phần do màu và căn chỉnh, một phần là lỗi thật trong bộ dựng Markdown.
+
+![Bài học dài trên nền tối, thanh tiến độ ghi rõ tên từng phần](codex-redesign/v5-reading-dark.webp)
+![Bảng và danh sách trên nền giấy](codex-redesign/v5-reading-light.webp)
+
+**Lỗi đã sửa**
+
+- Danh sách đánh số có mục con từng hiện "1. 1. 1." và mục con bị đẩy ngang hàng mục cha. Nay số chạy liên tục, mục con lùi vào đúng chỗ. Mã, công thức và trích dẫn nằm trong mục cũng giữ nguyên vị trí.
+- Chữ vừa đậm vừa nghiêng do trình duyệt tự bôi nên bị nhòe. Nay dùng đúng kiểu chữ Literata.
+- Bảng nhiều cột từng làm tràn trang trên điện thoại. Nay bảng cuộn ngang trong khung riêng.
+- Bài chỉ có tiêu đề `###` từng hiện đúng một mốc "Nội dung" trên thanh tiến độ. Nay mỗi tiêu đề là một mốc.
+
+**Cách trình bày**
+
+- Chữ nằm trong một cột giữa trang, khoảng 73 ký tự mỗi dòng, thẳng lề với tên bài. Bảng rộng được lấn đều ra hai bên.
+- Chỉ còn ba giọng chữ: chữ thường dịu hơn, từ cần nhớ sáng và đậm, câu ngoại ngữ màu cát. Dòng dịch trong ngoặc lùi về màu xám. Màu sơn đỏ chỉ dành cho nét gạch dưới tiêu đề, chữ hoa đầu bài và dấu đầu dòng.
+- Thanh bên là một tấm mực riêng, ghi tên từng phần. Vệt sơn đầy dần theo chỗ đang đọc, và phần hiện tại nằm trên nét cọ. Màn hẹp dùng thanh ngang phía trên, nay có đường nền rõ hơn.
+
+Ảnh bổ sung: [bài học trên điện thoại](codex-redesign/v5-reading-mobile.webp).
+
+### Kiểm chứng đợt 5
+
+| Lớp kiểm thử | Kết quả |
+| --- | --- |
+| Danh sách, cột chữ và thanh tiến độ trên Edge | **72/72 đạt**, ở bề ngang 320–2560 px |
+| Bộ kiểm thử Python | **78/78 đạt** |
+| Chức năng cũ, lịch ôn, an toàn dữ liệu, extension trên Edge | **135/135**, **71/71**, **54/54**, **21/21 đạt** |
+| Bố cục và tương phản | 28 trạng thái cũ và 6 trạng thái bài dài, 320–2560 px, 2 nền: không tràn ngang, không có chữ dưới ngưỡng WCAG AA mà bộ đo tính được |
+
+Gemini và trang Gemini trong các phiên này vẫn là bản giả lập.
+
 ## Đợt 4 (25/12/2026): lịch ôn tập
 
 Lịch đếm ngày là nhịp chính của *Metaphor: ReFantazio*, và cũng là phần Learning Master còn thiếu: bài đã ôn xong thì không bao giờ quay lại. Đợt này đưa hai điều đó vào cùng một màn.
