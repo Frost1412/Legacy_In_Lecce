@@ -6,7 +6,7 @@
 
 Đây là thư phòng tự học chạy ngay trên máy tính của bạn. Bạn chép bài vào sổ, ghi lời chú bên lề, trao tài liệu cho Gemini đọc cùng, rồi tự mình bước vào phòng khảo hạch. Tấm lịch trên tường nhớ hộ ngày nào phải gặp lại bài nào. Mỗi lần ôn để lại một dòng trong sổ: hôm ấy là ngày nào, bạn còn nhớ được bao nhiêu.
 
-![Trang bìa Codex Regia với thực đơn chữ lớn xòe ra từ nhân vật, lệnh đang chọn nằm trên vệt sơn đỏ](docs/codex-redesign/v2-cover.webp)
+![Trang bìa Codex Regia với thực đơn chữ lớn xòe ra từ nhân vật, lệnh đang chọn nằm trên vệt sơn đỏ](docs/codex-redesign/v5-cover.webp)
 
 | Chương | Nơi bạn sẽ đến |
 | --- | --- |
